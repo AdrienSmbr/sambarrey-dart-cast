@@ -496,7 +496,11 @@ html, body {
   color: #fff;
   flex: none;
 }
-.member-avatar.mini { width: 2.6vh; height: 2.6vh; font-size: 1.3vh; }
+.member-avatar.mini {
+  width: calc(2.8vh * var(--card-scale, 1));
+  height: calc(2.8vh * var(--card-scale, 1));
+  font-size: calc(1.4vh * var(--card-scale, 1));
+}
 
 .member-name {
   font-size: calc(2vh * var(--card-scale, 1));
@@ -507,31 +511,59 @@ html, body {
 }
 
 /*
-  Killer duo : les chiffres de l'équipe et leurs vies, au centre de la carte —
-  là où le 301 duo pose son score. C'est ce qui décide de la volée, il faut
-  pouvoir comparer les deux d'un coup d'œil.
+  Killer duo : la carte est coupée en deux, une moitié par joueur.
 
-  À la taille du score du 301 duo : ce sont les mêmes chiffres, ceux qu'on lit
-  depuis le canapé. Ils étaient deux fois plus petits, perdus au milieu d'une
-  carte vide, alors que ce sont eux qui décident où viser.
+  Chacun y empile ce qu'on cherche dans cet ordre — qui lance, quelle cible,
+  combien il lui reste. Répartis sur une même ligne, chiffre et vies pouvaient
+  se lire en travers : la vie de l'un en face du chiffre de l'autre. Le trait
+  au milieu rend l'erreur impossible.
 */
 .killer-targets {
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: center;
-  gap: calc(4vw * var(--card-scale, 1));
+  gap: calc(1.6vw * var(--card-scale, 1));
+  width: 100%;
 }
 
-.killer-target { display: grid; justify-items: center; gap: 0.6vh; }
+.killer-target {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2vh;
+}
 
-.killer-target-n {
-  font-size: calc(var(--killer-label) * var(--card-scale, 1));
-  font-weight: 800;
+/* Le séparateur, seul élément qui n'est ni un chiffre ni un nom : discret
+   mais net, c'est lui qui dit « ces deux blocs ne se mélangent pas ». */
+.killer-sep {
+  width: 0.2vh;
+  align-self: stretch;
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 0.2vh;
+  flex: none;
+}
+
+.killer-target-who {
+  display: flex;
+  align-items: center;
+  gap: 0.5vw;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.killer-target-name {
+  font-size: calc(2.1vh * var(--card-scale, 1));
+  font-weight: 700;
   color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.killer-target-lives {
+.killer-target-n {
   font-size: calc(var(--killer-digit) * var(--card-scale, 1));
   font-weight: 900;
   line-height: 1;
@@ -539,11 +571,33 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
+.killer-target-lives {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4vw;
+  font-size: calc(var(--killer-label) * var(--card-scale, 1));
+  font-weight: 900;
+  line-height: 1;
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.killer-target-lives .icon {
+  width: calc(var(--killer-label) * var(--card-scale, 1) * 0.8);
+  height: calc(var(--killer-label) * var(--card-scale, 1) * 0.8);
+}
+
+.killer-target-label {
+  font-size: calc(1.5vh * var(--card-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
 /* Chiffre à zéro : barré, pas retiré. Il ne compte plus, mais son joueur lance
    toujours — l'effacer reviendrait à le sortir de la partie. */
 .killer-target.out { opacity: 0.4; }
-.killer-target.out .killer-target-n,
-.killer-target.out .killer-target-lives {
+.killer-target.out .killer-target-n {
   text-decoration: line-through;
   text-decoration-thickness: 0.7vh;
   text-decoration-color: var(--danger);

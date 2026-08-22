@@ -246,9 +246,11 @@ function updateCard(card, player, state) {
   // avec le même nombre de cartes) : on vide toujours le HTML plutôt que de
   // ne le faire que dans le cas "rempli", sinon le contenu masqué reste
   // périmé en mémoire au lieu d'être remplacé.
+  // En Killer duo les prénoms descendent dans les moitiés de carte, avec leur
+  // chiffre : les répéter en tête ferait lire deux fois la même liste.
   const memberBox = card.querySelector('.members');
-  memberBox.classList.toggle('hidden', !members);
-  memberBox.innerHTML = members ? members.map((member) => `
+  memberBox.classList.toggle('hidden', !members || killerMembers);
+  memberBox.innerHTML = members && !killerMembers ? members.map((member) => `
       <span class="member">
         <span class="member-avatar" style="background:${member.color || '#FF6D00'}">${initials(member.name)}</span>
         <span class="member-name">${member.name || ''}</span>
@@ -261,9 +263,13 @@ function updateCard(card, player, state) {
   pill.classList.toggle('hidden', !isKiller || killerMembers);
   pill.querySelector('.killer-target-num').textContent = player.targetNumber ?? '—';
 
+  // Un trait entre les joueurs : les deux cibles restent dans le même cadre,
+  // mais on ne peut plus lire une vie en face du mauvais chiffre.
   const targets = card.querySelector('.killer-targets');
   targets.classList.toggle('hidden', !killerMembers);
-  targets.innerHTML = killerMembers ? members.map(killerTargetHtml).join('') : '';
+  targets.innerHTML = killerMembers
+    ? members.map(killerTargetHtml).join('<i class="killer-sep"></i>')
+    : '';
 
   const score = card.querySelector('.score');
   const next = String(player.score ?? 0);
@@ -292,11 +298,13 @@ function updateCard(card, player, state) {
 }
 
 /**
- * Un chiffre de l'équipe et les vies qui lui restent, au centre de la carte.
+ * La moitié de carte d'un joueur : son prénom, son chiffre, ses vies.
  *
  * C'est l'information qui décide de la volée : le duo ne met rien en commun,
  * deux chiffres et deux lots de vies, et c'est en les comparant qu'on choisit
- * lequel abattre. Elle prend donc la place qu'occupe le score au 301 duo.
+ * lequel abattre. Chacun occupe donc sa moitié, empilé dans cet ordre — qui
+ * lance, quelle cible, combien il en reste — plutôt que réparti sur une ligne
+ * où une vie pouvait se lire en face du mauvais chiffre.
  *
  * À zéro le chiffre est barré, pas retiré : il ne compte plus, mais son joueur
  * lance toujours — le faire disparaître le sortirait de la partie.
@@ -304,8 +312,13 @@ function updateCard(card, player, state) {
 function killerTargetHtml(member) {
   return `
     <span class="killer-target${member.isEliminated ? ' out' : ''}">
-      <span class="killer-target-n">N° ${member.targetNumber ?? '—'}</span>
-      <span class="killer-target-lives">${member.lives ?? 0}</span>
+      <span class="killer-target-who">
+        <span class="member-avatar mini" style="background:${member.color || '#FF6D00'}">${initials(member.name)}</span>
+        <span class="killer-target-name">${member.name || ''}</span>
+      </span>
+      <span class="killer-target-n">${member.targetNumber ?? '—'}</span>
+      <span class="killer-target-lives">${ICONS.heart}${member.lives ?? 0}</span>
+      <span class="killer-target-label">VIES</span>
     </span>
   `;
 }
