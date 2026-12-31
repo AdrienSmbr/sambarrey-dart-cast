@@ -10,7 +10,7 @@ namespace SambarreyDart.Presentation.Setup;
 public sealed record ResumableMatch(long Id, string Title, string Detail);
 
 /// <summary>Fenêtre ouverte au-dessus de l'écran.</summary>
-public enum SetupDialog { None, Configuration, Order, Teams }
+public enum SetupDialog { None, Configuration, Order, Teams, Resume }
 
 /// <summary>Étapes de la préparation sur téléphone.</summary>
 public enum SetupStep { Players, Game, Rules }
@@ -144,6 +144,14 @@ public sealed class SetupViewModel
         Notify();
     }
 
+    /// <summary>La liste des parties en cours.</summary>
+    public void OpenResume()
+    {
+        if (Matches.Count == 0) return;
+        Dialog = SetupDialog.Resume;
+        Notify();
+    }
+
     /// <summary>Ordre des joueurs, ou composition des équipes en duo : l'un remplace l'autre.</summary>
     public void OpenOrder()
     {
@@ -243,7 +251,7 @@ public sealed class SetupViewModel
         if (!HasSelection)
         {
             Step = SetupStep.Players;
-            Dialog = SetupDialog.None;
+            if (Dialog != SetupDialog.Resume) Dialog = SetupDialog.None;
             _dialogBehind = SetupDialog.None;
         }
         Matches = matches.Select(match => new ResumableMatch(
@@ -252,6 +260,7 @@ public sealed class SetupViewModel
             Detail(
                 lineups.TryGetValue(match.Id, out var lineup) ? lineup.Count : 0,
                 turns.TryGetValue(match.Id, out var turn) ? turn : 1))).ToList();
+        if (Dialog == SetupDialog.Resume && Matches.Count == 0) Dialog = SetupDialog.None;
         IsLoaded = true;
         Notify();
         FirstLaunch.OnPlayersLoaded(players.Count);

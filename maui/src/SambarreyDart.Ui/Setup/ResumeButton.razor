@@ -1,0 +1,15 @@
+@using SambarreyDart.Presentation.Setup
+@* Parties en cours : une icône et leur nombre, à côté de la télé. Absente quand il n'y a rien à reprendre. *@
+@if (Model.Matches.Count > 0)
+{
+    <button type="button" class="icon-button setup-resume-button" aria-label="@Label" @onclick="Model.OpenResume">
+        <Icon Name="resume" Size="20" />
+        <span class="setup-badge">@Model.Matches.Count</span>
+    </button>
+}
+
+@code {
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+
+    private string Label => Model.Matches.Count > 1 ? $"{Model.Matches.Count} parties en cours" : "1 partie en cours";
+}

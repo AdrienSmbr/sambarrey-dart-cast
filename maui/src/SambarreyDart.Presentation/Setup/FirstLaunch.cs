@@ -81,14 +81,14 @@ public sealed class FirstLaunch(Func<ILeaderboardPublisher> publisher, ArchivedL
         try
         {
             var known = (await repository.GetAllPlayersAsync())
-                .Select(player => PlayerNames.Normalize(player.Name))
-                .ToHashSet(StringComparer.Ordinal);
+                .GroupBy(player => PlayerNames.Normalize(player.Name), StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
             foreach (var player in Players)
             {
-                if (known.Add(PlayerNames.Normalize(player.Name)))
-                {
-                    await repository.InsertPlayerAsync(player.Name, player.ColorHex);
-                }
+                // Compté par nom : deux homonymes de l'ancien classement donnent bien deux joueurs.
+                var name = PlayerNames.Normalize(player.Name);
+                if (known.TryGetValue(name, out var count) && count > 0) known[name] = count - 1;
+                else await repository.InsertPlayerAsync(player.Name, player.ColorHex);
             }
         }
         catch
@@ -119,14 +119,15 @@ public sealed class FirstLaunch(Func<ILeaderboardPublisher> publisher, ArchivedL
 
     private static List<ProposedPlayer> PlayersOf(RemoteLeaderboard leaderboard)
     {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new HashSet<(string, string?)>();
         var players = new List<ProposedPlayer>(leaderboard.Players.Count);
         foreach (var fields in leaderboard.Players)
         {
             if (!fields.TryGetValue("name", out var value) || value is not string name) continue;
             var key = PlayerNames.Normalize(name);
-            if (key.Length == 0 || !seen.Add(key)) continue;
             var color = fields.TryGetValue("avatarColorHex", out var hex) ? hex as string : null;
+            // Même nom et même couleur : un doublon. Même nom seulement : deux personnes, on garde les deux.
+            if (key.Length == 0 || !seen.Add((key, color?.ToUpperInvariant()))) continue;
             players.Add(new ProposedPlayer(name.Trim(), StoredColor(color, players.Count)));
         }
         return players;

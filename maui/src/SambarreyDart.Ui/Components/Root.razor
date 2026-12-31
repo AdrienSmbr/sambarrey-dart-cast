@@ -42,10 +42,17 @@
     {
         <BottomBar />
     }
+    <SectionOutlet SectionName="@Overlay" />
     <DialogHost />
 </div>
 
 @code {
+    /// <summary>
+    /// Fenêtres ouvertes depuis l'intérieur d'une page. Sur iOS 12, une page qui défile enferme ce qu'elle contient :
+    /// la barre du bas passerait par-dessus la fenêtre.
+    /// </summary>
+    internal const string Overlay = "overlay";
+
     /// <summary>Appelé une fois, au premier affichage.</summary>
     [Parameter] public Action? OnFirstRender { get; set; }
 

@@ -2,6 +2,7 @@
 @using SambarreyDart.Presentation.Training
 @implements IDisposable
 @inject TrainingViewModel Vm
+@inject INavigationService Navigation
 @* Accueil de l'entraînement : le joueur d'abord, puis son niveau, les exercices et ses séances. *@
 @{
     var state = Vm.State;
@@ -14,7 +15,8 @@
 
     @if (state.IsLoaded && state.Players.Count == 0)
     {
-        <p class="card empty">Aucun joueur enregistré : créez-en un dans l'onglet Joueurs.</p>
+        <EmptyState Icon="aim" Title="Qui s'entraîne ?" Text="Chaque joueur a son niveau, ses records et ses séances. Créez-en un pour commencer."
+                    Action="Créer un joueur" OnAction="() => Navigation.GoToAsync(Routes.Players)" />
     }
     else if (state.Players.Count > 0)
     {
@@ -32,7 +34,7 @@
 
         @if (state.SelectedPlayerId is null)
         {
-            <p class="card empty">Choisissez un joueur pour voir son niveau et lancer un exercice.</p>
+            <EmptyState Icon="aim" Title="Choisissez un joueur" Text="Vous verrez son niveau, ses records et les exercices pour progresser." />
         }
         else if (state.Profile is { } profile)
         {

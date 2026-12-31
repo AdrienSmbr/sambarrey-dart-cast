@@ -3,7 +3,7 @@
 <div class="page setup-page setup-phone">
     <header class="page-head">
         <h1 class="title">@Titles[(int)Model.Step]</h1>
-        <CastButton />
+        <div class="head-tools"><ResumeButton Model="Model" /><CastButton /></div>
     </header>
     <div class="setup-steps">
         @for (var i = 0; i < Labels.Length; i++)
@@ -27,11 +27,6 @@
         @switch (Model.Step)
         {
             case SetupStep.Players:
-                @if (Model.Matches.Count > 0)
-                {
-                    <div class="setup-label"><span class="caps">Parties en cours</span></div>
-                    <ResumeList Model="Model" />
-                }
                 @if (Model.Players.Count > 0)
                 {
                     <div class="setup-label"><span class="caps">Joueurs</span><SelectionCount Count="Model.Setup.SelectedIds.Count" /></div>

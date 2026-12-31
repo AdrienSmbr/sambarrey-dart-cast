@@ -1,3 +1,4 @@
+using SambarreyDart.Cloud.Leaderboard;
 using SambarreyDart.Data;
 using SambarreyDart.Data.Stats;
 using SambarreyDart.Domain.Training;
@@ -13,6 +14,9 @@ public enum LeaderboardTab
     /// <summary>L'ancien classement en ligne, d'avant la reprise sur iPad.</summary>
     Archive,
 }
+
+/// <summary>Où en est la récupération de l'ancien classement en ligne.</summary>
+public enum ArchiveSearch { Idle, Searching, Unreachable }
 
 /// <summary>Un joueur classé, textes prêts à afficher.</summary>
 public sealed record LeaderboardRow
@@ -59,18 +63,22 @@ public sealed class LeaderboardViewModel : ViewModelBase, IDisposable
 {
     private readonly DartRepository _repository;
     private readonly ArchivedLeaderboard _archive;
+    private readonly Func<ILeaderboardPublisher>? _online;
     private readonly SnapshotRefresher _refresher;
 
     private Data _data = new([], new Dictionary<long, IReadOnlyList<PlayerNumberHits>>());
     private LeaderboardState _state = LeaderboardState.Empty;
-    private LeaderboardTab _tab;
+    private LeaderboardTab? _tab;
+    private ArchiveSearch _archiveSearch;
     private PlayerSheet? _sheet;
     private PlayerSheetTab _sheetTab;
     private IReadOnlyList<ArchivedRow> _archivedRows = [];
     private string? _archivedDate;
 
-    public LeaderboardViewModel(DartRepository repository, ArchivedLeaderboard archive)
+    /// <param name="online">Le classement en ligne, d'où l'ancien classement est récupéré s'il manque.</param>
+    public LeaderboardViewModel(DartRepository repository, ArchivedLeaderboard archive, Func<ILeaderboardPublisher>? online = null)
     {
+        _online = online;
         _repository = repository;
         _archive = archive;
         _refresher = new SnapshotRefresher(repository, DartRepository.StatisticsTables, LoadAsync);
@@ -89,8 +97,22 @@ public sealed class LeaderboardViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _state, value);
     }
 
-    /// <summary>Onglet choisi ; retombe sur le podium si l'archive a disparu entre-temps.</summary>
-    public LeaderboardTab Tab => _tab == LeaderboardTab.Archive && !HasArchive ? LeaderboardTab.Podium : _tab;
+    /// <summary>
+    /// Onglet choisi. Sans choix, l'ancien classement s'affiche tant qu'aucune partie n'a été terminée ici :
+    /// un podium vide n'apprendrait rien. Retombe sur le podium si l'archive a disparu entre-temps.
+    /// </summary>
+    public LeaderboardTab Tab => _tab switch
+    {
+        LeaderboardTab.Archive or null when !HasArchive => LeaderboardTab.Podium,
+        null => State is { IsLoaded: true, Ranked.Count: 0 } ? LeaderboardTab.Archive : LeaderboardTab.Podium,
+        { } chosen => chosen,
+    };
+
+    public ArchiveSearch ArchiveSearch
+    {
+        get => _archiveSearch;
+        private set => SetProperty(ref _archiveSearch, value);
+    }
 
     public PlayerSheet? Sheet
     {
@@ -111,7 +133,21 @@ public sealed class LeaderboardViewModel : ViewModelBase, IDisposable
 
     public bool HasArchive => _archive.IsVisible && _archivedRows.Count > 0;
 
-    public override Task OnAppearingAsync() => _refresher.ShowAsync();
+    public override async Task OnAppearingAsync()
+    {
+        await _refresher.ShowAsync();
+        await RecoverArchiveAsync();
+    }
+
+    /// <summary>Récupère l'ancien classement en ligne s'il manque, par exemple après un premier lancement hors ligne.</summary>
+    public async Task RecoverArchiveAsync()
+    {
+        if (_online is null || ArchiveSearch == ArchiveSearch.Searching || !_archive.IsMissing) return;
+        ArchiveSearch = ArchiveSearch.Searching;
+        var result = await Task.Run(() => _online().TryFetchAsync());
+        if (result.Leaderboard is { } leaderboard) _archive.Store(leaderboard);
+        ArchiveSearch = result.Status is FetchStatus.Found or FetchStatus.NotFound ? ArchiveSearch.Idle : ArchiveSearch.Unreachable;
+    }
 
     public override Task OnDisappearingAsync()
     {
@@ -122,7 +158,10 @@ public sealed class LeaderboardViewModel : ViewModelBase, IDisposable
 
     public void SelectTab(LeaderboardTab tab)
     {
-        if (SetProperty(ref _tab, tab, nameof(Tab))) CloseSheet();
+        if (tab == Tab) return;
+        _tab = tab;
+        OnPropertyChanged(nameof(Tab));
+        CloseSheet();
     }
 
     /// <summary>Ouvre la fiche sur le volet qui correspond à l'onglet d'où l'on vient.</summary>

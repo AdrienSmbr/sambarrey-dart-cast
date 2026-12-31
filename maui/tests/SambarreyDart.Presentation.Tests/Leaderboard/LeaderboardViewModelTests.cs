@@ -159,6 +159,49 @@ public sealed class ArchivedLeaderboardTabTests : IDisposable
         Assert.Equal(LeaderboardTab.Podium, _viewModel.Tab);
     }
 
+    [Fact]
+    public async Task Sans_partie_terminee_l_ancien_classement_s_affiche_d_office()
+    {
+        _archive.Store(new RemoteLeaderboard(null, [Player("Zoé", 4, 9, 14, null)]));
+        await _viewModel.OnAppearingAsync();
+        Assert.Equal(LeaderboardTab.Archive, _viewModel.Tab);
+
+        _viewModel.SelectTab(LeaderboardTab.Podium);
+        Assert.Equal(LeaderboardTab.Podium, _viewModel.Tab);
+    }
+
+    [Fact]
+    public async Task L_ancien_classement_manquant_est_recupere_des_que_possible()
+    {
+        var online = new Setup.FakeLeaderboard(
+            new FetchResult(FetchStatus.Offline),
+            new FetchResult(FetchStatus.Found, new RemoteLeaderboard(null, [Player("Zoé", 4, 9, 14, null)])));
+        using var viewModel = new LeaderboardViewModel(new DartRepository(_database), _archive, () => online);
+
+        await viewModel.OnAppearingAsync();
+        Assert.Equal(ArchiveSearch.Unreachable, viewModel.ArchiveSearch);
+
+        await viewModel.RecoverArchiveAsync();
+        Assert.Equal(ArchiveSearch.Idle, viewModel.ArchiveSearch);
+        Assert.Equal(LeaderboardTab.Archive, viewModel.Tab);
+
+        await viewModel.RecoverArchiveAsync();
+        Assert.Equal(2, online.Fetches);
+    }
+
+    [Fact]
+    public async Task Le_classement_publie_par_cet_appareil_n_est_pas_un_ancien_classement()
+    {
+        _archive.MarkPublishedHere();
+        var online = new Setup.FakeLeaderboard(new FetchResult(FetchStatus.Found, new RemoteLeaderboard(null, [Player("Zoé", 4, 9, 14, null)])));
+        using var viewModel = new LeaderboardViewModel(new DartRepository(_database), _archive, () => online);
+
+        await viewModel.OnAppearingAsync();
+
+        Assert.Equal(0, online.Fetches);
+        Assert.False(viewModel.HasArchive);
+    }
+
     private static Dictionary<string, object?> Player(string name, long wins, long games, long points, double? ppr) => new()
     {
         ["name"] = name, ["avatarColorHex"] = "#E91E63", ["totalWins"] = wins, ["gamesPlayed"] = games,

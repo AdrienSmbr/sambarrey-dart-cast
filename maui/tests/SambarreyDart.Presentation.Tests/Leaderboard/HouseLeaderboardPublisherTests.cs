@@ -14,7 +14,7 @@ public sealed class HouseLeaderboardPublisherTests
     public HouseLeaderboardPublisherTests()
     {
         _archive = new ArchivedLeaderboard(_store);
-        _publisher = new HouseLeaderboardPublisher(_online, _archive, _store);
+        _publisher = new HouseLeaderboardPublisher(_online, _archive);
     }
 
     private static IReadOnlyList<IReadOnlyDictionary<string, object?>> Games(long count) =>

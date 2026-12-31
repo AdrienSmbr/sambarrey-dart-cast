@@ -3,6 +3,7 @@ using Android.OS;
 using Android.Speech.Tts;
 using SambarreyDart.Presentation.Audio;
 using Voice = Android.Speech.Tts.Voice;
+using TextToSpeech = Android.Speech.Tts.TextToSpeech;
 
 namespace SambarreyDart.App.Services;
 

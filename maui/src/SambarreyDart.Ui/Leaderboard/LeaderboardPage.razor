@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject LeaderboardViewModel ViewModel
 @inject DeviceContext Device
+@inject INavigationService Navigation
 @* Classement général : podium, détail par mode, et l'ancien classement en ligne à part. *@
 <div class="page">
     <div class="page-head lb-head">
@@ -28,7 +29,18 @@
     }
     else if (State.IsLoaded && State.Ranked.Count == 0)
     {
-        <p class="card empty">Aucune partie terminée pour l'instant.</p>
+        @if (ViewModel.ArchiveSearch == ArchiveSearch.Unreachable)
+        {
+            <EmptyState Icon="podium" Title="Ancien classement injoignable"
+                        Text="Connectez l'appareil au Wi-Fi pour récupérer les totaux d'avant. Le classement de cet appareil, lui, démarre à la première partie terminée."
+                        Action="Réessayer" OnAction="ViewModel.RecoverArchiveAsync" />
+        }
+        else
+        {
+            <EmptyState Icon="podium" Title="Le podium est à prendre"
+                        Text="Victoires, places et moyennes s'affichent ici dès la première partie terminée."
+                        Action="Nouvelle partie" OnAction="() => Navigation.GoToAsync(Routes.Setup)" />
+        }
     }
     else if (ViewModel.Tab == LeaderboardTab.ByMode)
     {
@@ -43,16 +55,25 @@
     else if (State.IsLoaded)
     {
         <div class="lb-main">
-            <div class="lb-podium">
-                @foreach (var row in State.Podium)
+            <div>
+                <div class="lb-podium">
+                    @foreach (var row in State.Podium)
+                    {
+                        var isFirst = row.Position == 1;
+                        <button type="button" class="lb-step lb-step-@row.Position" @key="row.PlayerId" @onclick="() => ViewModel.OpenSheet(row.PlayerId)">
+                            <Avatar Name="@row.Name" ColorHex="@row.ColorHex" Size="@(isFirst ? 72 : 60)" />
+                            <span class="lb-step-name ellipsis">@row.Name</span>
+                            <span class="lb-step-wins">@row.Wins</span>
+                            <span class="lb-step-games">@row.Games</span>
+                            <span class="lb-step-block">@row.Position</span>
+                        </button>
+                    }
+                </div>
+                @if (Device.IsTablet)
                 {
-                    var isFirst = row.Position == 1;
-                    <button type="button" class="lb-step lb-step-@row.Position" @key="row.PlayerId" @onclick="() => ViewModel.OpenSheet(row.PlayerId)">
-                        <Avatar Name="@row.Name" ColorHex="@row.ColorHex" Size="@(isFirst ? 72 : 60)" />
-                        <span class="lb-step-name ellipsis">@row.Name</span>
-                        <span class="lb-step-wins">@row.Wins</span>
-                        <span class="lb-step-games">@row.Games</span>
-                        <span class="lb-step-block">@row.Position</span>
+                    <button type="button" class="lb-online" @onclick="() => _isQrOpen = true">
+                        <span class="lb-online-icon"><Icon Name="qr" Size="30" /></span>
+                        <span><span class="lb-online-title">Classement en ligne</span><span class="lb-online-text">Afficher le QR code pour le téléphone</span></span>
                     </button>
                 }
             </div>
@@ -71,13 +92,6 @@
                             </button>
                         }
                     </div>
-                }
-                @if (Device.IsTablet)
-                {
-                    <button type="button" class="lb-online" @onclick="() => _isQrOpen = true">
-                        <span class="lb-online-icon"><Icon Name="qr" Size="30" /></span>
-                        <span><span class="lb-online-title">Classement en ligne</span><span class="lb-online-text">Afficher le QR code pour le téléphone</span></span>
-                    </button>
                 }
             </div>
         </div>

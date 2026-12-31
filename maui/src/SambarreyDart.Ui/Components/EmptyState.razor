@@ -1,0 +1,20 @@
+@* Écran sans données : ce qu'il montrera, et comment commencer. *@
+<div class="empty-state">
+    <span class="empty-icon"><Icon Name="@Icon" Size="34" Stroke="1.6" /></span>
+    <h2 class="empty-title">@Title</h2>
+    <p class="empty-text">@Text</p>
+    @if (Action is not null)
+    {
+        <button type="button" class="button button-primary empty-action" @onclick="OnAction">@Action</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    /// <summary>Texte du bouton ; sans lui, pas de bouton.</summary>
+    [Parameter] public string? Action { get; set; }
+    [Parameter] public EventCallback OnAction { get; set; }
+}

@@ -22,6 +22,7 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
 {
     private const string SnapshotKey = "archived_leaderboard";
     private const string SupersededKey = "archived_leaderboard_superseded";
+    private const string OwnerKey = "leaderboard_owner";
 
     private readonly object _gate = new();
     private Snapshot? _snapshot;
@@ -40,6 +41,12 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
 
     /// <summary>Vrai dès que de vraies parties ont été importées sur cet appareil.</summary>
     public bool IsSuperseded => store.GetBool(SupersededKey, false);
+
+    /// <summary>Vrai si le classement en ligne vient de cet appareil : ce n'est alors pas un ancien classement.</summary>
+    public bool IsPublishedHere => store.GetBool(OwnerKey, false);
+
+    /// <summary>Vrai si l'ancien classement en ligne reste à récupérer.</summary>
+    public bool IsMissing => Players.Count == 0 && !IsSuperseded && !IsPublishedHere;
 
     /// <summary>Lu au premier besoin : construire le service ne coûte rien au démarrage.</summary>
     private Snapshot Current
@@ -77,6 +84,11 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
             _snapshot = snapshot;
         }
         Changed?.Invoke();
+    }
+
+    public void MarkPublishedHere()
+    {
+        if (!IsPublishedHere) store.SetBool(OwnerKey, true);
     }
 
     /// <summary>De vraies parties ont été importées : l'archive ferait double compte, elle n'est plus montrée.</summary>

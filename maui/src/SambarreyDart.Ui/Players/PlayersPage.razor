@@ -28,7 +28,7 @@
     }
     else if (Model.IsLoaded)
     {
-        <p class="empty">Aucun joueur enregistré. Créez le premier pour lancer une partie.</p>
+        <EmptyState Icon="people" Title="Aucun joueur" Text="Créez le premier pour lancer une partie." Action="Nouveau joueur" OnAction="Model.OpenNew" />
     }
 </div>
 @if (Model.Form is { } form)

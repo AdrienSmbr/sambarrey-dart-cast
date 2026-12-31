@@ -65,7 +65,7 @@
 
     @if (State.IsLoaded && State.Rows.Count == 0)
     {
-        <p class="card empty">Aucune partie enregistrée pour ces critères.</p>
+        <EmptyState Icon="clock" Title="Aucune partie" Text="Les parties jouées sur cet appareil se retrouvent ici, avec le détail de chaque volée." />
     }
     <div class="hist-list">
         @foreach (var row in State.Rows)

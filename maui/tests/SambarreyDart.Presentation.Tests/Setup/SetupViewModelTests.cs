@@ -95,6 +95,44 @@ public sealed class SetupViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task La_liste_des_parties_en_cours_reste_ouverte_jusqu_a_la_derniere()
+    {
+        var ids = await AddPlayersAsync(2);
+        await _repository.CreateMatchAsync(GameType.Cricket, 301, false, ids);
+        await _repository.CreateMatchAsync(GameType.X01_501, 501, false, ids);
+        var model = Create();
+        model.OpenResume();
+        Assert.Equal(SetupDialog.None, model.Dialog);
+        await model.OnAppearingAsync();
+        model.OpenResume();
+
+        _dialogs.Answer = true;
+        await model.DeleteAsync(model.Matches[0]);
+        await Eventually.True(() => model.Matches.Count == 1);
+        Assert.Equal(SetupDialog.Resume, model.Dialog);
+        await model.DeleteAsync(model.Matches[0]);
+        await Eventually.True(() => model.Matches.Count == 0);
+        Assert.Equal(SetupDialog.None, model.Dialog);
+    }
+
+    [Fact]
+    public async Task Deux_homonymes_de_l_ancien_classement_donnent_deux_joueurs()
+    {
+        var remote = new RemoteLeaderboard(null,
+        [
+            new Dictionary<string, object?> { ["name"] = "Zoé", ["avatarColorHex"] = "#E91E63" },
+            new Dictionary<string, object?> { ["name"] = "Zoé", ["avatarColorHex"] = "#00ACC1" },
+        ]);
+        var model = Create(new FakeLeaderboard(new FetchResult(FetchStatus.Found, remote)));
+        await model.OnAppearingAsync();
+        await Eventually.True(() => model.FirstLaunch.Step == FirstLaunchStep.Found);
+
+        await model.CreateFoundPlayersAsync();
+
+        Assert.Equal(["#FF00ACC1", "#FFE91E63"], model.Players.Select(player => player.AvatarColorHex).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task Un_telephone_sans_tele_ne_lance_ni_ne_reprend_rien()
     {
         var ids = await AddPlayersAsync(2);

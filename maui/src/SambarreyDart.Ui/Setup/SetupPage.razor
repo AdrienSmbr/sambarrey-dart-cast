@@ -13,6 +13,9 @@ else
 @switch (Model.Dialog)
 {
     case SetupDialog.Configuration: <ConfigurationDialog Model="Model" />; break;
+    case SetupDialog.Resume:
+        <Modal Title="Parties en cours" Width="560" OnClose="Model.CloseDialog"><ResumeList Model="Model" /></Modal>
+        break;
     case SetupDialog.Order: <PlayerOrderDialog Model="Model" />; break;
     case SetupDialog.Teams: <TeamCompositionDialog Model="Model" />; break;
 }

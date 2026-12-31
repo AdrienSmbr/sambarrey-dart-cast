@@ -52,8 +52,7 @@ public static class SambarreyUiExtensions
         services.AddSingleton(_ => new HttpClient());
         services.AddSingleton<ILeaderboardPublisher>(provider => new HouseLeaderboardPublisher(
             new LeaderboardPublisher(provider.GetRequiredService<HttpClient>(), provider.GetRequiredService<ITokenStore>()),
-            provider.GetRequiredService<ArchivedLeaderboard>(),
-            provider.GetRequiredService<IKeyValueStore>()));
+            provider.GetRequiredService<ArchivedLeaderboard>()));
 
         // Un enregistrement par famille d'écrans, à côté des écrans eux-mêmes.
         services.AddSetup();

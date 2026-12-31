@@ -1,5 +1,4 @@
 using SambarreyDart.Cloud.Leaderboard;
-using SambarreyDart.Presentation.Settings;
 
 namespace SambarreyDart.Presentation.Leaderboard;
 
@@ -10,15 +9,12 @@ namespace SambarreyDart.Presentation.Leaderboard;
 /// dépasser l'ancien classement et l'effacer. Un appareil ne publie donc que s'il a importé de vraies
 /// parties, ou s'il est à l'origine du classement en ligne.
 /// </summary>
-public sealed class HouseLeaderboardPublisher(
-    ILeaderboardPublisher inner, ArchivedLeaderboard archive, IKeyValueStore store) : ILeaderboardPublisher
+public sealed class HouseLeaderboardPublisher(ILeaderboardPublisher inner, ArchivedLeaderboard archive) : ILeaderboardPublisher
 {
-    private const string OwnerKey = "leaderboard_owner";
-
     public async Task<PublishResult> PublishAsync(
         IReadOnlyList<IReadOnlyDictionary<string, object?>> players, bool force = false, CancellationToken ct = default)
     {
-        if (!force && !archive.IsSuperseded && !store.GetBool(OwnerKey, false))
+        if (!force && !archive.IsSuperseded && !archive.IsPublishedHere)
         {
             var remote = await inner.TryFetchAsync(ct).ConfigureAwait(false);
             switch (remote.Status)
@@ -34,7 +30,7 @@ public sealed class HouseLeaderboardPublisher(
         }
 
         var result = await inner.PublishAsync(players, force, ct).ConfigureAwait(false);
-        if (result.IsPublished) store.SetBool(OwnerKey, true);
+        if (result.IsPublished) archive.MarkPublishedHere();
         return result;
     }
 
