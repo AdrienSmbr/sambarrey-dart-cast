@@ -1,0 +1,148 @@
+@using SambarreyDart.Presentation.History
+@* Détail d'une partie : classement et statistiques à gauche, toutes les volées à droite. *@
+<Modal Class="hist-detail" Width="960" OnClose="OnClose">
+    <ChildContent>
+        <div class="hist-detail-head">
+            <div class="hist-detail-titles">
+                <h2 class="modal-title">
+                    @Row.Game
+                    @if (Row.Match.DoubleOut)
+                    {
+                        <span class="hist-tag">Double Out</span>
+                    }
+                </h2>
+                <p class="muted">@Row.Date@(Detail is null ? null : $"  •  {Detail.Summary}")</p>
+            </div>
+            @if (Row.WinnerNames is not null)
+            {
+                <div class="hist-detail-winner">
+                    <Icon Name="trophy" Size="22" />
+                    <span class="hist-detail-winner-text"><span class="hist-detail-winner-label">Vainqueur</span><strong class="ellipsis">@Row.WinnerNames</strong></span>
+                </div>
+            }
+            <button type="button" class="icon-button" aria-label="Fermer" @onclick="OnClose"><Icon Name="close" Size="20" /></button>
+        </div>
+        @if (Detail is null)
+        {
+            <p class="empty">Chargement…</p>
+        }
+        else
+        {
+            <div class="hist-panes">
+                <div class="hist-pane">
+                    @if (Detail.Ranking.Count > 0)
+                    {
+                        <h3 class="caps">Classement</h3>
+                        <div class="hist-ranking">
+                            @foreach (var line in Detail.Ranking)
+                            {
+                                <div class="hist-rank" @key="line.PlayerId">
+                                    <span class="hist-rank-place @(line.IsWinner ? "hist-rank-first" : null)">@line.Rank</span>
+                                    <Avatar Name="@line.Name" ColorHex="@line.ColorHex" Size="28" />
+                                    <span class="hist-rank-name ellipsis">@line.Name</span>
+                                    @if (line.Team is not null)
+                                    {
+                                        <span class="hist-rank-team">@line.Team</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (Detail.Stats.Count > 0)
+                    {
+                        <h3 class="caps">Statistiques des joueurs</h3>
+                    }
+                    @foreach (var card in Detail.Stats)
+                    {
+                        <section class="hist-stat @(card.IsWinner ? "selected" : null)" @key="card.PlayerId">
+                            <div class="hist-stat-head">
+                                <Avatar Name="@card.Name" ColorHex="@card.ColorHex" Size="34" />
+                                <span class="hist-stat-name ellipsis">@card.Name</span>
+                                @if (card.IsWinner)
+                                {
+                                    <span class="hist-stat-winner"><Icon Name="trophy" Size="18" /></span>
+                                }
+                            </div>
+                            @foreach (var line in card.Lines)
+                            {
+                                <div class="hist-line @(line.StartsGroup ? "hist-line-group" : null)">
+                                    <span>@line.Label</span>
+                                    <strong class="@ToneClass(line.Tone)">@line.Value</strong>
+                                </div>
+                            }
+                        </section>
+                    }
+                </div>
+                <div class="hist-pane">
+                    @if (Detail.Turns.Count == 0)
+                    {
+                        <p class="empty">Aucun lancer enregistré dans cette partie.</p>
+                    }
+                    else
+                    {
+                        <h3 class="caps">Historique des volées (@Detail.Turns.Count)</h3>
+                    }
+                    @for (var i = 0; i < Math.Min(ShownTurns, Detail.Turns.Count); i++)
+                    {
+                        var turn = Detail.Turns[i];
+                        <div class="hist-turn @(turn.IsBust ? "hist-turn-bust" : turn.IsBig ? "hist-turn-big" : null)" @key="turn.Key">
+                            <Avatar Name="@turn.Name" ColorHex="@turn.ColorHex" Size="30" />
+                            <span class="hist-turn-who"><span class="hist-turn-name ellipsis">@turn.Name</span><span class="hist-turn-title">@turn.Title</span></span>
+                            <span class="hist-darts">
+                                @foreach (var dart in turn.Darts)
+                                {
+                                    <span class="hist-dart @DartClass(dart.Kind)">@dart.Label</span>
+                                }
+                            </span>
+                            <span class="hist-turn-score"><strong>@turn.Score</strong><span class="hist-turn-title">@turn.Remaining</span></span>
+                        </div>
+                    }
+                    @if (Detail.Turns.Count > ShownTurns)
+                    {
+                        <button type="button" class="button hist-more" @onclick="OnMoreTurns">Afficher les volées suivantes (@(Detail.Turns.Count - ShownTurns))</button>
+                    }
+                </div>
+            </div>
+        }
+    </ChildContent>
+    <Actions>
+        <button type="button" class="button button-danger" @onclick="OnDelete"><Icon Name="trash" Size="18" /><span>Supprimer</span></button>
+        @if (Row.IsCompleted)
+        {
+            <button type="button" class="button button-primary" @onclick="OnClose">Fermer</button>
+        }
+        else
+        {
+            <button type="button" class="button button-primary" @onclick="OnResume"><Icon Name="play" Size="18" /><span>Reprendre</span></button>
+        }
+    </Actions>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public HistoryRow Row { get; set; } = null!;
+
+    /// <summary>Null le temps de lire les lancers.</summary>
+    [Parameter] public MatchDetail? Detail { get; set; }
+
+    [Parameter] public int ShownTurns { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnMoreTurns { get; set; }
+    [Parameter] public EventCallback OnResume { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private static string? ToneClass(StatTone tone) => tone switch
+    {
+        StatTone.Highlight => "hist-tone-high",
+        StatTone.Error => "hist-tone-bad",
+        _ => null,
+    };
+
+    private static string? DartClass(DartKind kind) => kind switch
+    {
+        DartKind.Triple => "hist-dart-triple",
+        DartKind.Double => "hist-dart-double",
+        DartKind.Bust => "hist-dart-bust",
+        DartKind.Miss or DartKind.Empty => "hist-dart-miss",
+        _ => null,
+    };
+}
