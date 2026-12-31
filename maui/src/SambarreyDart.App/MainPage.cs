@@ -84,7 +84,7 @@ public sealed class MainPage : ContentPage
     private void UpdateInsets()
     {
         if (_webView is not { } view || AndroidX.Core.View.ViewCompat.GetRootWindowInsets(view) is not { } insets) return;
-        if (insets.GetInsets(AndroidX.Core.View.WindowInsetsCompat.Type.SystemBars()) is not { } bars) return;
+        if (insets.GetInsets(AndroidX.Core.View.WindowInsetsCompat.Type.StatusBars()) is not { } bars) return;
         var density = view.Resources?.DisplayMetrics?.Density ?? 1;
         var script = string.Concat(new[] { ("top", bars.Top), ("right", bars.Right), ("bottom", bars.Bottom), ("left", bars.Left) }
             .Select(side => FormattableString.Invariant(
