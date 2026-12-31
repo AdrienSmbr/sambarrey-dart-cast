@@ -11,7 +11,7 @@ using SambarreyDart.Presentation.Services;
 namespace SambarreyDart.Presentation.Tests.Scoreboard;
 
 /// <summary>Une vraie base en mémoire, un ViewModel, et de quoi observer sons, télé et publications.</summary>
-internal sealed class ScoreboardHarness : IDisposable
+internal sealed class ScoreboardHarness
 {
     public ScoreboardHarness()
     {
@@ -19,6 +19,7 @@ internal sealed class ScoreboardHarness : IDisposable
         ViewModel = NewViewModel();
     }
 
+    /// <summary>Jamais fermée : une publication peut encore la lire quand le test se termine.</summary>
     public DartDatabase Database { get; } = DartDatabase.OpenInMemory();
     public DartRepository Repository { get; }
     public ScoreboardWriteQueue Queue { get; } = new();
@@ -81,8 +82,12 @@ internal sealed class ScoreboardHarness : IDisposable
         for (var i = 0; i < 500 && !condition(); i++) await Task.Delay(10);
         Assert.True(condition(), "Délai dépassé.");
     }
+}
 
-    public void Dispose() => Database.Dispose();
+/// <summary>Exécute sur place ce que le thread d'affichage ferait à son tour, une chose après l'autre.</summary>
+internal sealed class InlineContext : SynchronizationContext
+{
+    public override void Post(SendOrPostCallback callback, object? state) => callback(state);
 }
 
 internal sealed class RecordingAudio : IGameAudioController

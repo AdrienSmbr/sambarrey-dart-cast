@@ -18,11 +18,11 @@ public sealed class CastPanelTests
     [Fact]
     public async Task Tvs_appear_during_the_search_and_the_last_one_only_once()
     {
+        SynchronizationContext.SetSynchronizationContext(new InlineContext());
         _cast.LastDevice = Salon;
         _cast.Devices.AddRange([Garage, Salon]);
         _panel.Open();
         Assert.Equal(Salon, _panel.LastDevice);
-        await WaitForAsync(() => _panel.Others.Count == 1);
         Assert.True(_panel.IsSearching);
         Assert.Equal([Garage], _panel.Others);
 

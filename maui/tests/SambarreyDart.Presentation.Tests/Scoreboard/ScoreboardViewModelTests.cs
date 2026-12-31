@@ -6,11 +6,9 @@ using static SambarreyDart.Presentation.Tests.Scoreboard.ScoreboardHarness;
 
 namespace SambarreyDart.Presentation.Tests.Scoreboard;
 
-public sealed class ScoreboardViewModelTests : IDisposable
+public sealed class ScoreboardViewModelTests
 {
     private readonly ScoreboardHarness _h = new();
-
-    public void Dispose() => _h.Dispose();
 
     // ------------------------------------------------------------- JEUX
 
