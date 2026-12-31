@@ -776,22 +776,4 @@ public class GameAudioControllerTests
         controller.Dispose();
         Assert.Equal(1, _player.StopAllCount);
     }
-
-    [Fact]
-    public void Le_controleur_muet_accepte_tout_et_ne_fait_rien()
-    {
-        IGameAudioController controller = NoOpGameAudioController.Instance;
-        controller.VoiceStatusChanged += (_, _) => Assert.Fail("le contrôleur muet ne signale rien");
-
-        controller.UpdateSettings(Everything);
-        controller.Handle(Throw("Adrien", 20, 3));
-        controller.Play(new GameSoundEvent.Victory("Adrien"));
-        controller.Speak(new Announcement("rien"));
-        controller.SpeakNumber(20, 3);
-        controller.SpeakTripleMiss();
-        controller.StopSpeaking();
-        controller.Dispose();
-
-        Assert.Equal("Son désactivé", controller.VoiceStatus);
-    }
 }

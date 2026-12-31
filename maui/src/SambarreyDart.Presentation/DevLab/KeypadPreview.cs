@@ -8,7 +8,7 @@ public sealed class KeypadPreview
 {
     private const int StartingScore = 501;
 
-    private readonly Stack<(int Remaining, List<DartThrowDisplay> Darts)> _history = new();
+    private readonly Stack<(int Remaining, List<DartThrowDisplay> Darts, string? BustMessage)> _history = new();
 
     public int Remaining { get; private set; } = StartingScore;
 
@@ -23,7 +23,7 @@ public sealed class KeypadPreview
 
     public void Throw(int baseValue, int multiplier)
     {
-        _history.Push((Remaining, Darts));
+        _history.Push((Remaining, Darts, BustMessage));
         var startsTurn = IsTurnOver;
         if (Remaining == 0) Remaining = StartingScore;
         var dart = new DartThrowDisplay(baseValue, multiplier);
@@ -45,7 +45,6 @@ public sealed class KeypadPreview
     public void Undo()
     {
         if (_history.Count == 0) return;
-        (Remaining, Darts) = _history.Pop();
-        BustMessage = null;
+        (Remaining, Darts, BustMessage) = _history.Pop();
     }
 }

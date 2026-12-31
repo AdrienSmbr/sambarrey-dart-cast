@@ -107,8 +107,11 @@ internal sealed class FakeSoundPlayer(AudioJournal journal) : ISoundPlayer
 
     public Task PlayAsync(string name, double volume, CancellationToken cancellationToken = default)
     {
+        // Avant d'être visible dans le journal : un test appelle Finish dès qu'il y voit le clip.
+        var completion = new TaskCompletionSource();
         lock (_gate)
         {
+            if (HoldPlayback && PlayFailure is null) _playing[name] = completion;
             _played.Add((name, volume));
         }
 
@@ -122,12 +125,6 @@ internal sealed class FakeSoundPlayer(AudioJournal journal) : ISoundPlayer
         if (!HoldPlayback)
         {
             return Task.CompletedTask;
-        }
-
-        var completion = new TaskCompletionSource();
-        lock (_gate)
-        {
-            _playing[name] = completion;
         }
 
         cancellationToken.Register(() =>
@@ -220,8 +217,11 @@ internal sealed class FakeSpeechSynthesizer(AudioJournal journal) : ISpeechSynth
 
     public Task SpeakAsync(string text, VoiceTone tone, CancellationToken cancellationToken = default)
     {
+        // Avant d'être visible dans le journal : un test appelle Finish dès qu'il y voit la phrase.
+        var completion = new TaskCompletionSource();
         lock (_gate)
         {
+            if (HoldSpeech) _current = completion;
             _spoken.Add((text, tone));
             _tokens.Add(cancellationToken);
         }
@@ -241,12 +241,6 @@ internal sealed class FakeSpeechSynthesizer(AudioJournal journal) : ISpeechSynth
         if (!HoldSpeech)
         {
             return Task.CompletedTask;
-        }
-
-        var completion = new TaskCompletionSource();
-        lock (_gate)
-        {
-            _current = completion;
         }
 
         cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));

@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject TrainingSessionViewModel Vm
 @inject DeviceContext Device
+@inject Navigator Navigator
 @* Une séance : la cible à gauche, le pavé à droite, puis le bilan. Le même écran pour les cinq exercices. *@
 <div class="ts">
     <header class="ts-top">
@@ -77,6 +78,7 @@
     {
         if (Parameters is not null) Vm.ApplyParameters(Parameters);
         Vm.PropertyChanged += OnChanged;
+        Navigator.HandleBack(Vm.QuitAsync);
         return Vm.OnAppearingAsync();
     }
 

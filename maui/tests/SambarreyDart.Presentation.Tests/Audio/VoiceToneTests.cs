@@ -21,16 +21,12 @@ public class VoiceToneTests
         double volume)
     {
         Assert.Equal(new VoiceToneProfile(pitch, speechRate, volume), tone.Profile());
-        Assert.Equal(pitch, tone.Pitch());
-        Assert.Equal(speechRate, tone.SpeechRate());
-        Assert.Equal(volume, tone.Volume());
     }
 
     [Fact]
     public void Toutes_les_intonations_sont_reglees()
     {
-        Assert.Equal(Enum.GetValues<VoiceTone>(), VoiceToneExtensions.All);
-        Assert.Equal(9, VoiceToneExtensions.All.Count);
+        Assert.All(Enum.GetValues<VoiceTone>(), tone => Assert.True(tone.Profile().Volume > 0));
     }
 
     [Fact]

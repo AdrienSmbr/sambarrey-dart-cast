@@ -214,6 +214,6 @@ public class AppPreferencesTests
         preferences.LastCastDevice = "  ";
 
         Assert.Null(preferences.LastCastDevice);
-        Assert.False(store.ContainsKey("last_cast_device"));
+        Assert.Null(store.GetString("last_cast_device"));
     }
 }

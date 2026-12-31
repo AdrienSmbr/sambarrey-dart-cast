@@ -33,12 +33,10 @@
             break;
 
         case Tab.Keypad:
-            <div class="lab-keypad">
-                <p class="lab-score"><strong>@_preview.Remaining</strong><span class="muted">@(_preview.BustMessage ?? DartsText)</span></p>
-                <div class="lab-keypad-box">
-                    <Keypad Wide="true" DartsRemaining="_preview.DartsRemaining" OnUndo="_preview.Undo" OnTripleMiss="_preview.MissTurn"
-                            OnThrow="dart => _preview.Throw(dart.BaseValue, dart.Multiplier)" />
-                </div>
+            <p class="lab-score"><strong>@_preview.Remaining</strong><span class="muted">@(_preview.BustMessage ?? DartsText)</span></p>
+            <div class="lab-keypad-box">
+                <Keypad Wide="true" DartsRemaining="_preview.DartsRemaining" OnUndo="_preview.Undo" OnTripleMiss="_preview.MissTurn"
+                        OnThrow="dart => _preview.Throw(dart.BaseValue, dart.Multiplier)" />
             </div>
             break;
 

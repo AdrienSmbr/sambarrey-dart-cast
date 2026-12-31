@@ -48,7 +48,7 @@ public sealed class TrainingSessionViewModel(
     public DrillSummary? Summary { get; private set; }
 
     /// <summary>Un exercice absent ou inconnu retombe sur le test de niveau, le point de départ de l'entraînement.</summary>
-    public override void ApplyParameters(IReadOnlyDictionary<string, object> parameters)
+    public void ApplyParameters(IReadOnlyDictionary<string, object> parameters)
     {
         var kind = parameters.TryGetValue(Routes.Parameters.TrainingKind, out var value) && value is TrainingKind known
             ? known

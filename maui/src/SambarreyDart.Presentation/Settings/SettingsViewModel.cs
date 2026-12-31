@@ -11,6 +11,9 @@ namespace SambarreyDart.Presentation.Settings;
 /// <summary>Le résultat d'une opération, affiché tel quel.</summary>
 public sealed record SettingsNotice(string Text, bool IsError = false);
 
+/// <summary>La rubrique d'où part une opération sur la base : c'est là que son résultat s'affiche.</summary>
+public enum SettingsArea { Backup, Cleanup }
+
 /// <summary>Un fichier choisi, en attente de la réponse « fusionner ou remplacer ».</summary>
 /// <param name="CanReplace">Faux pour la base brute de l'ancienne app, qui ne peut que se fusionner.</param>
 public sealed record PendingImport(string Name, string Path, bool CanReplace);
@@ -27,7 +30,11 @@ public sealed record SettingsState
     public string? BusyText { get; init; }
 
     public PendingImport? Pending { get; init; }
+
+    /// <summary>Le résultat de la dernière opération sur la base, et la rubrique qui l'a lancée.</summary>
     public SettingsNotice? Notice { get; init; }
+    public SettingsArea NoticeArea { get; init; }
+
     public bool IsPublishing { get; init; }
     public SettingsNotice? PublishNotice { get; init; }
 
@@ -100,7 +107,7 @@ public sealed class SettingsViewModel(
     /// <summary>Exporte la base. <paramref name="share"/> reçoit le nom du fichier et de quoi l'écrire, et
     /// rend faux si l'utilisateur a renoncé.</summary>
     public Task ExportAsync(Func<string, Func<Stream, Task>, Task<bool>> share) =>
-        RunAsync("Export en cours…", async () =>
+        RunAsync(SettingsArea.Backup, "Export en cours…", async () =>
         {
             var shared = await share(DatabaseTransfer.SuggestedFileName(), async output =>
             {
@@ -126,9 +133,16 @@ public sealed class SettingsViewModel(
         }
         catch (Exception error)
         {
-            State = State with { Notice = new SettingsNotice($"Fichier illisible : {error.Message}", IsError: true) };
+            ReportUnreadableFile(error);
         }
     }
+
+    /// <summary>Le fichier n'a pas pu être lu ni même récupéré (iCloud hors ligne, plus de place…).</summary>
+    public void ReportUnreadableFile(Exception error) => State = State with
+    {
+        Notice = new SettingsNotice($"Fichier illisible : {error.Message}", IsError: true),
+        NoticeArea = SettingsArea.Backup,
+    };
 
     public void CancelImport() => State = State with { Pending = null };
 
@@ -138,7 +152,7 @@ public sealed class SettingsViewModel(
         if (State.IsBusy || State.Pending is not { } file) return;
         State = State with { Pending = null };
 
-        await RunAsync("Fusion en cours…", async () =>
+        await RunAsync(SettingsArea.Backup, "Fusion en cours…", async () =>
         {
             var result = await transfer.MergeAsync(file.Path, new PercentProgress(this));
             if (!result.IsSuccess) return new SettingsNotice($"{result.Message} Rien n'a été modifié.", IsError: true);
@@ -161,7 +175,7 @@ public sealed class SettingsViewModel(
             isDestructive: true);
         if (!confirmed) return;
 
-        await RunAsync("Restauration en cours…", async () =>
+        await RunAsync(SettingsArea.Backup, "Restauration en cours…", async () =>
         {
             await using var input = File.OpenRead(file.Path);
             if (await transfer.ImportAsync(input, replaceExisting: true, new PercentProgress(this)) is TransferResult.Failure failure)
@@ -234,7 +248,7 @@ public sealed class SettingsViewModel(
             return;
         }
 
-        await RunAsync("Suppression en cours…", async () =>
+        await RunAsync(SettingsArea.Cleanup, "Suppression en cours…", async () =>
         {
             switch (options.Scope)
             {
@@ -265,7 +279,7 @@ public sealed class SettingsViewModel(
             isDestructive: true);
         if (!confirmed) return;
 
-        await RunAsync("Suppression en cours…", async () =>
+        await RunAsync(SettingsArea.Cleanup, "Suppression en cours…", async () =>
         {
             var removed = await repository.DeleteOrphanPlayersAsync();
             return new SettingsNotice(
@@ -352,11 +366,11 @@ public sealed class SettingsViewModel(
         if (!State.IsBusy && e.Touches(DartTables.Players, DartTables.Matches, DartTables.Throws)) _ = RefreshPreviewAsync();
     }
 
-    private async Task RunAsync(string busyText, Func<Task<SettingsNotice>> work)
+    private async Task RunAsync(SettingsArea area, string busyText, Func<Task<SettingsNotice>> work)
     {
         if (State.IsBusy) return;
         ProgressPercent = 0;
-        State = State with { BusyText = busyText, Notice = null };
+        State = State with { BusyText = busyText, Notice = null, NoticeArea = area };
 
         SettingsNotice notice;
         try

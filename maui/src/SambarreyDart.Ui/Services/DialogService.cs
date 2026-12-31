@@ -8,21 +8,17 @@ namespace SambarreyDart.Ui.Services;
 /// </summary>
 public sealed class DialogService : IDialogService
 {
-    public enum DialogKind { Alert, Confirm, Prompt, Choose }
-
-    public sealed class Request(DialogKind kind, string title, string? message, string accept, string? cancel)
+    public sealed class Request(string title, string message, string accept, string? cancel)
     {
-        internal TaskCompletionSource<object?> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public DialogKind Kind { get; } = kind;
         public string Title { get; } = title;
-        public string? Message { get; } = message;
+        public string Message { get; } = message;
         public string Accept { get; } = accept;
+
+        /// <summary>Absent d'une simple information, qui n'a rien à annuler.</summary>
         public string? Cancel { get; } = cancel;
         public bool IsDestructive { get; init; }
-        public string Text { get; set; } = "";
-        public string? Placeholder { get; init; }
-        public IReadOnlyList<string> Options { get; init; } = [];
     }
 
     private readonly Queue<Request> _pending = new();
@@ -34,28 +30,16 @@ public sealed class DialogService : IDialogService
     public Request? Current { get; private set; }
 
     public Task AlertAsync(string title, string message, string accept = "OK") =>
-        ShowAsync(new Request(DialogKind.Alert, title, message, accept, null));
+        ShowAsync(new Request(title, message, accept, null));
 
-    public async Task<bool> ConfirmAsync(
+    public Task<bool> ConfirmAsync(
         string title, string message, string accept = "Confirmer", string cancel = "Annuler", bool isDestructive = false) =>
-        await ShowAsync(new Request(DialogKind.Confirm, title, message, accept, cancel) { IsDestructive = isDestructive }) is true;
-
-    public async Task<string?> PromptAsync(
-        string title, string? message = null, string? initialValue = null, string? placeholder = null,
-        string accept = "Valider", string cancel = "Annuler") =>
-        await ShowAsync(new Request(DialogKind.Prompt, title, message, accept, cancel)
-        {
-            Text = initialValue ?? "",
-            Placeholder = placeholder,
-        }) as string;
-
-    public async Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string cancel = "Annuler") =>
-        await ShowAsync(new Request(DialogKind.Choose, title, null, "", cancel) { Options = options }) as int?;
+        ShowAsync(new Request(title, message, accept, cancel) { IsDestructive = isDestructive });
 
     public void Toast(string message) => ToastRequested?.Invoke(message);
 
-    /// <summary>Ferme le dialogue courant avec sa réponse ; <c>null</c> pour une annulation.</summary>
-    public void Close(object? result)
+    /// <summary>Ferme le dialogue courant avec sa réponse ; faux pour une annulation.</summary>
+    public void Close(bool result)
     {
         var closed = Current;
         if (closed is null) return;
@@ -64,8 +48,11 @@ public sealed class DialogService : IDialogService
         Changed?.Invoke();
     }
 
-    private Task<object?> ShowAsync(Request request)
+    private Task<bool> ShowAsync(Request request)
     {
+        // Un double appui sur un appareil lent pose deux fois la même question : une seule est affichée, l'autre est annulée.
+        if (Current is { } open && open.Title == request.Title && open.Message == request.Message) return Task.FromResult(false);
+
         if (Current is null)
         {
             Current = request;

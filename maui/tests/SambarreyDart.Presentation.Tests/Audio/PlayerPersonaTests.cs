@@ -214,7 +214,7 @@ public class PlayerPersonaTests
 
     /// <summary>
     /// La banque entière, ligne à ligne, contre le script d'enregistrement des voix
-    /// (docs/enregistrement-voix.md) : 151 clips pour les huit habitués, chacun avec son nom de
+    /// (PersonaClips.golden.txt) : 151 clips pour les huit habitués, chacun avec son nom de
     /// fichier, son intonation et son texte exact, repli générique compris. C'est ce qui
     /// garantit qu'un clip enregistré dira bien la phrase que la synthèse aurait dite.
     /// </summary>

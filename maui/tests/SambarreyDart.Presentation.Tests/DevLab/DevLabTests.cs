@@ -27,7 +27,7 @@ public class DevLabTests
 
     [Fact]
     public void Chaque_intonation_a_sa_phrase_d_essai() =>
-        Assert.Equal(VoiceToneExtensions.All, DevLabViewModel.SpeechSamples.Select(sample => sample.Tone));
+        Assert.Equal(Enum.GetValues<VoiceTone>(), DevLabViewModel.SpeechSamples.Select(sample => sample.Tone));
 
     [Fact]
     public void Le_pave_d_essai_gere_depassement_et_annulation()
@@ -39,6 +39,12 @@ public class DevLabTests
         preview.Throw(20, 1);
         Assert.NotNull(preview.BustMessage);
         Assert.Equal(21, preview.Remaining);
+        Assert.Equal(3, preview.DartsRemaining);
+
+        // Annuler le lancer qui suit un dépassement rend la volée perdue, pas une volée à continuer.
+        preview.Throw(20, 1);
+        preview.Undo();
+        Assert.NotNull(preview.BustMessage);
         Assert.Equal(3, preview.DartsRemaining);
 
         preview.Undo();

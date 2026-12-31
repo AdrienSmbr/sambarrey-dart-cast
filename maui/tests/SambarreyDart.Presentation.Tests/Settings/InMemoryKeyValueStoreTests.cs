@@ -9,7 +9,6 @@ public class InMemoryKeyValueStoreTests
     {
         var store = new InMemoryKeyValueStore();
 
-        Assert.False(store.ContainsKey("absente"));
         Assert.Null(store.GetString("absente"));
         Assert.Equal("repli", store.GetString("absente", "repli"));
         Assert.True(store.GetBool("absente", true));
@@ -31,21 +30,17 @@ public class InMemoryKeyValueStoreTests
         Assert.True(store.GetBool("oui", false));
         Assert.Equal(42, store.GetInt("entier", 0));
         Assert.Equal(0.25, store.GetDouble("reel", 0));
-        Assert.True(store.ContainsKey("texte"));
     }
 
     [Fact]
-    public void Effacer_ou_ecrire_null_retire_la_cle()
+    public void Ecrire_null_retire_la_cle()
     {
         var store = new InMemoryKeyValueStore();
         store.SetString("a", "x");
-        store.SetInt("b", 1);
 
         store.SetString("a", null);
-        store.Remove("b");
 
-        Assert.False(store.ContainsKey("a"));
-        Assert.False(store.ContainsKey("b"));
+        Assert.Equal("repli", store.GetString("a", "repli"));
     }
 
     [Fact]

@@ -27,13 +27,6 @@ internal sealed class FakeDialogs : IDialogService
         string title, string message, string accept = "Confirmer", string cancel = "Annuler", bool isDestructive = false) =>
         Task.FromResult(Answer);
 
-    public Task<string?> PromptAsync(
-        string title, string? message = null, string? initialValue = null, string? placeholder = null,
-        string accept = "Valider", string cancel = "Annuler") => Task.FromResult<string?>(null);
-
-    public Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string cancel = "Annuler") =>
-        Task.FromResult<int?>(null);
-
     public void Toast(string message)
     {
     }
@@ -57,7 +50,7 @@ internal sealed class FakeCast : ICastScoreboard
     public CastConnectionState State => CastConnectionState.Disconnected;
     public bool IsConnected { get; set; }
     public string? DeviceName => null;
-    public string? LastError => null;
+    public CastDevice? LastDevice => null;
     public event Action? Changed { add { } remove { } }
 
     public Task<IReadOnlyList<CastDevice>> DiscoverAsync(
@@ -79,8 +72,6 @@ internal sealed class FakeCast : ICastScoreboard
 internal sealed class FakeDevice(double smallest) : IDeviceInfoProvider
 {
     public double SmallestScreenWidth => smallest;
-    public double ScreenWidth => smallest;
-    public event EventHandler? ScreenWidthChanged { add { } remove { } }
 }
 
 /// <summary>Rend les réponses données, dans l'ordre ; la dernière se répète. Refuse toute publication.</summary>

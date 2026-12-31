@@ -23,6 +23,7 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
     private const string SnapshotKey = "archived_leaderboard";
     private const string SupersededKey = "archived_leaderboard_superseded";
     private const string OwnerKey = "leaderboard_owner";
+    private const string ImportedGamesKey = "archived_leaderboard_imported_games";
 
     private readonly object _gate = new();
     private Snapshot? _snapshot;
@@ -84,6 +85,7 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
             _snapshot = snapshot;
         }
         Changed?.Invoke();
+        OnMatchesImported(store.GetInt(ImportedGamesKey, 0));
     }
 
     public void MarkPublishedHere()
@@ -94,11 +96,14 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
     /// <summary>
     /// À appeler après un import, avec le total des parties jouées, tous joueurs additionnés. L'archive n'est
     /// remplacée que si les vraies parties sont bien revenues : restaurer une sauvegarde de cet appareil, qui ne les
-    /// contient pas, ne doit ni la cacher ni ouvrir la publication en ligne.
+    /// contient pas, ne doit ni la cacher ni ouvrir la publication en ligne. Sans archive à comparer (import fait hors
+    /// ligne), le total est noté et la question tranchée quand elle arrive.
     /// </summary>
     public void OnMatchesImported(long localGamesPlayed)
     {
-        if (localGamesPlayed > 0 && localGamesPlayed >= Players.Sum(player => player.Games)) MarkSuperseded();
+        if (localGamesPlayed <= 0) return;
+        if (Players.Count == 0) store.SetInt(ImportedGamesKey, (int)Math.Min(localGamesPlayed, int.MaxValue));
+        else if (localGamesPlayed >= Players.Sum(player => player.Games)) MarkSuperseded();
     }
 
     /// <summary>De vraies parties ont été importées : l'archive ferait double compte, elle n'est plus montrée.</summary>

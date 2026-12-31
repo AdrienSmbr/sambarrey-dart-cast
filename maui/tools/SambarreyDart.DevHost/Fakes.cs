@@ -35,10 +35,6 @@ internal sealed class SilentSpeech : ISpeechSynthesizer
 internal sealed class FixedDevice(double smallest) : IDeviceInfoProvider
 {
     public double SmallestScreenWidth => smallest;
-
-    public double ScreenWidth => smallest < 600 ? smallest : 1024;
-
-    public event EventHandler? ScreenWidthChanged { add { } remove { } }
 }
 
 internal sealed class TempFileExchange : IFileExchange
@@ -96,7 +92,7 @@ internal sealed class ConnectedTv : ICastScoreboard
     public CastConnectionState State => CastConnectionState.Connected;
     public bool IsConnected => true;
     public string? DeviceName => "Télé du salon";
-    public string? LastError => null;
+    public CastDevice? LastDevice => null;
     public event Action? Changed { add { } remove { } }
 
     public Task<IReadOnlyList<CastDevice>> DiscoverAsync(IProgress<CastDevice>? progress = null, CancellationToken cancellationToken = default) =>

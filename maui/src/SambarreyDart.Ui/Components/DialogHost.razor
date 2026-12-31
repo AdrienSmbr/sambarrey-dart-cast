@@ -3,32 +3,17 @@
 @* Affiche les dialogues simples et les messages brefs demandés par IDialogService. *@
 @if (Dialogs.Current is { } request)
 {
-    <Modal @key="request" Title="@request.Title" Width="440" OnClose="() => Dialogs.Close(null)">
+    <Modal @key="request" Title="@request.Title" Width="440" OnClose="() => Dialogs.Close(false)">
         <ChildContent>
-            @if (request.Message is not null)
-            {
-                <p class="dialog-message">@request.Message</p>
-            }
-            @if (request.Kind == DialogService.DialogKind.Prompt)
-            {
-                <input class="field" type="text" placeholder="@request.Placeholder" @bind="request.Text" @bind:event="oninput" />
-            }
-            @for (var i = 0; i < request.Options.Count; i++)
-            {
-                var index = i;
-                <button type="button" class="button dialog-option" @onclick="() => Dialogs.Close(index)">@request.Options[index]</button>
-            }
+            <p class="dialog-message">@request.Message</p>
         </ChildContent>
         <Actions>
             @if (request.Cancel is not null)
             {
-                <button type="button" class="button" @onclick="() => Dialogs.Close(null)">@request.Cancel</button>
+                <button type="button" class="button" @onclick="() => Dialogs.Close(false)">@request.Cancel</button>
             }
-            @if (request.Kind != DialogService.DialogKind.Choose)
-            {
-                <button type="button" class="button @(request.IsDestructive ? "button-danger" : "button-primary")"
-                        @onclick="() => Accept(request)">@request.Accept</button>
-            }
+            <button type="button" class="button @(request.IsDestructive ? "button-danger" : "button-primary")"
+                    @onclick="() => Dialogs.Close(true)">@request.Accept</button>
         </Actions>
     </Modal>
 }
@@ -48,9 +33,6 @@
         Dialogs.Changed += Refresh;
         Dialogs.ToastRequested += ShowToast;
     }
-
-    private void Accept(DialogService.Request request) =>
-        Dialogs.Close(request.Kind == DialogService.DialogKind.Prompt ? request.Text : true);
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 

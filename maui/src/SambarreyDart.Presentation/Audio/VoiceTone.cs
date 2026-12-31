@@ -42,20 +42,6 @@ public readonly record struct VoiceToneProfile(double Pitch, double SpeechRate, 
 
 public static class VoiceToneExtensions
 {
-    /// <summary>Toutes les intonations, dans l'ordre de déclaration.</summary>
-    public static IReadOnlyList<VoiceTone> All { get; } =
-    [
-        VoiceTone.Normal,
-        VoiceTone.Shout,
-        VoiceTone.Whisper,
-        VoiceTone.Cry,
-        VoiceTone.Laugh,
-        VoiceTone.Excited,
-        VoiceTone.Solemn,
-        VoiceTone.Disappointed,
-        VoiceTone.Surprised,
-    ];
-
     public static VoiceToneProfile Profile(this VoiceTone tone) => tone switch
     {
         VoiceTone.Normal => new(Pitch: 1.0, SpeechRate: 1.0, Volume: 1.0),
@@ -69,13 +55,4 @@ public static class VoiceToneExtensions
         VoiceTone.Surprised => new(Pitch: 1.55, SpeechRate: 1.1, Volume: 1.0),
         _ => throw new ArgumentOutOfRangeException(nameof(tone), tone, null),
     };
-
-    /// <summary>Hauteur de voix (1 = normale).</summary>
-    public static double Pitch(this VoiceTone tone) => tone.Profile().Pitch;
-
-    /// <summary>Débit (1 = normal).</summary>
-    public static double SpeechRate(this VoiceTone tone) => tone.Profile().SpeechRate;
-
-    /// <summary>Volume de la phrase, entre 0 et 1.</summary>
-    public static double Volume(this VoiceTone tone) => tone.Profile().Volume;
 }

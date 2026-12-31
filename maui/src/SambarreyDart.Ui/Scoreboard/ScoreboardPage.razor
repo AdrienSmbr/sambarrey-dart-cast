@@ -3,7 +3,7 @@
 @inject ScoreboardViewModel ViewModel
 @inject ICastScoreboard Cast
 @inject DeviceContext Device
-@inject INavigationService Navigation
+@inject Navigator Navigator
 @inject IAppPreferences Preferences
 @* Partie en cours : tableau et pavé, ou pavé seul quand la télé affiche les scores et toujours sur téléphone. *@
 <div class="sb">
@@ -98,6 +98,7 @@
         ViewModel.Changed += Refresh;
         Cast.Changed += Refresh;
         Preferences.PropertyChanged += OnPreferenceChanged;
+        Navigator.HandleBack(OnBackAsync);
         if (Parameters.TryGetValue(Routes.Parameters.MatchId, out var id)) await ViewModel.LoadAsync((long)id);
     }
 
@@ -117,6 +118,14 @@
         StateHasChanged();
     }
 
+    /// <summary>Bouton retour de l'appareil : ferme la fenêtre ouverte, sinon demande comment quitter.</summary>
+    private Task OnBackAsync()
+    {
+        if (_board.Victory is not null) return LeaveAsync();
+        Open(_dialog == Dialog.None ? Dialog.Quit : Dialog.None);
+        return Task.CompletedTask;
+    }
+
     private void SwitchBoard()
     {
         _wantsBoard = !_wantsBoard;
@@ -127,7 +136,7 @@
     {
         if (_leaving) return Task.CompletedTask;
         _leaving = true;
-        return Navigation.GoToAsync(Routes.Setup);
+        return Navigator.GoToAsync(Routes.Setup);
     }
 
     private async Task DeleteAsync()
@@ -135,7 +144,7 @@
         if (_leaving) return;
         _leaving = true;
         await ViewModel.DeleteMatchAsync();
-        await Navigation.GoToAsync(Routes.Setup);
+        await Navigator.GoToAsync(Routes.Setup);
     }
 
     private void Refresh() => _ = InvokeAsync(Update);

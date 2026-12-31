@@ -9,11 +9,6 @@ public static class VoiceStatusMessages
 
     public const string NoFrenchVoiceInstalled = "Aucune voix française installée : annonces synthétiques coupées";
 
-    public const string NoFrenchVoiceFound = "Aucune voix française trouvée : annonces synthétiques coupées";
-
-    /// <summary>État du contrôleur muet.</summary>
-    public const string SoundDisabled = "Son désactivé";
-
     /// <summary>Exemple : « Voix : Thomas (fr-FR) ».</summary>
     public static string Selected(string voiceName, string language) => $"Voix : {voiceName} ({language})";
 

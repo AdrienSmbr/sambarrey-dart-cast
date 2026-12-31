@@ -16,10 +16,6 @@ public enum SpokenNumberLanguage
 
 public static class SpokenNumberLanguageExtensions
 {
-    /// <summary>Toutes les langues proposées.</summary>
-    public static IReadOnlyList<SpokenNumberLanguage> All { get; } =
-        [SpokenNumberLanguage.French, SpokenNumberLanguage.English];
-
     /// <summary>Nom enregistré dans les préférences (celui de l'ancienne app).</summary>
     public static string StorageName(this SpokenNumberLanguage language) => language switch
     {

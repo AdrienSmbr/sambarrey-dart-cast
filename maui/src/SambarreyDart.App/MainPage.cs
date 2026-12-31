@@ -12,12 +12,14 @@ public sealed class MainPage : ContentPage
     private static readonly Color LaunchBackground = Color.FromArgb("#0A120F");
 
     private readonly Navigator _navigator;
+    private readonly DialogService _dialogs;
     private readonly IAppPreferences _preferences;
     private Action? _removeLaunchImage;
 
     public MainPage(IServiceProvider services)
     {
         _navigator = services.GetRequiredService<Navigator>();
+        _dialogs = services.GetRequiredService<DialogService>();
         _preferences = services.GetRequiredService<IAppPreferences>();
         BackgroundColor = LaunchBackground;
 
@@ -38,8 +40,14 @@ public sealed class MainPage : ContentPage
 
     protected override bool OnBackButtonPressed()
     {
+        if (_dialogs.Current is not null)
+        {
+            _dialogs.Close(false);
+            return true;
+        }
+
         if (_navigator.IsTabVisible) return base.OnBackButtonPressed();
-        _ = _navigator.GoBackAsync();
+        _ = _navigator.RequestBackAsync();
         return true;
     }
 
@@ -65,7 +73,7 @@ public sealed class MainPage : ContentPage
         if (Platform.CurrentActivity?.Window is not { } window) return;
         var isLight = _preferences.ThemeMode == AppThemeMode.Light
             || (_preferences.ThemeMode == AppThemeMode.System && Application.Current?.RequestedTheme == AppTheme.Light);
-        var bars = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
+        if (AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView) is not { } bars) return;
         bars.AppearanceLightStatusBars = isLight;
         bars.AppearanceLightNavigationBars = isLight;
     }

@@ -95,22 +95,11 @@
                         <span class="set-row-end"><Icon Name="next" Size="16" /></span>
                     </button>
                 </div>
-                @if (state.BusyText is not null)
-                {
-                    <div class="set-busy" role="status">
-                        <p class="set-busy-text"><span>@state.BusyText</span>@if (Vm.ProgressPercent > 0) {<span>@Vm.ProgressPercent %</span>}</p>
-                        <div class="set-bar"><div class="set-bar-fill" style="width:@(Vm.ProgressPercent)%"></div></div>
-                        <p class="set-note">Vous pouvez changer d'écran, l'opération continue. Gardez l'app ouverte.</p>
-                    </div>
-                }
-                @if (state.Notice is { } notice)
-                {
-                    <p class="set-notice @(notice.IsError ? "set-notice-error" : null)" role="status">@notice.Text</p>
-                }
+                @Operation(SettingsArea.Backup)
                 break;
 
             case Section.Cleanup:
-                <h3 class="set-caption">Ce qu'il faut effacer</h3>
+                <h2 class="set-caption">Ce qu'il faut effacer</h2>
                 <div class="set-group">
                 @foreach (var scope in PurgeScopeExtensions.All)
                 {
@@ -129,7 +118,7 @@
                 </div>
                 @if (state.Options.CanFilter)
                 {
-                    <p class="set-caption">Filtrer par jeu (aucun coché = tous)</p>
+                    <h2 class="set-caption">Filtrer par jeu (aucun coché = tous)</h2>
                     <div class="set-chips">
                         @foreach (var type in GameTypes)
                         {
@@ -138,7 +127,7 @@
                                     @onclick="() => Vm.ToggleGameTypeAsync(type)">@type.Label()</button>
                         }
                     </div>
-                    <p class="set-caption">Limiter à</p>
+                    <h2 class="set-caption">Limiter à</h2>
                     <div class="set-chips">
                         <button type="button" class="set-chip @(state.Options.OnlyCompleted ? "set-chip-on" : null)"
                                 aria-pressed="@(state.Options.OnlyCompleted ? "true" : "false")" @onclick="Vm.ToggleOnlyCompletedAsync">Parties terminées</button>
@@ -147,6 +136,7 @@
                     </div>
                 }
                 <p class="set-preview">Concerné actuellement : @(state.Preview is { } preview ? SettingsViewModel.Describe(state.Options.Scope, preview) : "…")</p>
+                @Operation(SettingsArea.Cleanup)
                 <div class="set-pair">
                     <button type="button" class="button" disabled="@state.IsBusy" @onclick="Vm.DeleteOrphanPlayersAsync">Retirer les joueurs sans partie</button>
                     <button type="button" class="button button-danger" disabled="@(!state.CanPurge)" @onclick="Vm.PurgeAsync"><Icon Name="trash" Size="18" /><span>Vider</span></button>
@@ -255,11 +245,39 @@
     private int ParseVolume(ChangeEventArgs e) =>
         int.TryParse(e.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var volume) ? volume : _volume;
 
+    /// <summary>L'opération en cours sur la base, puis son résultat dans la rubrique qui l'a lancée.</summary>
+    private RenderFragment Operation(SettingsArea area) =>
+        @<text>
+            @if (Vm.State.BusyText is { } busy)
+            {
+                <div class="set-busy" role="status">
+                    <p class="set-busy-text"><span>@busy</span>@if (Vm.ProgressPercent > 0) {<span>@Vm.ProgressPercent %</span>}</p>
+                    <div class="set-bar"><div class="set-bar-fill" style="width:@(Vm.ProgressPercent)%"></div></div>
+                    <p class="set-note">Vous pouvez changer d'écran, l'opération continue. Gardez l'app ouverte.</p>
+                </div>
+            }
+            @if (Vm.State.Notice is { } notice && Vm.State.NoticeArea == area)
+            {
+                <p class="set-notice @(notice.IsError ? "set-notice-error" : null)" role="status">@notice.Text</p>
+            }
+        </text>;
+
     private Task ExportAsync() => Vm.ExportAsync(Files.ShareAsync);
 
     private async Task PickAsync()
     {
-        if (await Files.PickAsync() is { } file) await Vm.PrepareImportAsync(file.Name, file.Path);
+        PickedFile? file;
+        try
+        {
+            file = await Files.PickAsync();
+        }
+        catch (Exception error)
+        {
+            Vm.ReportUnreadableFile(error);
+            return;
+        }
+
+        if (file is not null) await Vm.PrepareImportAsync(file.Name, file.Path);
     }
 
     private void OnChanged(object? sender, PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
