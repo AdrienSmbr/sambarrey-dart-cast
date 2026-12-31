@@ -1,1 +1,100 @@
-/* Écran : Training. */
+/* Entraînement : accueil (tr-) et séance (ts-). */
+.tr-head { margin-bottom: 20px; }
+.tr-head .muted { margin-top: 4px; font-size: 15px; }
+.tr-section { margin-bottom: 12px; }
+.tr-note { font-size: 13px; color: var(--text-2); }
+
+.tr-players { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.tr-player { display: flex; align-items: center; min-width: 0; height: 52px; padding: 0 10px; border-radius: 16px; background: var(--surface); font-size: 14px; font-weight: 600; }
+.tr-player .avatar { margin-right: 9px; }
+
+.tr-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.tr-skill-head { display: flex; justify-content: space-between; }
+.tr-skill-level { flex: 1; min-width: 0; padding-right: 16px; }
+.tr-skill-average { flex-shrink: 0; text-align: right; }
+.tr-level { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 4px; }
+.tr-average { font-size: 38px; line-height: 1; font-weight: 700; letter-spacing: -.02em; margin-bottom: 4px; }
+.tr-unknown { font-size: 15px; line-height: 1.45; }
+.tr-bar { height: 8px; margin-top: 18px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.tr-bar-fill { height: 100%; border-radius: 4px; background: var(--action); }
+.tr-next { margin-top: 10px; font-weight: 700; }
+.tr-doubles { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.tr-focus { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--surface-2); }
+.tr-focus .muted { line-height: 1.4; }
+.tr-focus-label { margin-bottom: 4px; font-size: 16px; font-weight: 700; color: var(--action); }
+
+.tr-records { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.tr-record { padding: 14px 18px; border-radius: 16px; background: var(--surface); }
+.tr-record-value { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+
+.tr-drill { display: flex; align-items: center; width: 100%; min-height: 76px; margin-bottom: 10px; padding: 12px 16px; border-radius: 20px; background: var(--surface); text-align: left; }
+.tr-drill > .icon { color: var(--text-3); }
+.tr-drill-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 20px; background: var(--surface-2); color: var(--action); }
+.tr-drill-text { flex: 1; min-width: 0; padding: 0 12px 0 14px; }
+.tr-drill-label { display: block; font-size: 17px; font-weight: 700; }
+.tr-drill-description { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-2); }
+
+.tr-sessions-title { margin-top: 24px; }
+.tr-sessions { padding: 0 6px 0 18px; }
+.tr-session { display: flex; align-items: center; min-height: 52px; border-top: 1px solid var(--line); }
+.tr-session:first-child { border-top: 0; }
+.tr-session-label { flex: 1; font-size: 16px; font-weight: 600; }
+.tr-session-date { width: 130px; flex-shrink: 0; font-size: 14px; color: var(--text-2); }
+.tr-session-summary { width: 150px; flex-shrink: 0; text-align: right; font-size: 16px; font-weight: 700; }
+.tr-session-delete { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-left: 8px; flex-shrink: 0; color: var(--text-3); }
+
+/* Séance */
+.ts { display: flex; flex-direction: column; height: 100%; }
+.ts-top { display: flex; align-items: center; height: 60px; flex-shrink: 0; padding: 0 28px 0 12px; border-bottom: 1px solid var(--line); }
+.ts-back { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 8px; flex-shrink: 0; color: var(--text-2); }
+.ts-title { flex: 1; padding-right: 12px; }
+.ts-player { max-width: 220px; margin-left: 10px; font-size: 16px; font-weight: 600; }
+.ts-body { display: flex; flex: 1; min-height: 0; }
+.ts-left { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 20px 24px 24px 28px; }
+.ts-right { display: flex; flex-direction: column; justify-content: center; width: 404px; flex-shrink: 0; padding: 20px 24px 24px 0; }
+.ts-target { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; min-height: 0; padding: 20px; border-radius: 24px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--action); text-align: center; }
+.ts-aim { color: var(--action); }
+.ts-value { font-size: 168px; line-height: 1.05; font-weight: 700; letter-spacing: -.04em; white-space: nowrap; }
+.ts-value-long { font-size: 104px; letter-spacing: -.03em; }
+.ts-instruction { max-width: 420px; min-height: 44px; font-size: 16px; line-height: 1.4; color: var(--text-2); }
+.ts-slots { display: grid; grid-template-columns: repeat(3, 76px); gap: 8px; margin-top: 14px; }
+.ts-slot { height: 52px; border-radius: 12px; background: var(--surface-2); color: var(--action); font-size: 20px; line-height: 52px; font-weight: 700; }
+.ts-slot-empty { color: var(--text-3); }
+.ts-progress { flex-shrink: 0; margin-top: 14px; }
+.ts-progress .tr-bar { margin: 0 0 8px; }
+.ts-stat { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-size: 16px; color: var(--text-2); }
+.ts-stat strong { font-size: 18px; color: var(--text); }
+
+.ts-summary { flex: 1; width: 100%; max-width: 640px; min-height: 0; margin: 0 auto; padding: 32px 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.ts-result { padding: 32px 24px; border-radius: 24px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--action); text-align: center; }
+.ts-headline { margin: 10px 0; font-size: 68px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; }
+.ts-detail { font-size: 17px; color: var(--text-2); }
+.ts-stats { margin-top: 14px; }
+.ts-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+
+@media (max-width: 719px) {
+  .tr-players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-columns { grid-template-columns: minmax(0, 1fr); }
+  .tr-session { flex-wrap: wrap; position: relative; padding: 10px 50px 10px 0; }
+  .tr-session-label { flex: 1 0 100%; }
+  .tr-session-date { flex: 1; width: auto; }
+  .tr-session-summary { width: auto; }
+  .tr-session-delete { position: absolute; right: 0; top: 50%; margin-top: -24px; }
+
+  .ts-top { padding: 0 16px 0 4px; }
+  .ts-player { max-width: 110px; }
+  .ts-body { flex-direction: column; }
+  .ts-left { flex: 0 0 auto; padding: 10px 12px; }
+  .ts-right { flex: 1; width: auto; min-height: 0; padding: 0 12px 12px; }
+  .ts-target { flex: none; padding: 10px; border-radius: 20px; }
+  .ts-value { font-size: 64px; }
+  .ts-value-long { font-size: 52px; }
+  .ts-instruction { min-height: 0; font-size: 14px; }
+  .ts-slots { margin-top: 8px; }
+  .ts-slot { height: 36px; line-height: 36px; font-size: 16px; }
+  .ts-progress { margin-top: 8px; padding: 10px 14px 4px; }
+  .ts-progress .tr-bar { margin-bottom: 4px; }
+  .ts-stat { min-height: 26px; font-size: 14px; }
+  .ts-stat strong { font-size: 15px; }
+  .ts-headline { font-size: 48px; }
+}

@@ -178,6 +178,47 @@ public class DatabaseTransferTest : DatabaseTest
 
     // ------------------------------------------------ HORS ANCIENNE SUITE
 
+    /// <summary>Restaurer un fichier étranger ne doit pas vider la base pour ne rien y remettre.</summary>
+    [Fact]
+    public async Task Remplacer_par_un_fichier_sans_donnees_est_refuse()
+    {
+        await AddPlayer("Camille");
+
+        var result = await new DatabaseTransfer(Repository).ImportAsync(Text("DROP TABLE players;"), replaceExisting: true);
+
+        Assert.IsType<TransferResult.Failure>(result);
+        Assert.Single(await Repository.GetAllPlayersAsync());
+    }
+
+    [Fact]
+    public async Task L_avancement_d_une_fusion_progresse_jusqu_au_bout()
+    {
+        var file = new System.Text.StringBuilder()
+            .AppendLine($"INSERT INTO players (id, name, avatarColorHex, createdAt) VALUES (1, 'Camille', '#FFFFFFFF', {Day});")
+            .AppendLine("INSERT INTO matches (id, gameType, startingScore, doubleOut, status, createdAt) "
+                + $"VALUES (1, 'X01_501', 501, 0, 'COMPLETED', {Day});");
+        for (var id = 1; id <= 2000; id++)
+        {
+            file.AppendLine("INSERT INTO throws (id, matchId, playerId, legIndex, turnIndex, dartIndex, baseValue, multiplier, isBust, timestamp) "
+                + $"VALUES ({id}, 1, 1, 1, 1, 1, 20, 1, 0, {Day});");
+        }
+
+        var progress = new ProgressLog();
+        var result = await new DatabaseTransfer(Repository).MergeAsync(Text(file.ToString()), progress);
+
+        Assert.Equal(2000, result.ThrowsAdded);
+        Assert.Equal(progress.Values.Order(), progress.Values);
+        Assert.InRange(progress.Values[^1], 0.8, 1.0);
+        Assert.True(progress.Values.Count > 10);
+    }
+
+    private sealed class ProgressLog : IProgress<double>
+    {
+        public List<double> Values { get; } = [];
+
+        public void Report(double value) => Values.Add(value);
+    }
+
     /// <summary>
     /// Une ligne autorisée ne doit pas servir de cheval de Troie : ce qui suit son premier
     /// point-virgule n'est pas exécuté.

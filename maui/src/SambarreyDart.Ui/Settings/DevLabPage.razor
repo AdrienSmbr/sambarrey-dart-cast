@@ -1,1 +1,114 @@
-<div class="page"><h1 class="title">Mode développeur</h1></div>
+@using System.ComponentModel
+@using SambarreyDart.Presentation.Audio
+@using SambarreyDart.Presentation.DevLab
+@implements IDisposable
+@inject DevLabViewModel Vm
+@inject INavigationService Navigation
+@inject IGameAudioController Audio
+@* Mode développeur : essais de son et de saisie, sans effet sur la partie. *@
+<div class="page lab">
+    <div class="page-head">
+        <button type="button" class="icon-button" aria-label="Retour" @onclick="Navigation.GoBackAsync"><Icon Name="back" /></button>
+        <h1 class="title lab-title">Mode développeur</h1>
+    </div>
+    <Segmented TValue="Tab" Options="Tabs" @bind-Value="_tab" Label="Essai" Class="lab-tabs" />
+    @if (Vm.Error is not null)
+    {
+        <p class="set-notice set-notice-error" role="status">@Vm.Error</p>
+    }
+
+    @switch (_tab)
+    {
+        case Tab.Speech:
+            <p class="muted lab-intro">@Audio.VoiceStatus</p>
+            <div class="lab-grid">
+                @foreach (var sample in DevLabViewModel.SpeechSamples)
+                {
+                    <button @key="sample.Tone" type="button" class="lab-clip" @onclick="() => Vm.SpeakAsync(sample)">
+                        <Icon Name="play" Size="18" />
+                        <span class="lab-clip-text"><span class="lab-clip-label">@sample.Label</span><span class="lab-clip-name">@sample.Text</span></span>
+                    </button>
+                }
+            </div>
+            break;
+
+        case Tab.Keypad:
+            <div class="lab-keypad">
+                <p class="lab-score"><strong>@_preview.Remaining</strong><span class="muted">@(_preview.BustMessage ?? DartsText)</span></p>
+                <div class="lab-keypad-box">
+                    <Keypad Wide="true" DartsRemaining="_preview.DartsRemaining" OnUndo="_preview.Undo" OnTripleMiss="_preview.MissTurn"
+                            OnThrow="dart => _preview.Throw(dart.BaseValue, dart.Multiplier)" />
+                </div>
+            </div>
+            break;
+
+        default:
+            @if (Vm.Categories is null)
+            {
+                <p class="muted lab-intro">Inventaire des clips…</p>
+            }
+            else
+            {
+                <p class="muted lab-intro">Les clips embarqués, joués au volume des bruitages. Un clip manquant n'est pas une erreur : la synthèse prend le relais.</p>
+                @foreach (var category in Vm.Categories)
+                {
+                    var open = category.Title == _openCategory;
+                    <button @key="category.Title" type="button" class="lab-category" disabled="@(category.Clips.Count == 0)"
+                            aria-expanded="@(open ? "true" : "false")" @onclick="() => _openCategory = open ? null : category.Title">
+                        <span class="lab-category-title">@category.Title</span>
+                        <span class="muted">@category.Clips.Count sur @category.ExpectedCount</span>
+                        <Icon Name="@(open ? "up" : "down")" Size="18" />
+                    </button>
+                    @if (open)
+                    {
+                        <div class="lab-grid" @key="@($"{category.Title}/clips")">
+                            @foreach (var clip in category.Clips)
+                            {
+                                <button @key="clip.ClipName" type="button" class="lab-clip" @onclick="() => Vm.PlayAsync(clip)">
+                                    <Icon Name="play" Size="18" />
+                                    <span class="lab-clip-text"><span class="lab-clip-label">@clip.Label</span><span class="lab-clip-name">@clip.ClipName</span></span>
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+            }
+            break;
+    }
+    @if (_tab != Tab.Keypad)
+    {
+        <button type="button" class="button lab-stop" @onclick="Vm.Stop">Couper le son</button>
+    }
+</div>
+
+@code {
+    private enum Tab { Clips, Speech, Keypad }
+
+    private static readonly (Tab, string)[] Tabs = [(Tab.Clips, "Clips"), (Tab.Speech, "Synthèse vocale"), (Tab.Keypad, "Pavé")];
+
+    private readonly KeypadPreview _preview = new();
+    private Tab _tab;
+    private string? _openCategory;
+
+    private string DartsText => _preview.Darts.Count == 0
+        ? "501 fictif, rien n'est enregistré"
+        : string.Join("  ", _preview.Darts.Select(dart => dart.Text));
+
+    protected override Task OnInitializedAsync()
+    {
+        Vm.PropertyChanged += OnChanged;
+        Audio.VoiceStatusChanged += OnVoiceStatusChanged;
+        return Vm.OnAppearingAsync();
+    }
+
+    private void OnChanged(object? sender, PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void OnVoiceStatusChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Vm.PropertyChanged -= OnChanged;
+        Audio.VoiceStatusChanged -= OnVoiceStatusChanged;
+        _ = Vm.OnDisappearingAsync();
+    }
+}
