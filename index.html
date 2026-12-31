@@ -3,101 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SambarreyDart — Scoreboard</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>Sambarrey Dart · Télé</title>
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
-  <!-- Balayage lumineux joué à chaque changement de joueur. -->
-  <div id="sweep" class="sweep"></div>
-
-  <!-- Confettis et particules : un seul canvas plein écran, piloté en JS. -->
-  <canvas id="fx"></canvas>
-
   <main id="app">
     <!-- ÉCRAN D'ATTENTE, tant qu'aucune partie n'est reçue -->
     <section id="idle" class="idle">
-      <div class="idle-board" aria-hidden="true">
-        <div class="idle-ring"></div>
-        <div class="idle-ring"></div>
-        <div class="idle-bull"></div>
-      </div>
-      <h1 class="idle-title">SambarreyDart</h1>
-      <p class="idle-sub">En attente d'une partie…</p>
+      <svg class="logo idle-logo" viewBox="0 0 120 120" role="img" aria-label="Logo Sambarrey Dart"><use href="#dart"/></svg>
+      <h1 class="idle-title">Sambarrey <span class="light">Dart</span></h1>
+      <p class="idle-sub">Lancez une partie depuis la tablette pour afficher les scores ici.</p>
     </section>
 
     <!-- PARTIE EN COURS -->
     <section id="game" class="game hidden">
       <header class="topbar">
-        <div class="match">
-          <span id="matchTitle" class="match-title">301</span>
-          <span id="turnIndex" class="match-turn">Tour 1</span>
+        <div class="brand">
+          <svg class="logo brand-logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#dart"/></svg>
+          <span><b>Sambarrey</b> <span class="light">Dart</span></span>
         </div>
-
-        <div id="turnBanner" class="turn-banner">
-          <span id="turnAvatar" class="turn-avatar">A</span>
-          <span class="turn-label">au tour de</span>
-          <span id="turnName" class="turn-name">—</span>
-        </div>
-
-        <div id="dartsStrip" class="darts-strip"></div>
+        <h1 id="matchTitle" class="match-title"></h1>
+        <span id="turnIndex" class="match-turn"></span>
       </header>
-
       <div id="players" class="players"></div>
-
-      <footer class="bottombar">
-        <div id="checkout" class="checkout hidden"></div>
-        <div id="bust" class="bust hidden"></div>
-      </footer>
+      <footer id="footer" class="footer"></footer>
     </section>
 
-    <!-- CLASSEMENT D'OLYMPIADE -->
-    <section id="olympiad" class="olympiad hidden">
-      <header class="oly-header">
-        <div>
-          <h1 id="olyName" class="oly-title">Olympiade</h1>
-          <p id="olyDate" class="oly-date"></p>
-        </div>
-        <div class="oly-badge">Classement général</div>
-      </header>
-
-      <!-- Une seule grille : l'en-tête des épreuves et les lignes d'équipe
-           partagent les mêmes colonnes, sinon rien ne s'aligne d'une ligne à
-           l'autre dès qu'un nom d'équipe est plus long que les autres. -->
-      <div id="olyTable" class="oly-table"></div>
-    </section>
-
-    <!-- SUPERPOSITIONS ÉVÉNEMENTIELLES (killer, élimination, victoire) -->
+    <!-- ANNONCES PLEIN ÉCRAN (killer, élimination, victoire) -->
     <div id="overlay" class="overlay hidden">
-      <div class="overlay-card">
-        <!-- Rayons et halo : purs dégradés CSS animés en rotation, aucun
-             repaint par frame, contrairement à une animation dessinée. -->
-        <div class="overlay-rays" aria-hidden="true"></div>
-        <div class="overlay-glow" aria-hidden="true"></div>
-        <div class="overlay-inner">
-          <div id="overlayIcon" class="overlay-icon"></div>
-          <div id="overlayTitle" class="overlay-title">NOUVEAU KILLER</div>
-          <div id="overlayName" class="overlay-name">Adrien</div>
-          <div id="overlaySub" class="overlay-sub"></div>
-        </div>
+      <div id="overlayCard" class="overlay-card">
+        <div id="overlayIcon" class="overlay-icon"></div>
+        <div id="overlayTitle" class="overlay-title"></div>
+        <div id="overlayName" class="overlay-name"></div>
+        <div id="overlaySub" class="overlay-sub"></div>
       </div>
     </div>
   </main>
 
-  <!--
-    Dépendances externes de la page : le SDK Cast, imposé par la plateforme.
-    Tout le rendu courant (scores, icônes, particules, tremblement d'écran)
-    est fait maison en CSS/JS pur pour ne rien coûter à un Chromecast d'entrée
-    de gamme.
+  <!-- Confettis : un seul canvas plein écran, dessiné seulement pendant une annonce. -->
+  <canvas id="fx"></canvas>
 
-    Le SDK Cast est désormais la SEULE dépendance externe : le lecteur .lottie
-    (canvas/WASM, chargé depuis un CDN) a été retiré. Même joué trois secondes,
-    il saccadait sur le Chromecast réellement utilisé, pile au moment où
-    l'écran doit être net — et il faisait dépendre une animation de fin de
-    partie d'un aller-retour réseau.
+  <!-- Logo « La Fléchette », partagé par l'attente et la barre du haut. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="dart" viewBox="0 0 120 120">
+      <g transform="rotate(-45 60 60)">
+        <path d="M12 45 L30 45 L39 60 L30 75 L12 75 L21 60 Z" fill="#D9B36A"/>
+        <line x1="37" y1="60" x2="58" y2="60" stroke="#D9B36A" stroke-width="3.2"/>
+        <rect x="56" y="55.5" width="30" height="9" rx="4.5" fill="#F4F1EA"/>
+        <line x1="86" y1="60" x2="108" y2="60" stroke="#F4F1EA" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+    </symbol>
+  </svg>
 
-    Le SDK Cast est absent en navigateur : le mode démo prend alors le relais.
-  -->
+  <!-- Le SDK Cast est la seule dépendance externe. demo.js n'est chargé que
+       si l'adresse contient ?demo : le Chromecast ne le télécharge jamais. -->
   <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
-  <script src="receiver.js"></script>
+  <script src="receiver.js?v=2"></script>
 </body>
 </html>
