@@ -20,6 +20,13 @@ public sealed class DartDatabase : IDisposable
     /// <summary>Version du schéma (<c>PRAGMA user_version</c>), celle de Room dans l'ancienne app.</summary>
     public const int SchemaVersion = DartSchema.Version;
 
+    static DartDatabase()
+    {
+        // Microsoft.Data.Sqlite sait charger sa bibliothèque SQLite tout seul, mais en la cherchant
+        // par réflexion : sur iOS (compilé AOT, code inutilisé retiré), autant la désigner nous-mêmes.
+        SQLitePCL.Batteries_V2.Init();
+    }
+
     private DartDatabase(SqliteConnection connection)
     {
         Connection = connection;

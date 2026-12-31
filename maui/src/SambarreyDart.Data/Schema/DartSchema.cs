@@ -94,24 +94,55 @@ internal static class DartSchema
         }
 
         using var transaction = connection.BeginTransaction();
-        if (version == 0 && !HasTable(connection, "players", transaction))
+        if (version == 0 && !HasTable(connection, "players"))
         {
-            CreateLatest(connection, transaction);
+            CreateLatest(connection);
         }
         else
         {
             // Une base à 0 qui porte déjà des tables n'a jamais été vue, mais on la traite comme une
             // v1 plutôt que de la refuser : toutes les migrations sont idempotentes.
-            DartMigrations.Apply(connection, transaction, Math.Max(version, 1), Version);
+            DartMigrations.Apply(connection, Math.Max(version, 1), Version);
         }
-        Execute(connection, $"PRAGMA user_version = {Version}", transaction);
+        Execute(connection, $"PRAGMA user_version = {Version}");
         transaction.Commit();
     }
 
     /// <summary>Crée toutes les tables et tous les index de la version 9. Sans effet sur ce qui existe déjà.</summary>
-    public static void CreateLatest(SqliteConnection connection, SqliteTransaction? transaction = null)
+    public static void CreateLatest(SqliteConnection connection)
     {
-        foreach (var statement in CreateStatements) Execute(connection, statement, transaction);
+        foreach (var statement in CreateStatements) Execute(connection, statement);
+    }
+
+    /// <summary>
+    /// Le schéma de la toute première version de l'ancienne app : quatre tables, sans aucune des
+    /// colonnes ajoutées depuis. Point de départ des migrations.
+    /// </summary>
+    private static readonly string[] Version1Statements =
+    [
+        "CREATE TABLE IF NOT EXISTS `players` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `avatarColorHex` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS `matches` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `gameType` TEXT NOT NULL, `startingScore` INTEGER NOT NULL, `doubleOut` INTEGER NOT NULL, `status` TEXT NOT NULL, `winnerPlayerId` INTEGER, `createdAt` INTEGER NOT NULL, `endedAt` INTEGER)",
+        "CREATE TABLE IF NOT EXISTS `match_players` (`matchId` INTEGER NOT NULL, `playerId` INTEGER NOT NULL, `orderPosition` INTEGER NOT NULL, `finalScore` INTEGER NOT NULL, `isWinner` INTEGER NOT NULL, PRIMARY KEY(`matchId`, `playerId`), FOREIGN KEY(`matchId`) REFERENCES `matches`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`playerId`) REFERENCES `players`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_match_players_matchId` ON `match_players` (`matchId`)",
+        "CREATE INDEX IF NOT EXISTS `index_match_players_playerId` ON `match_players` (`playerId`)",
+        "CREATE TABLE IF NOT EXISTS `throws` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `matchId` INTEGER NOT NULL, `playerId` INTEGER NOT NULL, `legIndex` INTEGER NOT NULL, `turnIndex` INTEGER NOT NULL, `dartIndex` INTEGER NOT NULL, `baseValue` INTEGER NOT NULL, `multiplier` INTEGER NOT NULL, `isBust` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL, FOREIGN KEY(`matchId`) REFERENCES `matches`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`playerId`) REFERENCES `players`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_throws_matchId` ON `throws` (`matchId`)",
+        "CREATE INDEX IF NOT EXISTS `index_throws_playerId` ON `throws` (`playerId`)",
+    ];
+
+    /// <summary>
+    /// Crée le schéma tel qu'un appareil l'a obtenu par mises à jour successives : la version 1, puis
+    /// les migrations jusqu'à <paramref name="version"/>.
+    ///
+    /// La différence avec <see cref="CreateLatest"/> tient aux valeurs par défaut : une colonne ajoutée
+    /// par migration en porte une, donc cette base-ci accepte l'export d'une version plus ancienne,
+    /// qui ne cite pas les colonnes arrivées après lui. C'est elle qui reçoit un export à fusionner.
+    /// Ne touche pas à <c>user_version</c>.
+    /// </summary>
+    public static void CreateLegacy(SqliteConnection connection, int version = Version)
+    {
+        foreach (var statement in Version1Statements) Execute(connection, statement);
+        DartMigrations.Apply(connection, 1, version);
     }
 
     public static int ReadUserVersion(SqliteConnection connection)
@@ -121,10 +152,9 @@ internal static class DartSchema
         return Convert.ToInt32(command.ExecuteScalar() ?? 0);
     }
 
-    public static bool HasTable(SqliteConnection connection, string table, SqliteTransaction? transaction = null)
+    public static bool HasTable(SqliteConnection connection, string table)
     {
         using var command = connection.CreateCommand();
-        command.Transaction = transaction;
         command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name";
         command.Parameters.AddWithValue("$name", table);
         return Convert.ToInt64(command.ExecuteScalar() ?? 0L) > 0;
@@ -132,11 +162,9 @@ internal static class DartSchema
 
     /// <summary>Vrai si <paramref name="table"/> porte déjà une colonne <paramref name="column"/>,
     /// pour des migrations idempotentes.</summary>
-    public static bool HasColumn(
-        SqliteConnection connection, string table, string column, SqliteTransaction? transaction = null)
+    public static bool HasColumn(SqliteConnection connection, string table, string column)
     {
         using var command = connection.CreateCommand();
-        command.Transaction = transaction;
         command.CommandText = $"PRAGMA table_info(`{table}`)";
         using var reader = command.ExecuteReader();
         var nameIndex = reader.GetOrdinal("name");
@@ -147,10 +175,11 @@ internal static class DartSchema
         return false;
     }
 
-    public static void Execute(SqliteConnection connection, string sql, SqliteTransaction? transaction = null)
+    /// <summary>Exécute une instruction sans paramètre. Comme toute commande créée par la connexion,
+    /// elle rejoint d'elle-même la transaction en cours.</summary>
+    public static void Execute(SqliteConnection connection, string sql)
     {
         using var command = connection.CreateCommand();
-        command.Transaction = transaction;
         command.CommandText = sql;
         command.ExecuteNonQuery();
     }

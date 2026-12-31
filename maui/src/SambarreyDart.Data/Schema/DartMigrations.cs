@@ -12,47 +12,46 @@ namespace SambarreyDart.Data.Schema;
 internal static class DartMigrations
 {
     /// <summary>Applique les migrations de <paramref name="fromVersion"/> à <paramref name="toVersion"/>.</summary>
-    public static void Apply(SqliteConnection connection, SqliteTransaction? transaction, int fromVersion, int toVersion)
+    public static void Apply(SqliteConnection connection, int fromVersion, int toVersion)
     {
         for (var version = fromVersion; version < toVersion; version++)
         {
             switch (version)
             {
-                case 1: Migrate1To2(connection, transaction); break;
-                case 2: Migrate2To3(connection, transaction); break;
-                case 3: Migrate3To4(connection, transaction); break;
-                case 4: Migrate4To5(connection, transaction); break;
-                case 5: Migrate5To6(connection, transaction); break;
-                case 6: Migrate6To7(connection, transaction); break;
-                case 7: Migrate7To8(connection, transaction); break;
-                case 8: Migrate8To9(connection, transaction); break;
+                case 1: Migrate1To2(connection); break;
+                case 2: Migrate2To3(connection); break;
+                case 3: Migrate3To4(connection); break;
+                case 4: Migrate4To5(connection); break;
+                case 5: Migrate5To6(connection); break;
+                case 6: Migrate6To7(connection); break;
+                case 7: Migrate7To8(connection); break;
+                case 8: Migrate8To9(connection); break;
                 default: throw new InvalidOperationException($"Aucune migration depuis la version {version}.");
             }
         }
     }
 
-    private static void AddColumnIfMissing(
-        SqliteConnection connection, SqliteTransaction? transaction, string table, string column, string definition)
+    private static void AddColumnIfMissing(SqliteConnection connection, string table, string column, string definition)
     {
-        if (DartSchema.HasColumn(connection, table, column, transaction)) return;
-        DartSchema.Execute(connection, $"ALTER TABLE {table} ADD COLUMN {column} {definition}", transaction);
+        if (DartSchema.HasColumn(connection, table, column)) return;
+        DartSchema.Execute(connection, $"ALTER TABLE {table} ADD COLUMN {column} {definition}");
     }
 
     /// <summary>v2 : le chiffre tiré au Killer est désormais persisté sur match_players.</summary>
-    private static void Migrate1To2(SqliteConnection connection, SqliteTransaction? transaction) =>
-        AddColumnIfMissing(connection, transaction, "match_players", "killerTargetNumber", "INTEGER NOT NULL DEFAULT 0");
+    private static void Migrate1To2(SqliteConnection connection) =>
+        AddColumnIfMissing(connection, "match_players", "killerTargetNumber", "INTEGER NOT NULL DEFAULT 0");
 
     /// <summary>v3 : phrase d'annonce vocale personnalisée par joueur.</summary>
-    private static void Migrate2To3(SqliteConnection connection, SqliteTransaction? transaction) =>
-        AddColumnIfMissing(connection, transaction, "players", "turnAnnouncement", "TEXT");
+    private static void Migrate2To3(SqliteConnection connection) =>
+        AddColumnIfMissing(connection, "players", "turnAnnouncement", "TEXT");
 
     /// <summary>v4 : composition des équipes pour les modes 301/Cricket en équipe.</summary>
-    private static void Migrate3To4(SqliteConnection connection, SqliteTransaction? transaction) =>
-        AddColumnIfMissing(connection, transaction, "match_players", "teamNumber", "INTEGER NOT NULL DEFAULT 0");
+    private static void Migrate3To4(SqliteConnection connection) =>
+        AddColumnIfMissing(connection, "match_players", "teamNumber", "INTEGER NOT NULL DEFAULT 0");
 
     /// <summary>v5 : place finale de chaque joueur, pour le podium du classement.</summary>
-    private static void Migrate4To5(SqliteConnection connection, SqliteTransaction? transaction) =>
-        AddColumnIfMissing(connection, transaction, "match_players", "finalRank", "INTEGER NOT NULL DEFAULT 0");
+    private static void Migrate4To5(SqliteConnection connection) =>
+        AddColumnIfMissing(connection, "match_players", "finalRank", "INTEGER NOT NULL DEFAULT 0");
 
     /// <summary>
     /// v6 : éliminations du Killer, et rattrapage des places manquantes.
@@ -63,23 +62,22 @@ internal static class DartMigrations
     /// les 2e et 3e places sans rejouer les parties, mais la première se déduit de <c>isWinner</c>, qui,
     /// lui, a toujours été renseigné.
     /// </summary>
-    private static void Migrate5To6(SqliteConnection connection, SqliteTransaction? transaction)
+    private static void Migrate5To6(SqliteConnection connection)
     {
-        AddColumnIfMissing(connection, transaction, "match_players", "killerEliminations", "INTEGER NOT NULL DEFAULT 0");
-        AddColumnIfMissing(connection, transaction, "match_players", "wasEliminated", "INTEGER NOT NULL DEFAULT 0");
+        AddColumnIfMissing(connection, "match_players", "killerEliminations", "INTEGER NOT NULL DEFAULT 0");
+        AddColumnIfMissing(connection, "match_players", "wasEliminated", "INTEGER NOT NULL DEFAULT 0");
         DartSchema.Execute(
             connection,
             """
             UPDATE match_players SET finalRank = 1
             WHERE isWinner = 1 AND finalRank = 0
               AND matchId IN (SELECT id FROM matches WHERE status = 'COMPLETED')
-            """,
-            transaction);
+            """);
     }
 
     /// <summary>v7 : l'olympiade (ses équipes, leur composition, leurs scores). Cinq tables neuves,
     /// aucune touche aux quatre existantes.</summary>
-    private static void Migrate6To7(SqliteConnection connection, SqliteTransaction? transaction)
+    private static void Migrate6To7(SqliteConnection connection)
     {
         string[] statements =
         [
@@ -140,7 +138,7 @@ internal static class DartMigrations
             "CREATE INDEX IF NOT EXISTS `index_olympiad_darts_matches_olympiadId` ON `olympiad_darts_matches` (`olympiadId`)",
             "CREATE INDEX IF NOT EXISTS `index_olympiad_darts_matches_matchId` ON `olympiad_darts_matches` (`matchId`)",
         ];
-        foreach (var statement in statements) DartSchema.Execute(connection, statement, transaction);
+        foreach (var statement in statements) DartSchema.Execute(connection, statement);
     }
 
     /// <summary>
@@ -151,16 +149,16 @@ internal static class DartMigrations
     /// fiche a été créée, pas quand on a joué. Les olympiades déjà enregistrées reprennent leur date de
     /// création, faute de mieux.
     /// </summary>
-    private static void Migrate7To8(SqliteConnection connection, SqliteTransaction? transaction)
+    private static void Migrate7To8(SqliteConnection connection)
     {
         // `eventDate` a été ajoutée deux fois côté code pendant la mise au point de l'olympiade : une
         // première fois dans un brouillon de la migration 6 vers 7, avant d'être déplacée ici. Un
         // appareil qui a installé ce brouillon porte déjà la colonne à son arrivée en v8 ; d'où la
         // vérification, pour rester idempotent quel que soit le chemin déjà parcouru par la base.
-        if (!DartSchema.HasColumn(connection, "olympiads", "eventDate", transaction))
+        if (!DartSchema.HasColumn(connection, "olympiads", "eventDate"))
         {
-            DartSchema.Execute(connection, "ALTER TABLE olympiads ADD COLUMN eventDate INTEGER NOT NULL DEFAULT 0", transaction);
-            DartSchema.Execute(connection, "UPDATE olympiads SET eventDate = createdAt", transaction);
+            DartSchema.Execute(connection, "ALTER TABLE olympiads ADD COLUMN eventDate INTEGER NOT NULL DEFAULT 0");
+            DartSchema.Execute(connection, "UPDATE olympiads SET eventDate = createdAt");
         }
 
         string[] statements =
@@ -211,12 +209,12 @@ internal static class DartMigrations
             "CREATE INDEX IF NOT EXISTS `index_olympiad_match_players_matchId` ON `olympiad_match_players` (`matchId`)",
             "CREATE INDEX IF NOT EXISTS `index_olympiad_match_players_playerId` ON `olympiad_match_players` (`playerId`)",
         ];
-        foreach (var statement in statements) DartSchema.Execute(connection, statement, transaction);
+        foreach (var statement in statements) DartSchema.Execute(connection, statement);
     }
 
     /// <summary>v9 : les séances d'entraînement solo. Une table neuve ; <c>endedAt</c> est nullable
     /// (une séance abandonnée reste en base sans compter dans les records).</summary>
-    private static void Migrate8To9(SqliteConnection connection, SqliteTransaction? transaction)
+    private static void Migrate8To9(SqliteConnection connection)
     {
         DartSchema.Execute(
             connection,
@@ -235,11 +233,9 @@ internal static class DartMigrations
                 FOREIGN KEY(`playerId`) REFERENCES `players`(`id`)
                     ON UPDATE NO ACTION ON DELETE CASCADE
             )
-            """,
-            transaction);
+            """);
         DartSchema.Execute(
             connection,
-            "CREATE INDEX IF NOT EXISTS `index_training_sessions_playerId` ON `training_sessions` (`playerId`)",
-            transaction);
+            "CREATE INDEX IF NOT EXISTS `index_training_sessions_playerId` ON `training_sessions` (`playerId`)");
     }
 }
