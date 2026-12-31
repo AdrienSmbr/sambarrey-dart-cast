@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SambarreyDart.App/SambarreyDart.App.csproj" />
+    <Project Path="src/SambarreyDart.Cast/SambarreyDart.Cast.csproj" />
+    <Project Path="src/SambarreyDart.Cloud/SambarreyDart.Cloud.csproj" />
+    <Project Path="src/SambarreyDart.Data/SambarreyDart.Data.csproj" />
+    <Project Path="src/SambarreyDart.Domain/SambarreyDart.Domain.csproj" />
+    <Project Path="src/SambarreyDart.Presentation/SambarreyDart.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SambarreyDart.Cast.Tests/SambarreyDart.Cast.Tests.csproj" />
+    <Project Path="tests/SambarreyDart.Cloud.Tests/SambarreyDart.Cloud.Tests.csproj" />
+    <Project Path="tests/SambarreyDart.Data.Tests/SambarreyDart.Data.Tests.csproj" />
+    <Project Path="tests/SambarreyDart.Domain.Tests/SambarreyDart.Domain.Tests.csproj" />
+    <Project Path="tests/SambarreyDart.Presentation.Tests/SambarreyDart.Presentation.Tests.csproj" />
+  </Folder>
+</Solution>
