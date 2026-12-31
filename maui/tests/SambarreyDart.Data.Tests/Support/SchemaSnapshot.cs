@@ -52,6 +52,8 @@ internal static class SchemaSnapshot
                      connection, $"PRAGMA index_list(`{table}`)", reader => (reader.GetString(1), reader.GetInt32(2))))
         {
             if (name.StartsWith("sqlite_autoindex_", StringComparison.Ordinal)) continue;
+            // Ajouté par cette app par-dessus le schéma de Room, vérifié par DatabaseTuningTest.
+            if (name == DartDatabase.StatsIndexName) continue;
             var indexed = Rows(connection, $"PRAGMA index_info(`{name}`)", reader => reader.GetString(2));
             indices.Add($"{name}({string.Join(",", indexed)}) unique={unique}");
         }

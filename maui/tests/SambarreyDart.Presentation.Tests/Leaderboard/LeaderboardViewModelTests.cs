@@ -1,3 +1,4 @@
+using SambarreyDart.Presentation.Settings;
 using SambarreyDart.Cloud.Leaderboard;
 using SambarreyDart.Data;
 using SambarreyDart.Domain.Entities;
@@ -14,7 +15,7 @@ public sealed class LeaderboardViewModelTests : IDisposable
     public LeaderboardViewModelTests()
     {
         _repository = new DartRepository(_database);
-        _viewModel = new LeaderboardViewModel(_repository, new ArchivedLeaderboard());
+        _viewModel = new LeaderboardViewModel(_repository, new ArchivedLeaderboard(new InMemoryKeyValueStore()));
     }
 
     public void Dispose()

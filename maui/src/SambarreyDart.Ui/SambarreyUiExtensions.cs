@@ -6,6 +6,7 @@ using SambarreyDart.Cloud.Leaderboard;
 using SambarreyDart.Data;
 using SambarreyDart.Data.Transfer;
 using SambarreyDart.Presentation.Audio;
+using SambarreyDart.Presentation.Leaderboard;
 using SambarreyDart.Presentation.Services;
 using SambarreyDart.Presentation.Settings;
 using SambarreyDart.Ui.History;
@@ -61,5 +62,16 @@ public static class SambarreyUiExtensions
         services.AddTraining();
         services.AddSettings();
         return services;
+    }
+
+    /// <summary>
+    /// Démarre ce qui vit autant que l'app sans rien afficher : les réglages de son, et l'archive de
+    /// l'ancien classement, qui s'efface dès que les vraies parties sont importées.
+    /// </summary>
+    internal static void StartBackgroundServices(this IServiceProvider services)
+    {
+        services.GetRequiredService<GameAudioPreferencesBinding>();
+        services.GetRequiredService<SettingsViewModel>().MatchesImported +=
+            services.GetRequiredService<ArchivedLeaderboard>().MarkSuperseded;
     }
 }

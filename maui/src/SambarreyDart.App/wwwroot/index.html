@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<base href="/" />
+<title>Sambarrey Dart</title>
+<script>
+// Erreurs gardées pour le journal du mode essai (voir Diagnostics.cs).
+window.dartErrors = [];
+window.onerror = function (message, source, line, column) { window.dartErrors.push(message + ' @' + source + ':' + line + ':' + column); };
+window.addEventListener('unhandledrejection', function (e) { window.dartErrors.push('rejet : ' + (e.reason && e.reason.message || e.reason)); });
+</script>
+<style>
+html, body { margin: 0; height: 100%; background: #0A120F; }
+.launch { display: flex; align-items: center; justify-content: center; height: 100vh; }
+.launch img { width: 180px; height: 180px; }
+</style>
+<link rel="stylesheet" href="_content/SambarreyDart.Ui/css/base.css" />
+<link rel="stylesheet" href="_content/SambarreyDart.Ui/css/setup.css" />
+<link rel="stylesheet" href="_content/SambarreyDart.Ui/css/players.css" />
+<link rel="stylesheet" href="_content/SambarreyDart.Ui/css/scoreboard.css" />
+<link rel="stylesheet" href="_content/SambarreyDart.Ui/css/history.css" />
+<link rel="stylesheet" href="_content/SambarreyDart.Ui/css/leaderboard.css" />
+<link rel="stylesheet" href="_content/SambarreyDart.Ui/css/training.css" />
+<link rel="stylesheet" href="_content/SambarreyDart.Ui/css/settings.css" />
+</head>
+<!-- ontouchstart : sans lui, Safari iOS n'applique pas :active aux touches du pavé. -->
+<body ontouchstart="">
+<!-- Même image que l'écran de lancement : elle reste en place jusqu'au premier rendu de Blazor. -->
+<div id="app"><div class="launch"><img src="_content/SambarreyDart.Ui/img/flechette-sur-sombre.svg" alt="" /></div></div>
+<!-- blazor.webview.js de MAUI 10.0.110 converti pour Safari 12. Il démarre tout seul : ne pas appeler Blazor.start(). -->
+<script src="js/blazor.webview.ios12.js"></script>
+</body>
+</html>

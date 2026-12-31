@@ -7,3 +7,6 @@ obj/
 TestResults/
 *.binlog
 tools/installer-ipad.local
+# Voix enregistrées au nom des joueurs : le dépôt est public, elles restent sur le poste qui compile.
+src/SambarreyDart.App/Resources/Raw/sons-prives/*
+!src/SambarreyDart.App/Resources/Raw/sons-prives/LISEZ-MOI.md

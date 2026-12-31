@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace SambarreyDart.Domain.Game;
 
 /// <summary>
@@ -39,9 +41,18 @@ public static class CheckoutHelper
         if (score is < 2 or > MaxCheckout) return null;
         if (dartsRemaining is < 1 or > 3) return null;
 
-        var route = Solve(score, dartsRemaining, doubleOut);
-        return route is null ? null : Describe(route);
+        return Routes.GetOrAdd((score, dartsRemaining, doubleOut), static key =>
+        {
+            var route = Solve(key.Score, key.Darts, key.DoubleOut);
+            return route is null ? null : Describe(route);
+        });
     }
+
+    /// <summary>Réponses déjà trouvées : un score infinissable oblige à essayer toutes les combinaisons,
+    /// et l'écran repose la même question à chaque affichage.</summary>
+    private static readonly ConcurrentDictionary<(int Score, int Darts, bool DoubleOut), string?> Routes = new();
+
+    private static readonly ConcurrentDictionary<(int Score, int Darts, bool DoubleOut, int Max), IReadOnlyList<string>> Options = new();
 
     /// <summary>
     /// Plusieurs façons de finir, pas une seule : <c>Solve</c> s'arrête à la première
@@ -62,6 +73,13 @@ public static class CheckoutHelper
         if (score is < 2 or > MaxCheckout) return [];
         if (dartsRemaining is < 1 or > 3) return [];
 
+        return Options.GetOrAdd(
+            (score, dartsRemaining, doubleOut, maxOptions),
+            static key => FindOptions(key.Score, key.Darts, key.DoubleOut, key.Max));
+    }
+
+    private static IReadOnlyList<string> FindOptions(int score, int dartsRemaining, bool doubleOut, int maxOptions)
+    {
         // Liste sans doublon qui garde l'ordre d'ajout.
         var options = new List<string>();
 

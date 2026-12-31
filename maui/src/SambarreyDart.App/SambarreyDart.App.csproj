@@ -1,17 +1,15 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
+	<!-- L'app elle-même : une vue web Blazor et les services de l'appareil. Tous les écrans sont dans SambarreyDart.Ui. -->
 	<PropertyGroup>
-		<!-- Sous Linux (CI, vérification sans SDK mobile) on ne compile que la cible neutre :
-		     elle valide tout le XAML et le C# partagé. Les cibles mobiles se construisent sur macOS. -->
-		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('linux'))">net10.0</TargetFrameworks>
-		<TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">net10.0-android;net10.0-ios26.0</TargetFrameworks>
+		<TargetFrameworks>net10.0-android;net10.0-ios26.0</TargetFrameworks>
 
-		<OutputType Condition="'$(TargetFramework)' != 'net10.0'">Exe</OutputType>
+		<OutputType>Exe</OutputType>
 		<RootNamespace>SambarreyDart.App</RootNamespace>
 		<AssemblyName>SambarreyDart.App</AssemblyName>
 		<UseMaui>true</UseMaui>
 		<SingleProject>true</SingleProject>
-		<MauiXamlInflator>SourceGen</MauiXamlInflator>
+		<EnableDefaultCssItems>false</EnableDefaultCssItems>
 
 		<ApplicationTitle>Sambarrey Dart</ApplicationTitle>
 		<ApplicationId>com.sambarrey.dart</ApplicationId>
@@ -26,27 +24,19 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
-
-		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
-
-		
-		<!-- Custom Fonts -->
-		<MauiFont Include="Resources\Fonts\*" />
-
-		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
-		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F3A2D" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A120F" BaseSize="180,180" />
+		<!-- sons-prives : clips au nom des joueurs, absents du dépôt public (voir son LISEZ-MOI). -->
+		<MauiAsset Include="Resources\Raw\**\*.mp3" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\SambarreyDart.Presentation\SambarreyDart.Presentation.csproj" />
+		<ProjectReference Include="..\SambarreyDart.Ui\SambarreyDart.Ui.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
 	</ItemGroup>
 
 </Project>

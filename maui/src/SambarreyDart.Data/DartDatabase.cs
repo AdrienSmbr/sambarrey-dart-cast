@@ -20,6 +20,9 @@ public sealed class DartDatabase : IDisposable
     /// <summary>Version du schéma (<c>PRAGMA user_version</c>), celle de Room dans l'ancienne app.</summary>
     public const int SchemaVersion = DartSchema.Version;
 
+    /// <summary>Index propre à cette app, ajouté au schéma de Room pour le calcul du classement.</summary>
+    internal const string StatsIndexName = "index_throws_stats";
+
     static DartDatabase()
     {
         // Microsoft.Data.Sqlite sait charger sa bibliothèque SQLite tout seul, mais en la cherchant
@@ -65,6 +68,7 @@ public sealed class DartDatabase : IDisposable
             // Room l'active à chaque ouverture ; SQLite, lui, le laisse coupé par défaut, et sans
             // lui les ON DELETE CASCADE ne font rien.
             DartSchema.Execute(connection, "PRAGMA foreign_keys = ON");
+            Tune(connection);
             return new DartDatabase(connection);
         }
         catch
@@ -72,6 +76,22 @@ public sealed class DartDatabase : IDisposable
             connection.Dispose();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Réglages de vitesse, refaits à chaque ouverture : ils ne changent ni les données ni la version
+    /// du schéma, et une base venue de l'ancienne app en profite aussi.
+    /// </summary>
+    private static void Tune(SqliteConnection connection)
+    {
+        // Journal WAL : une fléchette s'enregistre sans attendre le disque. Une app qui plante ne perd
+        // rien ; seule une coupure de courant brutale peut perdre les toutes dernières fléchettes.
+        DartSchema.Execute(connection, "PRAGMA journal_mode = WAL");
+        DartSchema.Execute(connection, "PRAGMA synchronous = NORMAL");
+        // Sans lui, le classement relit toutes les fléchettes du joueur pour chacune d'elles.
+        DartSchema.Execute(
+            connection,
+            $"CREATE INDEX IF NOT EXISTS {StatsIndexName} ON throws (playerId, matchId, turnIndex, isBust, baseValue, multiplier)");
     }
 
     public void Dispose() => Connection.Dispose();

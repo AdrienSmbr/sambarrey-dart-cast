@@ -9,7 +9,7 @@
 @implements IDisposable
 @inject Navigator Navigator
 @inject IAppPreferences Preferences
-@inject GameAudioPreferencesBinding AudioBinding
+@inject IServiceProvider Services
 @* Racine de l'app : thème, écran courant, barre du bas, dialogues. *@
 <div class="app" data-theme="@Theme">
     <ErrorBoundary @ref="_errors">
@@ -46,6 +46,9 @@
 </div>
 
 @code {
+    /// <summary>Appelé une fois, au premier affichage.</summary>
+    [Parameter] public Action? OnFirstRender { get; set; }
+
     private ErrorBoundary? _errors;
 
     /// <summary>« system » est résolu en CSS (prefers-color-scheme) ; sans réponse, le thème est sombre.</summary>
@@ -58,10 +61,17 @@
 
     protected override void OnInitialized()
     {
-        // Le tenir ici suffit : il applique les réglages de son tant que l'app vit.
-        _ = AudioBinding;
         Navigator.Changed += Refresh;
         Preferences.PropertyChanged += OnPreferenceChanged;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+        OnFirstRender?.Invoke();
+
+        // Ce qui n'est pas visible attend que l'accueil le soit.
+        _ = Task.Run(Services.StartBackgroundServices);
     }
 
     private async Task RecoverAsync()
