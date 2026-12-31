@@ -1,0 +1,34 @@
+@using SambarreyDart.Presentation.Setup
+@* Ordre de passage, hors duo. *@
+<Modal Title="Ordre de passage" Width="520" OnClose="Model.CloseDialog">
+    <ChildContent>
+        <div class="setup-dialog-tools">
+            <p class="muted">Les flèches font lancer un joueur plus tôt ou plus tard.</p>
+            <button type="button" class="button button-pill" @onclick="() => Model.Update(setup => setup.ShufflePlayers())"><Icon Name="shuffle" Size="18" /><span>Mélanger l'ordre</span></button>
+        </div>
+        @{ var players = Model.OrderedPlayers; }
+        @for (var i = 0; i < players.Count; i++)
+        {
+            var index = i;
+            var player = players[i];
+            <div @key="player.Id" class="setup-order-row">
+                <span class="setup-order-rank">@(index + 1)</span>
+                <Avatar Name="@player.Name" ColorHex="@player.AvatarColorHex" Size="34" />
+                <span class="setup-order-name ellipsis">@player.Name</span>
+                <button type="button" class="icon-button" aria-label="Faire lancer @player.Name plus tôt" disabled="@(index == 0)"
+                        @onclick="() => Move(index, index - 1)"><Icon Name="up" Size="20" /></button>
+                <button type="button" class="icon-button" aria-label="Faire lancer @player.Name plus tard" disabled="@(index == players.Count - 1)"
+                        @onclick="() => Move(index, index + 1)"><Icon Name="down" Size="20" /></button>
+            </div>
+        }
+    </ChildContent>
+    <Actions>
+        <button type="button" class="button button-primary" @onclick="Model.CloseDialog">Terminé</button>
+    </Actions>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+
+    private void Move(int from, int to) => Model.Update(setup => setup.MovePlayer(from, to));
+}

@@ -1,0 +1,32 @@
+@using SambarreyDart.Presentation.Setup
+@* Les trois jeux de base. *@
+<div class="setup-games">
+    @foreach (var (family, title, subtitle) in Games)
+    {
+        var selected = Model.Setup.Family == family;
+        <button @key="family" type="button" class="setup-game @(selected ? "selected" : null)" aria-pressed="@(selected ? "true" : "false")"
+                @onclick="() => Model.Update(setup => setup.SelectFamily(family))">
+            <span class="setup-game-top">
+                @if (selected)
+                {
+                    <span class="caps">Sélectionné</span>
+                    <span class="setup-check"><Icon Name="check" Size="15" Stroke="2.6" /></span>
+                }
+            </span>
+            <span class="setup-game-title">@(title ?? Model.Setup.StartingScore.ToString(CultureInfo.InvariantCulture))</span>
+            <span class="setup-game-subtitle">@subtitle</span>
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>Le jeu à score porte le score de départ choisi.</summary>
+    private static readonly (GameFamily Family, string? Title, string Subtitle)[] Games =
+    [
+        (GameFamily.X01, null, "301, 501 ou 701, sortie en double au choix"),
+        (GameFamily.Cricket, "Cricket", "Fermer du 15 au 20, puis le bull"),
+        (GameFamily.Killer, "Killer", "Classique ou compétitif"),
+    ];
+
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+}

@@ -1,0 +1,52 @@
+@using SambarreyDart.Presentation.Setup
+@* Premier lancement : propose les joueurs de l'ancien classement en ligne. *@
+<div class="card setup-welcome">
+    <h2 class="subtitle">Bienvenue</h2>
+    @switch (First.Step)
+    {
+        case FirstLaunchStep.Searching:
+            <p class="muted">Recherche des joueurs de l'ancien classement…</p>
+            break;
+        case FirstLaunchStep.Found:
+        case FirstLaunchStep.Creating:
+            <p class="muted">L'ancien classement en ligne compte @First.Players.Count joueur@(First.Players.Count > 1 ? "s" : ""). Voulez-vous les créer sur cet appareil ?</p>
+            <div class="setup-found">
+                @foreach (var player in First.Players)
+                {
+                    <span @key="player.Name" class="setup-found-player"><Avatar Name="@player.Name" ColorHex="@player.ColorHex" Size="28" /><span class="ellipsis">@player.Name</span></span>
+                }
+            </div>
+            break;
+        case FirstLaunchStep.Offline:
+            <p class="muted">Pas de connexion : l'ancien classement est injoignable. Connectez l'appareil au Wi-Fi puis réessayez, ou commencez sans.</p>
+            break;
+        case FirstLaunchStep.NotFound:
+            <p class="muted">Aucun ancien classement n'a été trouvé en ligne. Créez vos joueurs pour commencer.</p>
+            break;
+        default:
+            <p class="muted">L'ancien classement n'a pas pu être lu. Réessayez, ou commencez sans.</p>
+            break;
+    }
+    <div class="setup-welcome-actions">
+        <button type="button" class="button" disabled="@(First.Step == FirstLaunchStep.Creating)" @onclick="First.Decline">Commencer sans</button>
+        @if (First.Step is FirstLaunchStep.Found or FirstLaunchStep.Creating)
+        {
+            <button type="button" class="button button-primary" disabled="@(First.Step == FirstLaunchStep.Creating)"
+                    @onclick="Model.CreateFoundPlayersAsync">@(First.Step == FirstLaunchStep.Creating ? "Création…" : "Créer les joueurs")</button>
+        }
+        else if (First.Step is FirstLaunchStep.Offline or FirstLaunchStep.Failed)
+        {
+            <button type="button" class="button button-primary" @onclick="First.SearchAsync">Réessayer</button>
+        }
+        else if (First.Step == FirstLaunchStep.NotFound)
+        {
+            <button type="button" class="button button-primary" @onclick="Model.GoToPlayersAsync">Créer un joueur</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+
+    private FirstLaunch First => Model.FirstLaunch;
+}
