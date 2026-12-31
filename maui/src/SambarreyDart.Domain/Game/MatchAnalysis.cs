@@ -178,7 +178,7 @@ public static class MatchAnalysis
             : usefulTargets.Contains(dart.BaseValue);
 
     private static string CheckoutLabel(ThrowEntity dart) =>
-        dart.BaseValue == 25 && dart.Multiplier == 2 ? "BULL D50"
+        dart.BaseValue == 25 && dart.Multiplier == 2 ? "BULL (50)"
         : dart.BaseValue == 25 ? "25"
         : dart.Multiplier == 2 ? $"D{dart.BaseValue}"
         : dart.Multiplier == 3 ? $"T{dart.BaseValue}"

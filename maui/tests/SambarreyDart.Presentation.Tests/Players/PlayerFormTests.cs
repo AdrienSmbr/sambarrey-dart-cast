@@ -11,9 +11,32 @@ public sealed class PlayerFormTests
     [InlineData("  ÉLODIE   anne ", "Élodie Anne")]
     [InlineData("zoé", "Zoé")]
     [InlineData("a", "A")]
+    [InlineData("L'Été", "L'Été")]
+    [InlineData("l'été", "L'été")]
+    [InlineData("D’ARTAGNAN", "D’Artagnan")]
     [InlineData("   ", "")]
     public void Capitalize_met_une_majuscule_a_chaque_partie(string typed, string expected) =>
         Assert.Equal(expected, PlayerNaming.Capitalize(typed));
+
+    [Fact]
+    public async Task Un_nom_deja_pris_avertit_sans_bloquer()
+    {
+        using var database = DartDatabase.OpenInMemory();
+        var repository = new DartRepository(database);
+        await repository.InsertPlayerAsync("Zoé", AvatarColors.All[0], null);
+        var model = new PlayersViewModel(repository, new FakeDialogs());
+        await model.OnAppearingAsync();
+
+        model.OpenEdit(model.Players[0]);
+        Assert.False(model.IsNameTaken); // sa propre fiche
+
+        model.OpenNew();
+        Assert.False(model.IsNameTaken);
+        model.Form!.Name = " zoé ";
+        Assert.True(model.IsNameTaken);
+        await model.SaveAsync();
+        await Eventually.True(() => model.Players.Count == 2);
+    }
 
     [Fact]
     public async Task Creer_modifier_puis_supprimer_un_joueur()

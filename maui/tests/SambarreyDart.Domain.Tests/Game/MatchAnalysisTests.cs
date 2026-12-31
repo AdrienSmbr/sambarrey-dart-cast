@@ -169,7 +169,7 @@ public class MatchAnalysisTests
     }
 
     [Theory]
-    [InlineData(25, 2, "BULL D50")]
+    [InlineData(25, 2, "BULL (50)")]
     [InlineData(25, 1, "25")]
     [InlineData(8, 2, "D8")]
     [InlineData(20, 3, "T20")]

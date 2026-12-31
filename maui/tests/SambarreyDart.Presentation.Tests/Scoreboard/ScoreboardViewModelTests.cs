@@ -168,6 +168,10 @@ public sealed class ScoreboardViewModelTests
 
         _h.Throw("1 1 1 10 T20");
         Assert.NotNull(_h.State.BustMessage);
+        // Le joueur suivant a la main : le message nomme celui qui a raté.
+        var thrower = _h.State.X01Players.Single(player => player.PlayerId == _h.PlayerIds[0]).Name;
+        Assert.StartsWith($"{thrower} · Bust", ScoreboardBoard.From(_h.State, keypadOnly: false, onTv: false).Active!.Bust);
+        Assert.StartsWith($"{thrower} · Bust", ScoreboardBoard.From(_h.State, keypadOnly: true, onTv: true).Strip!.Bust);
         Assert.Equal(0, _h.State.LastTurnByPlayerId[_h.PlayerIds[0]]);
         Assert.Equal(60 * 3.0 / 5, _h.State.AverageByPlayerId[_h.PlayerIds[0]], 6);
 

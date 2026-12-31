@@ -82,7 +82,7 @@ public sealed class SetupViewModelTests : IDisposable
         await model.OnAppearingAsync();
 
         var match = Assert.Single(model.Matches);
-        Assert.Equal(new ResumableMatch(matchId, "701", "2 joueurs · tour 3"), match);
+        Assert.Equal(new ResumableMatch(matchId, "701", $"Tour 3 · {string.Join(", ", ids.Select(id => model.Players.Single(player => player.Id == id).Name))}"), match);
         await model.ResumeAsync(match);
         Assert.Equal(matchId, _navigation.Visits[0].Parameters![Routes.Parameters.MatchId]);
 

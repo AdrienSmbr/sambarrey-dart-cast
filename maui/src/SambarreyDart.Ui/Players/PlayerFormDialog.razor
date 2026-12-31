@@ -5,6 +5,10 @@
         <label class="players-label" for="player-name">Nom du joueur</label>
         <input id="player-name" class="field" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"
                @bind="Form.Name" @bind:event="oninput" @onkeydown="SaveOnEnterAsync" />
+        @if (IsNameTaken)
+        {
+            <p class="players-help" role="status">Un joueur porte déjà ce nom. Pour les distinguer, ajoutez une initiale ou choisissez une autre couleur.</p>
+        }
         <p class="players-label" id="player-color">Couleur de l'avatar</p>
         <div class="players-colors" role="group" aria-labelledby="player-color">
             @for (var i = 0; i < AvatarColors.All.Count; i++)
@@ -33,6 +37,7 @@
 
 @code {
     [Parameter, EditorRequired] public PlayerForm Form { get; set; } = null!;
+    [Parameter] public bool IsNameTaken { get; set; }
     [Parameter, EditorRequired] public EventCallback OnSave { get; set; }
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 

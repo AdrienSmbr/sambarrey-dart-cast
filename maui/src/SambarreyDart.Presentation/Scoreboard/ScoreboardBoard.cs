@@ -56,7 +56,7 @@ public sealed class ScoreboardBoard
                 ? new X01ActiveView(
                     turn, state.ActivePlayerRemainingScore ?? 0,
                     state.ActiveTeamNumber is null ? AverageOf(state, state.ActivePlayerId) : null,
-                    darts, checkout, state.BustMessage)
+                    darts, checkout, BuildBust(state))
                 : null,
             Rows = showsBoard && isX01 ? BuildRows(state) : [],
             Columns = showsBoard && state.GameType.IsCricket() ? BuildColumns(state) : [],
@@ -64,7 +64,7 @@ public sealed class ScoreboardBoard
             KillerTeams = showsBoard && state.GameType.IsKiller() && state.TeamNumbers.Count > 0 ? BuildKillerTeams(state) : [],
             TurnBar = showsBoard && !isX01 ? new TurnBarView(turn, darts) : null,
             Strip = keypadOnly && draw is null
-                ? new StripView(turn, BuildHeadline(state), darts, checkout, state.BustMessage)
+                ? new StripView(turn, BuildHeadline(state), darts, checkout, BuildBust(state))
                 : null,
             Victory = BuildVictory(state),
         };
@@ -83,6 +83,16 @@ public sealed class ScoreboardBoard
     private static TurnView BuildTurn(ScoreboardUiState state) => new(
         state.ActiveTurnPrefix.TrimEnd(), state.ActiveTurnName, state.ActiveTurnInitial, state.ActiveTurnColorHex,
         state.ActiveTeamNumber is { } team ? MembersOf(state, team) : null);
+
+    /// <summary>La main est déjà passée au suivant : le message dit qui a raté, sinon il semble viser celui qui lance.</summary>
+    private static string? BuildBust(ScoreboardUiState state)
+    {
+        var players = state.X01Players;
+        if (state.BustMessage is not { } message || players.Count < 2) return state.BustMessage;
+        var active = 0;
+        while (active < players.Count - 1 && players[active].PlayerId != state.ActivePlayerId) active++;
+        return $"{players[(active + players.Count - 1) % players.Count].Name} · {message}";
+    }
 
     private static DartsView BuildDarts(ScoreboardUiState state)
     {

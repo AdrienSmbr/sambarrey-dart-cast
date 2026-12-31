@@ -31,6 +31,7 @@ body {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 #app { height: 100%; }
+html[data-keyboard] #app { height: calc(100% - var(--keyboard)); }
 .app {
   position: relative; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
   font-size: 15px; font-variant-numeric: tabular-nums;
@@ -161,4 +162,10 @@ button:focus { outline: none; }
   .keypad-wide .key-undo { flex-direction: column; font-size: 14px; }
   .keypad-wide .key-undo span { margin: 4px 0 0; }
   .keypad-grid, .keypad-last { gap: 6px; }
+}
+
+/* Clavier ouvert sur un petit écran : la fenêtre défile en entier, titre et boutons compris. */
+@media (max-height: 599px) {
+  html[data-keyboard] .modal { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  html[data-keyboard] .modal-body { overflow-y: visible; }
 }

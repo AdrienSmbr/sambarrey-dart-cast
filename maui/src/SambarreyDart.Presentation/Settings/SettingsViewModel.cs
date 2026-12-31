@@ -117,7 +117,7 @@ public sealed class SettingsViewModel(
                     throw new InvalidOperationException(failure.Message);
                 }
             });
-            return new SettingsNotice(shared ? "Sauvegarde exportée." : "Export annulé, aucun fichier enregistré.");
+            return new SettingsNotice(shared ? "Sauvegarde prête : choisissez où l'enregistrer." : "Export annulé, aucun fichier enregistré.");
         });
 
     // -------------------------------------------------------------- IMPORT

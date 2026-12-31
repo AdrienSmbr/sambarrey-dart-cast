@@ -32,16 +32,16 @@ public static class PlayerNaming
 {
     /// <summary>
     /// Met une majuscule à chaque partie du prénom, quelle que soit la saisie, prénoms composés compris :
-    /// « jean-marc » devient « Jean-Marc ».
+    /// « jean-marc » devient « Jean-Marc ». Après une apostrophe, la majuscule tapée est gardée : « L'Été ».
     /// </summary>
     public static string Capitalize(string name)
     {
-        var letters = string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-            .ToLowerInvariant()
-            .ToCharArray();
+        var typed = string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var letters = typed.ToLowerInvariant().ToCharArray();
         for (var i = 0; i < letters.Length; i++)
         {
             if (i == 0 || letters[i - 1] is ' ' or '-') letters[i] = char.ToUpperInvariant(letters[i]);
+            else if (letters[i - 1] is '\'' or '’') letters[i] = typed[i];
         }
         return new string(letters);
     }

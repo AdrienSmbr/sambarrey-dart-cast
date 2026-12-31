@@ -6,7 +6,7 @@
         <div @key="match.Id" class="setup-resume-row">
             <div class="setup-resume-text">
                 <div class="setup-resume-title">@match.Title</div>
-                <div class="setup-resume-detail ellipsis">@match.Detail</div>
+                <div class="setup-resume-detail">@match.Detail</div>
             </div>
             <button type="button" class="setup-trash" aria-label="Supprimer la partie de @match.Title"
                     @onclick="() => Model.DeleteAsync(match)"><Icon Name="trash" Size="18" /></button>

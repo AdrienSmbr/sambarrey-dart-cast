@@ -258,7 +258,9 @@ public sealed class SetupViewModel
             match.Id,
             GameSetupState.LabelOf(match.GameType, match.StartingScore),
             Detail(
-                lineups.TryGetValue(match.Id, out var lineup) ? lineup.Count : 0,
+                lineups.TryGetValue(match.Id, out var lineup)
+                    ? lineup.Select(entry => _playersById.GetValueOrDefault(entry.PlayerId)).OfType<PlayerEntity>()
+                    : [],
                 turns.TryGetValue(match.Id, out var turn) ? turn : 1))).ToList();
         if (Dialog == SetupDialog.Resume && Matches.Count == 0) Dialog = SetupDialog.None;
         IsLoaded = true;
@@ -266,8 +268,7 @@ public sealed class SetupViewModel
         FirstLaunch.OnPlayersLoaded(players.Count);
     }
 
-    private static string Detail(int playerCount, int turn) =>
-        $"{playerCount} joueur{(playerCount > 1 ? "s" : "")} · tour {turn}";
+    private static string Detail(IEnumerable<PlayerEntity> players, int turn) => $"Tour {turn} · {Names(players)}";
 
     private static string Names(IEnumerable<PlayerEntity> players) => string.Join(", ", players.Select(player => player.Name));
 

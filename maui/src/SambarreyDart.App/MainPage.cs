@@ -50,6 +50,7 @@ public sealed class MainPage : ContentPage
             UpdateSystemBars();
             if (_followsTheme) return;
             _followsTheme = true;
+            FollowKeyboard();
             _preferences.PropertyChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateSystemBars);
 #endif
         });
@@ -89,9 +90,65 @@ public sealed class MainPage : ContentPage
         var script = string.Concat(new[] { ("top", bars.Top), ("right", bars.Right), ("bottom", bars.Bottom), ("left", bars.Left) }
             .Select(side => FormattableString.Invariant(
                 $"document.documentElement.style.setProperty('--bar-{side.Item1}','{side.Item2 / density:0.##}px');")));
-        view.EvaluateJavascript("document.documentElement.setAttribute('data-bars','');" + script, null);
+        view.EvaluateJavascript(
+            "document.documentElement.setAttribute('data-bars','');" + script + KeyboardScript(KeyboardOverlap(view, insets) / density), null);
+    }
+
+    /// <summary>Ce que le clavier recouvre vraiment : rien si le système a déjà raccourci la page.</summary>
+    private static int KeyboardOverlap(Android.Views.View view, AndroidX.Core.View.WindowInsetsCompat insets)
+    {
+        var keyboard = insets.GetInsets(AndroidX.Core.View.WindowInsetsCompat.Type.Ime())?.Bottom ?? 0;
+        if (keyboard == 0 || view.RootView is not { } root) return 0;
+        var position = new int[2];
+        view.GetLocationInWindow(position);
+        return Math.Max(0, position[1] + view.Height - (root.Height - keyboard));
+    }
+
+    /// <summary>Le clavier s'ouvre sans changer la taille de la page : seule la fenêtre est prévenue.</summary>
+    private void FollowKeyboard()
+    {
+        if (Platform.CurrentActivity?.Window?.DecorView is { } decor)
+            AndroidX.Core.View.ViewCompat.SetOnApplyWindowInsetsListener(decor, new InsetsListener(view => view.Post(UpdateInsets)));
+    }
+
+    private sealed class InsetsListener(Action<Android.Views.View> onChanged)
+        : Java.Lang.Object, AndroidX.Core.View.IOnApplyWindowInsetsListener
+    {
+        public AndroidX.Core.View.WindowInsetsCompat? OnApplyWindowInsets(
+            Android.Views.View? view, AndroidX.Core.View.WindowInsetsCompat? insets)
+        {
+            if (view is null || insets is null) return insets;
+            onChanged(view);
+            return AndroidX.Core.View.ViewCompat.OnApplyWindowInsets(view, insets);
+        }
+    }
+#elif IOS
+    private IDisposable? _keyboard;
+    private IDisposable? _scroll;
+
+    /// <summary>
+    /// La page se raccourcit elle-même au-dessus du clavier. Safari, lui, ferait glisser toute la page, parfois sans
+    /// la remettre en place : on la garde calée en haut.
+    /// </summary>
+    private void FollowKeyboard(WebKit.WKWebView view)
+    {
+        _keyboard = UIKit.UIKeyboard.Notifications.ObserveWillChangeFrame((_, e) =>
+        {
+            var keyboard = view.ConvertRectFromView(e.FrameEnd, null);
+            // Clavier flottant ou coupé en deux : il ne touche pas le bas de l'écran, la page garde sa taille.
+            var isDocked = keyboard.Bottom >= view.Bounds.Bottom - 1;
+            var overlap = isDocked ? Math.Max(0, (double)(view.Bounds.Bottom - keyboard.Top)) : 0;
+            view.EvaluateJavaScript(KeyboardScript(overlap), null!);
+        });
+        _scroll = view.ScrollView.AddObserver("contentOffset", Foundation.NSKeyValueObservingOptions.New, _ =>
+        {
+            if (view.ScrollView.ContentOffset != CoreGraphics.CGPoint.Empty) view.ScrollView.ContentOffset = CoreGraphics.CGPoint.Empty;
+        });
     }
 #endif
+
+    private static string KeyboardScript(double height) =>
+        FormattableString.Invariant($"window.dartKeyboard&&dartKeyboard({height:0.##});");
 
     /// <summary>
     /// L'image de lancement reste derrière la vue web jusqu'à ce que la page dessine la même : aucun écran vide
@@ -107,6 +164,7 @@ public sealed class MainPage : ContentPage
         e.WebView.ScrollView.Bounces = false;
         e.WebView.ScrollView.ScrollEnabled = false;
         e.WebView.ScrollView.ContentInsetAdjustmentBehavior = UIKit.UIScrollViewContentInsetAdjustmentBehavior.Never;
+        FollowKeyboard(e.WebView);
         Diagnostics.Attach(e.WebView);
 
         var image = new UIKit.UIImageView(UIKit.UIImage.FromBundle("lancement-flechette.png")) { TranslatesAutoresizingMaskIntoConstraints = false };

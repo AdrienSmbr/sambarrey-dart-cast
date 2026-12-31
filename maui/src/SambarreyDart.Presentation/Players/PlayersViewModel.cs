@@ -31,6 +31,12 @@ public sealed class PlayersViewModel
     /// <summary>La fiche ouverte ; <c>null</c> si la fenêtre est fermée.</summary>
     public PlayerForm? Form { get; private set; }
 
+    /// <summary>Un autre joueur porte déjà le nom saisi. Simple avertissement : deux personnes peuvent avoir le même prénom.</summary>
+    public bool IsNameTaken =>
+        Form is { CanSave: true } form
+        && PlayerNaming.Capitalize(form.Name) is var name
+        && Players.Any(player => player.Id != form.Existing?.Id && string.Equals(player.Name, name, StringComparison.OrdinalIgnoreCase));
+
     public async Task OnAppearingAsync()
     {
         _isVisible = true;
