@@ -1,4 +1,5 @@
 @inherits ValueView<KillerCardView>
+@{ Remember(); }
 <div class="sb-kcard @(Value.IsActive ? "sb-on" : null) @(Value.Status == KillerStatus.Eliminated ? "sb-out" : null)">
     <div class="sb-kcard-head">
         <Avatar Name="@Value.Name" ColorHex="@Value.ColorHex" Size="34" Dim="Value.Status == KillerStatus.Eliminated" />

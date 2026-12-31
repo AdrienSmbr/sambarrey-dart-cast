@@ -1,4 +1,5 @@
 @* Pavé de saisie unique : 301/501, Cricket, Killer et entraînement. La disposition ne change jamais. *@
+@{ _rendered = Visible; }
 <div class="keypad @(Wide ? "keypad-wide" : null)">
     <Segmented TValue="int" Options="Multipliers" @bind-Value="_multiplier" Label="Multiplicateur" Large="true" />
     <div class="keypad-grid">
@@ -58,19 +59,11 @@
 
     private (int, int, bool, bool) Visible => (_multiplier, DartsRemaining, Wide, OnTripleMiss.HasDelegate);
 
-    protected override void OnParametersSet()
-    {
-        if (_rendered == default) _rendered = Visible;
-    }
-
-    /// <summary>Un lancer redessine l'écran autour du pavé, pas le pavé : seul ce qui s'y voit compte.</summary>
-    protected override bool ShouldRender()
-    {
-        var visible = Visible;
-        if (visible == _rendered) return false;
-        _rendered = visible;
-        return true;
-    }
+    /// <summary>
+    /// Un lancer redessine l'écran autour du pavé, pas le pavé : seul ce qui s'y voit compte. <c>_rendered</c> est noté
+    /// pendant le dessin, car les paramètres peuvent encore changer entre cette décision et le dessin lui-même.
+    /// </summary>
+    protected override bool ShouldRender() => Visible != _rendered;
 
     private string TripleMissText => DartsRemaining switch { >= 3 => "3 merde", 2 => "2 ratés", _ => "1 raté" };
 

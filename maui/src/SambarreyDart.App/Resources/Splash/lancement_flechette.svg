@@ -1,0 +1,2 @@
+<!-- Android dessine cette image sur 288 dp : la marge ramène la fléchette à 180 dp, comme dans index.html. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="-36 -36 192 192"><g transform="rotate(-45 60 60)"><path d="M12 45 L30 45 L39 60 L30 75 L12 75 L21 60 Z" fill="#D9B36A"/><line x1="37" y1="60" x2="58" y2="60" stroke="#D9B36A" stroke-width="3.2"/><rect x="56" y="55.5" width="30" height="9" rx="4.5" fill="#F4F1EA"/><line x1="86" y1="60" x2="108" y2="60" stroke="#F4F1EA" stroke-width="2.4" stroke-linecap="round"/></g></svg>

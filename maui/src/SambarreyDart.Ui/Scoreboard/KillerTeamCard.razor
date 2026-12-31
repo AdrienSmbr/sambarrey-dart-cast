@@ -1,4 +1,5 @@
 @inherits ValueView<KillerTeamView>
+@{ Remember(); }
 @* Une équipe : ses chiffres et leurs vies, à comparer pour choisir lequel abattre, puis le total. *@
 <div class="sb-kteam @(Value.IsActive ? "sb-on" : null) @(Value.IsOut ? "sb-out" : null)">
     <div class="sb-kteam-who">

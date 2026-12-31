@@ -1,4 +1,5 @@
 @inherits ValueView<VictoryView>
+@{ Remember(); }
 @* Fin de partie. Le lancer gagnant peut être repris : une victoire tient souvent à un appui trop rapide. *@
 <div class="modal-back">
     <div class="sb-victory @(Animated ? "sb-appear" : null)" role="dialog" aria-modal="true" aria-label="@Value.Title">

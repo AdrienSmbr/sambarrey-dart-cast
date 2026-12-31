@@ -12,10 +12,56 @@ window.onerror = function (message, source, line, column) { window.dartErrors.pu
 window.addEventListener('unhandledrejection', function (e) { window.dartErrors.push('rejet : ' + (e.reason && e.reason.message || e.reason)); });
 </script>
 <style>
+/* Écran de lancement. Sa première image est exactement celle de l'écran natif (fond, fléchette de 180 px au
+   centre) ; l'animation la prolonge pendant que l'app se charge. Seulement transform et opacity. */
 html, body { margin: 0; height: 100%; background: #0A120F; }
-.launch { display: flex; align-items: center; justify-content: center; height: 100vh; }
-.launch img { width: 180px; height: 180px; }
+#launch { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; background: #0A120F; overflow: hidden; transition: opacity .32s ease-out; -webkit-user-select: none; user-select: none; }
+#launch.done { opacity: 0; pointer-events: none; }
+.l-stage { position: absolute; top: 50%; left: 50%; width: 0; height: 0; }
+.l-dart, .l-ring, .l-wave, .l-name { position: absolute; will-change: transform, opacity; }
+.l-dart { left: -90px; top: -90px; width: 180px; height: 180px; -webkit-transform-origin: 78.3% 21.7%; transform-origin: 78.3% 21.7%; -webkit-animation: l-throw 1.25s .12s linear both; animation: l-throw 1.25s .12s linear both; }
+.l-dart svg { display: block; width: 180px; height: 180px; }
+/* La pointe : 78,3 % / 21,7 % de l'image, soit 51 px à droite et 51 px au-dessus du centre. */
+.l-ring, .l-wave { left: 51px; top: -51px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #D9B36A; opacity: 0; }
+.l-ring { -webkit-animation: l-ring .7s .74s cubic-bezier(.16,1,.3,1) both; animation: l-ring .7s .74s cubic-bezier(.16,1,.3,1) both; }
+.l-ring-1 { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.l-ring-2 { width: 132px; height: 132px; margin: -66px 0 0 -66px; -webkit-animation-delay: .8s; animation-delay: .8s; }
+.l-ring-3 { width: 248px; height: 248px; margin: -124px 0 0 -124px; -webkit-animation-delay: .86s; animation-delay: .86s; }
+.l-wave { width: 520px; height: 520px; margin: -260px 0 0 -260px; -webkit-animation: l-wave 2.4s .74s cubic-bezier(.2,.6,.3,1) infinite; animation: l-wave 2.4s .74s cubic-bezier(.2,.6,.3,1) infinite; }
+.l-name { left: -300px; top: 142px; width: 600px; text-align: center; font: 600 22px/28px -apple-system, "Helvetica Neue", Roboto, sans-serif; letter-spacing: 9px; text-indent: 9px; color: #F4F1EA; -webkit-animation: l-name .8s .95s cubic-bezier(.16,1,.3,1) both; animation: l-name .8s .95s cubic-bezier(.16,1,.3,1) both; }
+/* La main recule, lance, la fléchette se plante et vibre. */
+@-webkit-keyframes l-throw { 0% { -webkit-transform: none; -webkit-animation-timing-function: cubic-bezier(.4,0,.2,1); } 36% { -webkit-transform: translate(-46px,46px); -webkit-animation-timing-function: cubic-bezier(.7,0,1,.6); } 50% { -webkit-transform: none; } 58% { -webkit-transform: rotate(2.6deg); } 68% { -webkit-transform: rotate(-1.7deg); } 78% { -webkit-transform: rotate(.9deg); } 89% { -webkit-transform: rotate(-.4deg); } 100% { -webkit-transform: none; } }
+@keyframes l-throw { 0% { transform: none; animation-timing-function: cubic-bezier(.4,0,.2,1); } 36% { transform: translate(-46px,46px); animation-timing-function: cubic-bezier(.7,0,1,.6); } 50% { transform: none; } 58% { transform: rotate(2.6deg); } 68% { transform: rotate(-1.7deg); } 78% { transform: rotate(.9deg); } 89% { transform: rotate(-.4deg); } 100% { transform: none; } }
+@keyframes l-ring { from { opacity: 0; transform: scale(.4); } to { opacity: .5; transform: scale(1); } }
+@keyframes l-wave { 0% { opacity: .5; transform: scale(.06); } 60%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes l-name { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .l-dart, .l-wave { -webkit-animation: none; animation: none; } }
 </style>
+</head>
+<!-- ontouchstart : sans lui, Safari iOS n'applique pas :active aux touches du pavé. -->
+<body ontouchstart="">
+<div id="launch"><div class="l-stage">
+<div class="l-wave"></div><div class="l-ring l-ring-3"></div><div class="l-ring l-ring-2"></div><div class="l-ring l-ring-1"></div>
+<div class="l-dart"><svg viewBox="0 0 120 120"><g transform="rotate(-45 60 60)"><path d="M12 45 L30 45 L39 60 L30 75 L12 75 L21 60 Z" fill="#D9B36A"/><line x1="37" y1="60" x2="58" y2="60" stroke="#D9B36A" stroke-width="3.2"/><rect x="56" y="55.5" width="30" height="9" rx="4.5" fill="#F4F1EA"/><line x1="86" y1="60" x2="108" y2="60" stroke="#F4F1EA" stroke-width="2.4" stroke-linecap="round"/></g></svg></div>
+<div class="l-name">SAMBARREY DART</div>
+</div></div>
+<div id="app"></div>
+<script>
+// Dès que Blazor a dessiné l'accueil, l'écran de lancement s'efface par-dessus : rien n'attend la fin de l'animation.
+(function () {
+  var app = document.getElementById('app'), launch = document.getElementById('launch');
+  var observer = new MutationObserver(function () {
+    if (!app.firstElementChild) return;
+    observer.disconnect();
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      launch.className = 'done';
+      setTimeout(function () { launch.parentNode.removeChild(launch); }, 400);
+    }); });
+  });
+  observer.observe(app, { childList: true });
+})();
+</script>
+<!-- Après l'écran de lancement : le chargement des styles ne retarde pas sa première image. -->
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/base.css" />
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/setup.css" />
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/players.css" />
@@ -24,11 +70,6 @@ html, body { margin: 0; height: 100%; background: #0A120F; }
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/leaderboard.css" />
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/training.css" />
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/settings.css" />
-</head>
-<!-- ontouchstart : sans lui, Safari iOS n'applique pas :active aux touches du pavé. -->
-<body ontouchstart="">
-<!-- Même image que l'écran de lancement : elle reste en place jusqu'au premier rendu de Blazor. -->
-<div id="app"><div class="launch"><img src="_content/SambarreyDart.Ui/img/flechette-sur-sombre.svg" alt="" /></div></div>
 <!-- blazor.webview.js de MAUI 10.0.110 converti pour Safari 12. Il démarre tout seul : ne pas appeler Blazor.start(). -->
 <script src="js/blazor.webview.ios12.js"></script>
 </body>

@@ -29,11 +29,8 @@
     [Parameter, EditorRequired] public EventCallback OnSound { get; set; }
     [Parameter, EditorRequired] public EventCallback OnSwitchBoard { get; set; }
 
-    protected override bool ShouldRender()
-    {
-        var visible = (Title, Subtitle, BoardSwitch, HasSound);
-        if (visible == _rendered) return false;
-        _rendered = visible;
-        return true;
-    }
+    private (string, string, string?, bool) Visible => (Title, Subtitle, BoardSwitch, HasSound);
+
+    /// <summary><c>_rendered</c> est noté pendant le dessin : voir <see cref="ValueView{TValue}"/>.</summary>
+    protected override bool ShouldRender() => Visible != _rendered;
 }

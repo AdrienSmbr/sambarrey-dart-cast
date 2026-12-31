@@ -25,7 +25,10 @@
 
 	<ItemGroup>
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F3A2D" />
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A120F" BaseSize="180,180" />
+		<!-- iOS a son propre écran de lancement (Platforms/iOS/Resources/LancementFlechette.storyboard) : celui que
+		     MAUI génère s'appelle toujours MauiSplash, et iOS garde en mémoire l'image d'une ancienne installation. -->
+		<MauiSplashScreen Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'"
+			Include="Resources\Splash\lancement_flechette.svg" Color="#0A120F" BaseSize="288,288" />
 		<!-- sons-prives : clips au nom des joueurs, absents du dépôt public (voir son LISEZ-MOI). -->
 		<MauiAsset Include="Resources\Raw\**\*.mp3" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>

@@ -17,16 +17,13 @@ public abstract class ValueView<TValue> : ComponentBase
     /// <summary>Animations brèves de cette carte (réglage de l'utilisateur).</summary>
     [Parameter] public bool Animated { get; set; }
 
-    protected override void OnInitialized() => Remember();
+    protected override bool ShouldRender() => Animated != _renderedAnimated || !Value.Equals(_rendered);
 
-    protected override bool ShouldRender()
-    {
-        if (Animated == _renderedAnimated && Value.Equals(_rendered)) return false;
-        Remember();
-        return true;
-    }
-
-    private void Remember()
+    /// <summary>
+    /// Première ligne du dessin de chaque vue. À noter à ce moment-là et pas dans <see cref="ShouldRender"/> :
+    /// la valeur peut encore changer entre la décision de redessiner et le dessin.
+    /// </summary>
+    protected void Remember()
     {
         _rendered = Value;
         _renderedAnimated = Animated;
