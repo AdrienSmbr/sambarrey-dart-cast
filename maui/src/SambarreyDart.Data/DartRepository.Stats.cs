@@ -1,0 +1,30 @@
+using SambarreyDart.Data.Stats;
+
+namespace SambarreyDart.Data;
+
+/// <summary>
+/// Les lectures de statistiques du dépôt : le classement et le décompte des chiffres touchés.
+///
+/// Ce sont des lectures ponctuelles, là où l'ancienne app exposait des <c>Flow</c> : qui veut
+/// rester à jour s'abonne à <see cref="Changed"/> et relit quand une des
+/// <see cref="StatisticsTables"/> a bougé.
+/// </summary>
+public sealed partial class DartRepository
+{
+    /// <summary>
+    /// Les tables dont dépendent les statistiques : un changement sur l'une d'elles
+    /// peut déplacer n'importe quel chiffre du classement.
+    /// </summary>
+    public static IReadOnlyCollection<string> StatisticsTables { get; } =
+        [DartTables.Players, DartTables.Matches, DartTables.MatchPlayers, DartTables.Throws];
+
+    // ---------------------------------------------------------- STATISTIQUES
+
+    /// <summary>Le classement : un agrégat par joueur, déjà trié, fiches jamais jouées comprises.</summary>
+    public Task<IReadOnlyList<PlayerStatAggregate>> GetLeaderboardAsync() =>
+        ReadAsync(connection => new StatDao(connection).GetLeaderboardStats());
+
+    /// <summary>Le décompte des chiffres touchés, joueur par joueur (chiffres favoris).</summary>
+    public Task<IReadOnlyList<PlayerNumberHits>> GetNumberHitsAsync() =>
+        ReadAsync(connection => new StatDao(connection).GetNumberHits());
+}
