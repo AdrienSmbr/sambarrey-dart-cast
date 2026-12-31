@@ -125,7 +125,7 @@
                         {
                             <button @key="type" type="button" class="set-chip @(state.Options.GameTypes.Contains(type) ? "set-chip-on" : null)"
                                     aria-pressed="@(state.Options.GameTypes.Contains(type) ? "true" : "false")"
-                                    @onclick="() => Vm.ToggleGameTypeAsync(type)">@type.Label()</button>
+                                    @onclick="() => Vm.ToggleGameTypeAsync(type)">@FilterLabel(type)</button>
                         }
                     </div>
                     <h2 class="set-caption">Limiter à</h2>
@@ -220,6 +220,14 @@
         GameType.X01_301, GameType.X01_501, GameType.Cricket, GameType.Killer, GameType.X01Team, GameType.CricketTeam,
         GameType.KillerCompetitive, GameType.KillerCompetitiveTeam,
     ];
+
+    /// <summary>Les parties en 701 sont enregistrées avec les 501 : la case les efface aussi, elle doit le dire.</summary>
+    private static string FilterLabel(GameType type) => type switch
+    {
+        GameType.X01_501 => "501 et 701",
+        GameType.X01Team => "301, 501 et 701 duo",
+        _ => type.Label(),
+    };
 
     /// <summary>Volume affiché pendant que le doigt glisse. Le curseur, lui, n'est réécrit qu'au relâcher :
     /// le corriger en route le ferait sauter sous le doigt.</summary>

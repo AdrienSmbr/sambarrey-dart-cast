@@ -11,8 +11,10 @@ namespace SambarreyDart.Data.Transfer;
 /// Les identifiants de la source ne valent rien ici (les deux appareils ont numéroté chacun de leur
 /// côté) : tout est réinséré sous de nouveaux identifiants, et chaque référence suit.
 ///
-/// - Un joueur est rapproché par son nom normalisé (<see cref="PlayerNames.Normalize"/>) ; sinon créé.
-/// - Une partie déjà présente (même date de création, même mode, mêmes joueurs) n'est pas réimportée.
+/// - Un joueur est rapproché par les parties que les deux bases ont en commun, puis par son nom normalisé
+///   (<see cref="PlayerNames.Normalize"/>) ; sinon créé.
+/// - Une partie déjà présente (voir <see cref="SharedMatches"/>) n'est pas réimportée, même si l'un de ses
+///   joueurs a été renommé ou supprimé ici. Un joueur supprimé y reprend sa place, avec ses lancers.
 /// - Une olympiade déjà présente (même date de création, même nom) non plus, ni une séance
 ///   d'entraînement (même joueur, même exercice, même début).
 ///
@@ -24,8 +26,9 @@ internal static class DatabaseMerger
     public static MergeResult Merge(SqliteConnection source, SqliteConnection target, IProgress<double>? progress = null)
     {
         var counters = new Counters();
-        var playerIds = MergePlayers(source, target, counters);
-        var matchIds = MergeMatches(source, target, playerIds, counters, progress);
+        var shared = SharedMatches.Find(source, target);
+        var playerIds = MergePlayers(source, target, shared.Players, counters);
+        var matchIds = MergeMatches(source, target, shared.Matches, playerIds, counters, progress);
         MergeOlympiads(source, target, playerIds, matchIds, counters);
         MergeTrainingSessions(source, target, playerIds, counters);
 
@@ -47,7 +50,8 @@ internal static class DatabaseMerger
 
     /// <summary>Rapproche ou crée chaque joueur de la source. Rend la table identifiant source vers
     /// identifiant cible.</summary>
-    private static Dictionary<long, long> MergePlayers(SqliteConnection source, SqliteConnection target, Counters counters)
+    private static Dictionary<long, long> MergePlayers(
+        SqliteConnection source, SqliteConnection target, Dictionary<long, long> known, Counters counters)
     {
         var playerDao = new PlayerDao(target);
 
@@ -55,7 +59,8 @@ internal static class DatabaseMerger
         // dans l'ordre des identifiants, le premier avec le premier, pour que rejouer la fusion
         // retombe sur les mêmes couples au lieu d'en créer un troisième.
         var available = new Dictionary<string, Queue<PlayerEntity>>(StringComparer.Ordinal);
-        foreach (var player in target.Query("SELECT * FROM players ORDER BY id ASC", EntityMappers.Player))
+        var here = target.Query("SELECT * FROM players ORDER BY id ASC", EntityMappers.Player).ToDictionary(player => player.Id);
+        foreach (var player in here.Values.OrderBy(player => player.Id).ExceptBy(known.Values, player => player.Id))
         {
             Enqueue(available, PlayerNames.Normalize(player.Name), player);
         }
@@ -63,7 +68,10 @@ internal static class DatabaseMerger
         var playerIds = new Dictionary<long, long>();
         foreach (var player in source.Query("SELECT * FROM players ORDER BY id ASC", EntityMappers.Player))
         {
-            if (TryDequeue(available, PlayerNames.Normalize(player.Name), out var existing))
+            PlayerEntity existing;
+            if (known.TryGetValue(player.Id, out var knownId)) existing = here[knownId];
+            else TryDequeue(available, PlayerNames.Normalize(player.Name), out existing);
+            if (existing is not null)
             {
                 playerIds[player.Id] = existing.Id;
                 counters.PlayersMatched++;
@@ -94,23 +102,12 @@ internal static class DatabaseMerger
     private static Dictionary<long, long> MergeMatches(
         SqliteConnection source,
         SqliteConnection target,
+        Dictionary<long, long> existing,
         Dictionary<long, long> playerIds,
         Counters counters,
         IProgress<double>? progress)
     {
         var matchDao = new MatchDao(target);
-
-        var targetPlayers = new Dictionary<long, List<long>>();
-        foreach (var matchPlayer in target.Query("SELECT * FROM match_players", EntityMappers.MatchPlayer))
-        {
-            Add(targetPlayers, matchPlayer.MatchId, matchPlayer.PlayerId);
-        }
-
-        var existing = new Dictionary<string, Queue<long>>(StringComparer.Ordinal);
-        foreach (var match in target.Query("SELECT * FROM matches ORDER BY id ASC", EntityMappers.Match))
-        {
-            Enqueue(existing, MatchKey(match, targetPlayers.GetValueOrDefault(match.Id) ?? []), match.Id);
-        }
 
         var sourcePlayers = new Dictionary<long, List<MatchPlayerEntity>>();
         foreach (var matchPlayer in source.Query(
@@ -126,17 +123,17 @@ internal static class DatabaseMerger
         foreach (var match in source.Query("SELECT * FROM matches ORDER BY id ASC", EntityMappers.Match))
         {
             var players = sourcePlayers.GetValueOrDefault(match.Id) ?? [];
-            var key = MatchKey(match, players.Select(player => player.PlayerId));
-            if (TryDequeue(existing, key, out var existingId))
-            {
-                matchIds[match.Id] = existingId;
-                counters.MatchesSkipped++;
-                continue;
-            }
-
             long? winnerId = match.WinnerPlayerId is { } winner && playerIds.TryGetValue(winner, out var mappedWinner)
                 ? mappedWinner
                 : null;
+            if (existing.TryGetValue(match.Id, out var existingId))
+            {
+                matchIds[match.Id] = existingId;
+                counters.MatchesSkipped++;
+                if (TryRestorePlayers(source, target, matchDao, match, existingId, players, winnerId, counters)) added[match.Id] = existingId;
+                continue;
+            }
+
             var matchId = matchDao.InsertMatch(match with { Id = 0, WinnerPlayerId = winnerId });
             matchDao.InsertMatchPlayers(players.Select(player => player with { MatchId = matchId }).ToList());
 
@@ -206,10 +203,30 @@ internal static class DatabaseMerger
         while (reader.Read());
     }
 
-    /// <summary>Ce qui fait qu'une partie est « la même » : sa date de création à la milliseconde, son
-    /// mode et l'ensemble de ses joueurs (identifiants côté cible).</summary>
-    private static string MatchKey(MatchEntity match, IEnumerable<long> targetPlayerIds) =>
-        $"{match.CreatedAt}|{match.GameType.StorageName()}|{string.Join(",", targetPlayerIds.Order())}";
+    /// <summary>
+    /// Rend à une partie d'ici les joueurs qu'elle a perdus avec leur fiche. La composition et les
+    /// lancers du fichier remplacent ceux d'ici, pour garder le déroulé dans l'ordre : seulement si le
+    /// fichier contient déjà tout ce qu'il y a ici.
+    /// </summary>
+    private static bool TryRestorePlayers(
+        SqliteConnection source, SqliteConnection target, MatchDao matchDao, MatchEntity match, long matchId,
+        List<MatchPlayerEntity> players, long? winnerId, Counters counters)
+    {
+        const string countThrows = "SELECT COUNT(*) FROM throws WHERE matchId = :matchId";
+        var here = matchDao.GetMatchPlayers(matchId).Select(player => player.PlayerId).ToHashSet();
+        if (players.Count <= here.Count || !here.IsSubsetOf(players.Select(player => player.PlayerId))) return false;
+        var throwsHere = target.ScalarLong(countThrows, P(":matchId", matchId));
+        if (throwsHere > source.ScalarLong(countThrows, P(":matchId", match.Id))) return false;
+
+        target.Execute("DELETE FROM throws WHERE matchId = :matchId", P(":matchId", matchId));
+        target.Execute("DELETE FROM match_players WHERE matchId = :matchId", P(":matchId", matchId));
+        matchDao.InsertMatchPlayers(players.Select(player => player with { MatchId = matchId }).ToList());
+        target.Execute(
+            "UPDATE matches SET status = :status, winnerPlayerId = :winner, endedAt = :endedAt WHERE id = :matchId",
+            P(":status", match.Status.StorageName()), P(":winner", winnerId), P(":endedAt", match.EndedAt), P(":matchId", matchId));
+        counters.ThrowsAdded -= (int)throwsHere;
+        return true;
+    }
 
     // -------------------------------------------------------------- OLYMPIADE
 

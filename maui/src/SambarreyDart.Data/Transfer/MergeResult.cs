@@ -14,7 +14,7 @@ public sealed record MergeResult
 
     public int MatchesAdded { get; init; }
 
-    /// <summary>Parties déjà présentes (même date de création, même mode, mêmes joueurs), non réimportées.</summary>
+    /// <summary>Parties déjà présentes (voir <see cref="SharedMatches"/>), non réimportées.</summary>
     public int MatchesSkipped { get; init; }
 
     public int ThrowsAdded { get; init; }

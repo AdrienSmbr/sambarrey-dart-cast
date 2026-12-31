@@ -209,6 +209,20 @@ public class DatabaseTransferTest : DatabaseTest
     }
 
     [Fact]
+    public async Task Remplacer_par_un_fichier_sans_joueur_est_refuse()
+    {
+        await AddPlayer("Zoé");
+        var file = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+            "INSERT INTO matches (id, gameType, startingScore, doubleOut, status, winnerPlayerId, createdAt, endedAt) VALUES (1, 'CRICKET', 0, 1, 'COMPLETED', NULL, 1, NULL);"));
+
+        var result = await new DatabaseTransfer(Repository).ImportAsync(file, replaceExisting: true);
+
+        Assert.Equal("Import impossible : ce fichier ne contient aucun joueur.", Assert.IsType<TransferResult.Failure>(result).Message);
+        Assert.Equal(["Zoé"], (await Repository.GetAllPlayersAsync()).Select(player => player.Name));
+        Assert.Empty(await Repository.GetAllMatchesAsync());
+    }
+
+    [Fact]
     public async Task L_avancement_d_une_fusion_progresse_jusqu_au_bout()
     {
         var file = new System.Text.StringBuilder()

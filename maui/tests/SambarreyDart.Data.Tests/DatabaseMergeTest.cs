@@ -287,6 +287,117 @@ public class DatabaseMergeTest : DatabaseTest
         Assert.Equal(5, (await Repository.GetAllMatchesAsync()).Count);
     }
 
+    /// <summary>Adrien et Laura, trois parties avec leurs lancers. Laura gagne la première.</summary>
+    private static async Task<(long Adrien, long Laura)> FillThreeGames(DartDatabase database)
+    {
+        var adrien = await AddPlayer(database, "Adrien");
+        var laura = await AddPlayer(database, "Laura");
+        for (var index = 0; index < 3; index++)
+        {
+            var matchId = InsertMatch(database, Day + index, GameType.X01_501, index == 0 ? laura : adrien, adrien, laura);
+            InsertThrows(database, matchId, adrien, (20, 3), (index + 1, 1));
+            InsertThrows(database, matchId, laura, (19, 3), (index + 5, 1));
+        }
+        return (adrien, laura);
+    }
+
+    [Fact]
+    public async Task Un_joueur_supprime_retrouve_ses_parties_sans_les_dupliquer()
+    {
+        var (adrien, laura) = await FillThreeGames(Db);
+        using var backup = await ExportOf(Repository);
+        await Repository.DeletePlayerAsync((await Repository.GetPlayerByIdAsync(laura))!);
+        await Repository.DeleteMatchAsync((await Repository.GetAllMatchesAsync()).Single(match => match.CreatedAt == Day + 2).Id);
+
+        var result = await Transfer.MergeAsync(backup);
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.Equal((1, 1), (result.PlayersCreated, result.PlayersMatched));
+        // Seule la partie supprimée est ajoutée ; dans les deux autres, Laura et ses lancers reviennent.
+        Assert.Equal((1, 2), (result.MatchesAdded, result.MatchesSkipped));
+        Assert.Equal(8, result.ThrowsAdded);
+        Assert.Equal((3, 6, 12), (Count(Db, DartTables.Matches), Count(Db, DartTables.MatchPlayers), Count(Db, DartTables.Throws)));
+        var newLaura = await PlayerId("Laura");
+        var first = (await Repository.GetAllMatchesAsync()).Single(match => match.CreatedAt == Day);
+        Assert.Equal(newLaura, first.WinnerPlayerId);
+        Assert.Equal([adrien, newLaura], (await Repository.GetMatchPlayersAsync(first.Id)).Select(player => player.PlayerId));
+        Assert.Equal([(20, adrien), (1, adrien), (19, newLaura), (5, newLaura)],
+            (await Repository.GetMatchThrowsAsync(first.Id)).Select(dart => ((long)dart.BaseValue, dart.PlayerId)));
+
+        backup.Position = 0;
+        var again = await Transfer.MergeAsync(backup);
+        Assert.Equal((0, 0, 3, 0), (again.PlayersCreated, again.MatchesAdded, again.MatchesSkipped, again.ThrowsAdded));
+    }
+
+    [Fact]
+    public async Task Le_fichier_d_avant_ou_l_un_des_joueurs_manque_n_ajoute_rien()
+    {
+        // Le fichier vient d'un appareil où Laura a été supprimée ; ici tout est encore là.
+        await FillThreeGames(Db);
+        var (_, otherLaura) = await FillThreeGames(_other);
+        await _otherRepository.DeletePlayerAsync((await _otherRepository.GetPlayerByIdAsync(otherLaura))!);
+        var before = TableCounts(Db);
+
+        var result = await MergeOther();
+
+        Assert.Equal((0, 3), (result.MatchesAdded, result.MatchesSkipped));
+        Assert.Equal(before, TableCounts(Db));
+    }
+
+    [Fact]
+    public async Task Un_joueur_renomme_ici_reste_le_meme()
+    {
+        var (_, laura) = await FillThreeGames(Db);
+        var (_, otherLaura) = await FillThreeGames(_other);
+        await Repository.UpdatePlayerAsync((await Repository.GetPlayerByIdAsync(laura))! with { Name = "Lolo" });
+        // Là-bas, Laura a rejoué depuis.
+        var extra = InsertMatch(_other, Day + 50, GameType.Cricket, otherLaura, otherLaura);
+        InsertThrows(_other, extra, otherLaura, (20, 1));
+
+        var result = await MergeOther();
+
+        Assert.Equal((0, 2), (result.PlayersCreated, result.PlayersMatched));
+        Assert.Equal((1, 3), (result.MatchesAdded, result.MatchesSkipped));
+        Assert.Equal(["Adrien", "Lolo"], (await Repository.GetAllPlayersAsync()).Select(player => player.Name).Order());
+        Assert.Equal(laura, (await Repository.GetAllMatchesAsync()).Single(match => match.GameType == GameType.Cricket).WinnerPlayerId);
+    }
+
+    /// <summary>Deux Clara : supprimer la première ne doit pas donner ses parties à la seconde.</summary>
+    [Fact]
+    public async Task De_deux_homonymes_seul_celui_qui_a_ete_supprime_revient()
+    {
+        var first = await AddPlayer("Clara", "#FF000001");
+        var second = await AddPlayer("Clara", "#FF000002");
+        var ofFirst = InsertMatch(Db, Day, GameType.X01_501, first, first);
+        InsertThrows(Db, ofFirst, first, (20, 1));
+        var ofSecond = InsertMatch(Db, Day + 1, GameType.X01_501, second, second);
+        InsertThrows(Db, ofSecond, second, (19, 1));
+        using var backup = await ExportOf(Repository);
+        await Repository.DeletePlayerAsync((await Repository.GetPlayerByIdAsync(first))!);
+
+        var result = await Transfer.MergeAsync(backup);
+
+        Assert.Equal((1, 1, 0, 2), (result.PlayersCreated, result.PlayersMatched, result.MatchesAdded, result.MatchesSkipped));
+        var returned = (await Repository.GetAllPlayersAsync()).Single(player => player.Id != second);
+        Assert.Equal("#FF000001", returned.AvatarColorHex);
+        Assert.Equal([returned.Id], (await Repository.GetMatchPlayersAsync(ofFirst)).Select(player => player.PlayerId));
+        Assert.Equal([second], (await Repository.GetMatchPlayersAsync(ofSecond)).Select(player => player.PlayerId));
+    }
+
+    [Fact]
+    public async Task Deux_parties_creees_au_meme_instant_ne_sont_pas_confondues()
+    {
+        var adrien = await AddPlayer("Adrien");
+        InsertThrows(Db, InsertMatch(Db, Day, GameType.X01_501, adrien, adrien), adrien, (20, 3));
+        var otherAdrien = await AddPlayer(_other, "Adrien");
+        var otherZoe = await AddPlayer(_other, "Zoé");
+        InsertThrows(_other, InsertMatch(_other, Day, GameType.X01_501, otherZoe, otherAdrien, otherZoe), otherZoe, (7, 1));
+
+        var result = await MergeOther();
+
+        Assert.Equal((1, 0), (result.MatchesAdded, result.MatchesSkipped));
+    }
+
     // ---------------------------------------------- RAPPROCHEMENT DES JOUEURS
 
     [Theory]
@@ -689,6 +800,24 @@ public class DatabaseMergeTest : DatabaseTest
         Assert.StartsWith("Fusion impossible : ", missing.Message);
         Assert.Equal(before, TableCounts(Db));
         Assert.Equal(0, changes);
+    }
+
+    [Fact]
+    public async Task Une_sauvegarde_coupee_en_route_le_dit_en_clair_et_ne_change_rien()
+    {
+        await FillOther();
+        using var whole = await ExportOf(_otherRepository);
+        var text = Encoding.UTF8.GetString(whole.ToArray());
+        var cut = Encoding.UTF8.GetBytes(text[..(text.IndexOf("INTO throws", StringComparison.Ordinal) + 60)]);
+        await AddPlayer("Zoé");
+        var before = TableCounts(Db);
+
+        var merge = await Transfer.MergeAsync(new MemoryStream(cut));
+        var import = await Transfer.ImportAsync(new MemoryStream(cut), replaceExisting: true);
+
+        Assert.Equal("Fusion impossible : ce fichier est incomplet ou abîmé.", merge.Message);
+        Assert.Equal("Import impossible : ce fichier est incomplet ou abîmé.", Assert.IsType<TransferResult.Failure>(import).Message);
+        Assert.Equal(before, TableCounts(Db));
     }
 
     [Fact]

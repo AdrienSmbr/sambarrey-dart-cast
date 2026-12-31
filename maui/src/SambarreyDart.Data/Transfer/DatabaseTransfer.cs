@@ -136,6 +136,11 @@ public sealed class DatabaseTransfer
                     foreach (var table in DartTables.All.Reverse()) DartSchema.Execute(connection, $"DELETE FROM {table}");
                 }
                 SqlScript.ExecuteAll(connection, accepted, progress);
+                // Sans joueur, « remplacer » reviendrait à tout effacer : l'exception annule l'ensemble.
+                if (replaceExisting && connection.ScalarLong("SELECT COUNT(*) FROM players") == 0)
+                {
+                    throw new InvalidDataException("ce fichier ne contient aucun joueur.");
+                }
             });
 
             var detail = skipped > 0 ? $" ({skipped} instruction(s) ignorée(s))" : "";
@@ -312,8 +317,17 @@ public sealed class DatabaseTransfer
         return $"sambarrey_dart_{stamp}.sql";
     }
 
-    private static string MessageOf(Exception error) =>
-        string.IsNullOrEmpty(error.Message) ? "erreur inconnue" : error.Message;
+    private static string MessageOf(Exception error) => error switch
+    {
+        SqliteException { SqliteErrorCode: SQLitePCL.raw.SQLITE_FULL } => "il n'y a plus assez de place sur l'appareil.",
+        // Instruction coupée, ligne qui en cite une autre absente, fichier brut abîmé.
+        SqliteException
+        {
+            SqliteErrorCode: SQLitePCL.raw.SQLITE_ERROR or SQLitePCL.raw.SQLITE_CONSTRAINT or SQLitePCL.raw.SQLITE_CORRUPT
+                or SQLitePCL.raw.SQLITE_NOTADB or SQLitePCL.raw.SQLITE_MISMATCH
+        } => "ce fichier est incomplet ou abîmé.",
+        _ => string.IsNullOrEmpty(error.Message) ? "erreur inconnue" : error.Message,
+    };
 
     private static void TryDeleteFolder(string folder)
     {
