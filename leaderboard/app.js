@@ -150,9 +150,11 @@ function render(data) {
 
   // Une fiche ouverte suit le classement en direct.
   if (sheet.player) {
-    const fresh = players.filter((player) => player.name === sheet.player.name)[0];
-    if (fresh) {
-      sheet.player = fresh;
+    // Deux joueurs peuvent porter le même prénom : sans certitude, on ne change rien.
+    const same = players.filter((player) => player.name === sheet.player.name
+      && player.avatarColorHex === sheet.player.avatarColorHex);
+    if (same.length === 1) {
+      sheet.player = same[0];
       renderSheet(true);
     }
   }
