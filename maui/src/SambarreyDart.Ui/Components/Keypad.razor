@@ -5,12 +5,12 @@
         @for (var i = 20; i >= 1; i--)
         {
             var number = i;
-            <button @key="number" type="button" class="key" @onclick="() => SubmitAsync(number, _multiplier)">@number</button>
+            <button @key="number" type="button" class="key" @onclick="_pressNumber[number]">@number</button>
         }
     </div>
     <div class="keypad-last @(Wide ? "keypad-last-wide" : null)">
-        <button type="button" class="key key-bull" @onclick="() => SubmitAsync(25, NumpadLabel.BullMultiplier(_multiplier))">Bull</button>
-        <button type="button" class="key key-miss" @onclick="() => SubmitAsync(0, 1)">Raté</button>
+        <button type="button" class="key key-bull" @onclick="SubmitBullAsync">Bull</button>
+        <button type="button" class="key key-miss" @onclick="SubmitMissAsync">Raté</button>
         @if (OnTripleMiss.HasDelegate)
         {
             <button type="button" class="key key-miss" @onclick="MissTurnAsync">@TripleMissText</button>
@@ -41,7 +41,36 @@
     /// <summary>Pavé seul, en pleine largeur (télé connectée ou téléphone) : Annuler rejoint la dernière rangée.</summary>
     [Parameter] public bool Wide { get; set; }
 
+    /// <summary>Un gestionnaire par chiffre, créé une fois : une touche ne change jamais d'un rendu à l'autre.</summary>
+    private readonly Func<Task>[] _pressNumber = new Func<Task>[21];
+
     private int _multiplier = 1;
+    private (int Multiplier, int DartsRemaining, bool Wide, bool HasTripleMiss) _rendered;
+
+    public Keypad()
+    {
+        for (var i = 1; i < _pressNumber.Length; i++)
+        {
+            var number = i;
+            _pressNumber[i] = () => SubmitAsync(number, _multiplier);
+        }
+    }
+
+    private (int, int, bool, bool) Visible => (_multiplier, DartsRemaining, Wide, OnTripleMiss.HasDelegate);
+
+    protected override void OnParametersSet()
+    {
+        if (_rendered == default) _rendered = Visible;
+    }
+
+    /// <summary>Un lancer redessine l'écran autour du pavé, pas le pavé : seul ce qui s'y voit compte.</summary>
+    protected override bool ShouldRender()
+    {
+        var visible = Visible;
+        if (visible == _rendered) return false;
+        _rendered = visible;
+        return true;
+    }
 
     private string TripleMissText => DartsRemaining switch { >= 3 => "3 merde", 2 => "2 ratés", _ => "1 raté" };
 
@@ -50,6 +79,10 @@
         _multiplier = 1;
         return OnThrow.InvokeAsync((baseValue, multiplier));
     }
+
+    private Task SubmitBullAsync() => SubmitAsync(25, NumpadLabel.BullMultiplier(_multiplier));
+
+    private Task SubmitMissAsync() => SubmitAsync(0, 1);
 
     private Task MissTurnAsync()
     {

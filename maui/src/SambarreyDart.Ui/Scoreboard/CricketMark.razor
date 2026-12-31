@@ -1,0 +1,24 @@
+@* Touches sur un chiffre : barre, croix, croix cerclée une fois fermé. *@
+@if (Marks <= 0)
+{
+    <span class="sb-mark-none" role="img" aria-label="aucune touche"></span>
+}
+else
+{
+    <svg class="sb-mark @(Marks >= 3 ? "sb-mark-closed" : null)" role="img" aria-label="@(Marks >= 3 ? "fermé" : Marks == 2 ? "deux touches" : "une touche")"
+         width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M7 17L17 7" />
+        @if (Marks >= 2)
+        {
+            <path d="M7 7l10 10" />
+        }
+        @if (Marks >= 3)
+        {
+            <circle cx="12" cy="12" r="10" />
+        }
+    </svg>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Marks { get; set; }
+}

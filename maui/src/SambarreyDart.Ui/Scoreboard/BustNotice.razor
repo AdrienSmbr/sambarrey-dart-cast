@@ -1,0 +1,6 @@
+@* Volée annulée : dit pourquoi, jusqu'à la fléchette suivante. *@
+<div class="sb-bust" role="status">@Message</div>
+
+@code {
+    [Parameter, EditorRequired] public string Message { get; set; } = "";
+}

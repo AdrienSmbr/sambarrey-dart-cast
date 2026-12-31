@@ -1,0 +1,30 @@
+@inherits ValueView<KillerTeamView>
+@* Une équipe : ses chiffres et leurs vies, à comparer pour choisir lequel abattre, puis le total. *@
+<div class="sb-kteam @(Value.IsActive ? "sb-on" : null) @(Value.IsOut ? "sb-out" : null)">
+    <div class="sb-kteam-who">
+        <Avatar Name="@($"{Value.Team}")" ColorHex="@Value.ColorHex" Size="34" Dim="Value.IsOut" />
+        <span class="sb-kteam-name">@Value.Name</span>
+        <span class="sb-tag">@(Value.IsActive ? "AU LANCER" : null)</span>
+    </div>
+    <div class="sb-kteam-targets">
+        @foreach (var target in Value.Targets)
+        {
+            <div @key="target.Key" class="sb-ktarget @(target.IsDown ? "sb-ktarget-down" : null)">
+                <div class="sb-ktarget-who">
+                    <Avatar Name="@target.Name" ColorHex="@target.ColorHex" Size="22" />
+                    <span class="sb-ktarget-name ellipsis">@target.Name</span>
+                </div>
+                <span class="sb-ktarget-number">N° @target.Target</span>
+                <span class="sb-ktarget-lives">@target.Lives</span>
+            </div>
+        }
+    </div>
+    @if (Value.IsOut)
+    {
+        <span class="sb-badge sb-badge-out">ÉLIMINÉE</span>
+    }
+    else
+    {
+        <span class="sb-lives sb-kteam-total"><Icon Name="heart" Size="26" Stroke="2.4" /><span>@Value.TotalLives</span></span>
+    }
+</div>

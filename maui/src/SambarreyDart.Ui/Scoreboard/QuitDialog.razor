@@ -1,0 +1,13 @@
+@* Retour pendant une partie : jamais de sortie sans avoir choisi le sort de la partie. *@
+<Modal Title="Quitter la partie" Width="440" OnClose="OnResume">
+    <p class="dialog-message">Que souhaitez-vous faire de la partie en cours ?</p>
+    <button type="button" class="button button-primary dialog-option" @onclick="OnResume"><Icon Name="play" Size="20" /><span>Continuer la partie</span></button>
+    <button type="button" class="button dialog-option" @onclick="OnQuit"><Icon Name="check" Size="20" /><span>Sauvegarder et quitter</span></button>
+    <button type="button" class="button button-danger dialog-option" @onclick="OnDelete"><Icon Name="trash" Size="20" /><span>Supprimer la partie</span></button>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback OnResume { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnQuit { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnDelete { get; set; }
+}

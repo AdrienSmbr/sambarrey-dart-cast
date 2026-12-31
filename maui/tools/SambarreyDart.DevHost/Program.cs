@@ -6,12 +6,13 @@ using SambarreyDart.Data;
 using SambarreyDart.DevHost;
 using SambarreyDart.Presentation.Audio;
 using SambarreyDart.Presentation.Device;
+using SambarreyDart.Presentation.Scoreboard;
 using SambarreyDart.Presentation.Services;
 using SambarreyDart.Presentation.Settings;
 using SambarreyDart.Ui;
 using SambarreyDart.Ui.Services;
 
-// Options : --empty (base vide, premier lancement), --phone (rôle téléphone),
+// Options : --empty (base vide, premier lancement), --phone (rôle téléphone), --tv (télé connectée),
 // --route <écran> (écran ouvert au démarrage), --match <id> (partie affichée), --urls http://localhost:5100.
 var builder = WebApplication.CreateBuilder(args);
 var empty = args.Contains("--empty");
@@ -30,6 +31,7 @@ builder.Services.AddSingleton<IDeviceInfoProvider>(new FixedDevice(args.Contains
 builder.Services.AddSingleton<ILeaderboardPublisher, DemoLeaderboard>();
 builder.Services.AddSingleton<ICastDeviceDiscovery, DemoDiscovery>();
 builder.Services.AddSingleton<ICastClient, DemoCastClient>();
+if (args.Contains("--tv")) builder.Services.AddSingleton<ICastScoreboard, ConnectedTv>();
 
 var app = builder.Build();
 app.UseAntiforgery();
@@ -41,7 +43,9 @@ if (!empty) await DemoData.SeedAsync(app.Services.GetRequiredService<DartReposit
 var route = Array.IndexOf(args, "--route");
 if (route >= 0)
 {
-    // Les parties en cours de démonstration portent les identifiants 17 à 20 (Killer duo, Killer, Cricket, 501).
+    // Les parties en cours de démonstration portent les identifiants 17 à 20 (Killer duo, Killer, Cricket, 501),
+    // puis 21 à 28 : 501 duo, Cricket duo, Killer compétitif, tirage du Killer, 501, Cricket et Killer à huit,
+    // 301 à un double 20 de la victoire.
     var match = Array.IndexOf(args, "--match");
     await app.Services.GetRequiredService<INavigationService>().GoToAsync(
         args[route + 1],

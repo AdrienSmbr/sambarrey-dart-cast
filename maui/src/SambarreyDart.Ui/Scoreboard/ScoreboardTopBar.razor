@@ -1,0 +1,39 @@
+@* Barre du haut pendant la partie. *@
+<header class="sb-top">
+    <button type="button" class="sb-back" aria-label="Quitter la partie" @onclick="OnBack"><Icon Name="back" /></button>
+    <div class="sb-top-text">
+        <h1 class="sb-top-title ellipsis">@Title</h1>
+        <span class="sb-top-sub ellipsis">@Subtitle</span>
+    </div>
+    @if (BoardSwitch is not null)
+    {
+        <button type="button" class="button button-pill sb-switch" @onclick="OnSwitchBoard">@BoardSwitch</button>
+    }
+    <button type="button" class="icon-button" aria-label="Réglages du son" @onclick="OnSound"><Icon Name="@(HasSound ? "sound" : "mute")" Size="20" /></button>
+    <CastButton />
+</header>
+
+@code {
+    private (string, string, string?, bool) _rendered;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Subtitle { get; set; } = "";
+
+    /// <summary>Texte du passage entre pavé seul et tableau complet ; <c>null</c> quand il n'y a pas le choix.</summary>
+    [Parameter] public string? BoardSwitch { get; set; }
+
+    /// <summary>Vrai si au moins un des trois sons est actif.</summary>
+    [Parameter] public bool HasSound { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnBack { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnSound { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnSwitchBoard { get; set; }
+
+    protected override bool ShouldRender()
+    {
+        var visible = (Title, Subtitle, BoardSwitch, HasSound);
+        if (visible == _rendered) return false;
+        _rendered = visible;
+        return true;
+    }
+}
