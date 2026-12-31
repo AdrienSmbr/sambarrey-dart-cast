@@ -8,8 +8,10 @@
 @using SambarreyDart.Ui.Training
 @implements IDisposable
 @inject Navigator Navigator
+@inject DialogService Dialogs
 @inject IAppPreferences Preferences
 @inject IServiceProvider Services
+@inject NavigationManager Address
 @* Racine de l'app : thème, écran courant, barre du bas, dialogues. *@
 <div class="app" data-theme="@Theme">
     <ErrorBoundary @ref="_errors">
@@ -33,7 +35,7 @@
             <div class="page crash">
                 <h1 class="title">Un problème est survenu</h1>
                 <p>Rien n'est perdu : chaque lancer est enregistré dès qu'il est saisi.</p>
-                <button type="button" class="button button-primary" @onclick="RecoverAsync">Revenir à l'accueil</button>
+                <button type="button" class="button button-primary" @onclick="Recover">Revenir à l'accueil</button>
                 <pre class="crash-detail">@error.Message</pre>
             </div>
         </ErrorContent>
@@ -68,6 +70,13 @@
 
     protected override void OnInitialized()
     {
+        // Page rechargée après une panne (voir index.html) : l'écran qui a planté ne doit pas se rouvrir.
+        if (Address.Uri.EndsWith("?accueil", StringComparison.Ordinal))
+        {
+            Dialogs.Close(false);
+            Navigator.GoHome();
+        }
+
         Navigator.Changed += OnNavigated;
         Preferences.PropertyChanged += OnPreferenceChanged;
     }
@@ -81,10 +90,9 @@
         _ = Task.Run(Services.StartBackgroundServices);
     }
 
-    private async Task RecoverAsync()
+    private void Recover()
     {
-        await Navigator.GoBackAsync();
-        await Navigator.GoToAsync(Routes.Setup);
+        Navigator.GoHome();
         _errors?.Recover();
     }
 

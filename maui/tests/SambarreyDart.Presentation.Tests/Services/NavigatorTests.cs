@@ -49,4 +49,18 @@ public sealed class NavigatorTests
 
         Assert.Equal(Routes.Settings, _navigator.Current.Route);
     }
+
+    [Fact]
+    public async Task La_sortie_de_secours_rouvre_l_accueil_a_neuf_meme_depuis_l_accueil()
+    {
+        var navigator = new Navigator();
+        var before = navigator.Current.Key;
+        navigator.GoHome();
+        Assert.NotEqual(before, navigator.Current.Key);
+
+        await navigator.GoToAsync(Routes.Scoreboard);
+        navigator.GoHome();
+        Assert.Equal(Routes.Setup, navigator.Current.Route);
+        Assert.True(navigator.IsTabVisible);
+    }
 }

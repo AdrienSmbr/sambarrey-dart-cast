@@ -59,16 +59,24 @@ public sealed class MainPage : ContentPage
             _removeLaunchImage?.Invoke();
             _removeLaunchImage = null;
 #if ANDROID
-            UpdateStatusBar();
-            _preferences.PropertyChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateStatusBar);
-            Application.Current!.RequestedThemeChanged += (_, _) => UpdateStatusBar();
+            UpdateSystemBars();
+            if (_followsTheme) return;
+            _followsTheme = true;
+            _preferences.PropertyChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateSystemBars);
+            Application.Current!.RequestedThemeChanged += (_, _) => UpdateSystemBars();
 #endif
         });
     }
 
 #if ANDROID
-    /// <summary>L'heure et la batterie s'affichent par-dessus l'app : foncées sur le thème clair, claires sinon.</summary>
-    private void UpdateStatusBar()
+    private bool _followsTheme;
+    private Android.Webkit.WebView? _webView;
+
+    /// <summary>
+    /// L'heure et la batterie s'affichent par-dessus l'app : foncées sur le thème clair, claires sinon. La barre de
+    /// navigation est masquée, un balayage depuis le bord la rappelle.
+    /// </summary>
+    private void UpdateSystemBars()
     {
         if (Platform.CurrentActivity?.Window is not { } window) return;
         var isLight = _preferences.ThemeMode == AppThemeMode.Light
@@ -76,6 +84,24 @@ public sealed class MainPage : ContentPage
         if (AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView) is not { } bars) return;
         bars.AppearanceLightStatusBars = isLight;
         bars.AppearanceLightNavigationBars = isLight;
+        bars.SystemBarsBehavior = AndroidX.Core.View.WindowInsetsControllerCompat.BehaviorShowTransientBarsBySwipe;
+        bars.Hide(AndroidX.Core.View.WindowInsetsCompat.Type.NavigationBars());
+        UpdateInsets();
+    }
+
+    /// <summary>
+    /// Donne à la page la place prise par les barres du système. Le <c>env(safe-area-inset-*)</c> du CSS ne compte,
+    /// sur la plupart des Android, que l'encoche.
+    /// </summary>
+    private void UpdateInsets()
+    {
+        if (_webView is not { } view || AndroidX.Core.View.ViewCompat.GetRootWindowInsets(view) is not { } insets) return;
+        if (insets.GetInsets(AndroidX.Core.View.WindowInsetsCompat.Type.SystemBars()) is not { } bars) return;
+        var density = view.Resources?.DisplayMetrics?.Density ?? 1;
+        var script = string.Concat(new[] { ("top", bars.Top), ("right", bars.Right), ("bottom", bars.Bottom), ("left", bars.Left) }
+            .Select(side => FormattableString.Invariant(
+                $"document.documentElement.style.setProperty('--bar-{side.Item1}','{side.Item2 / density:0.##}px');")));
+        view.EvaluateJavascript("document.documentElement.setAttribute('data-bars','');" + script, null);
     }
 #endif
 
@@ -105,6 +131,9 @@ public sealed class MainPage : ContentPage
         _removeLaunchImage = image.RemoveFromSuperview;
 #elif ANDROID
         var view = e.WebView;
+        _webView = view;
+        // Rotation, écran partagé, barre rappelée : la place des barres change avec celle de la page.
+        view.LayoutChange += (_, _) => UpdateInsets();
         var background = Android.Graphics.Color.Rgb(0x0A, 0x12, 0x0F);
         view.SetBackgroundColor(background);
         var image = view.Resources!.GetIdentifier("lancement_flechette", "drawable", view.Context!.PackageName);

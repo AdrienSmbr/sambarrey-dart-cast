@@ -36,6 +36,10 @@ body {
   font-size: 15px; font-variant-numeric: tabular-nums;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
+/* Android : la place des barres du système vient de l'app (MainPage). */
+html[data-bars] .app {
+  padding: max(env(safe-area-inset-top), var(--bar-top, 0px)) max(env(safe-area-inset-right), var(--bar-right, 0px)) max(env(safe-area-inset-bottom), var(--bar-bottom, 0px)) max(env(safe-area-inset-left), var(--bar-left, 0px));
+}
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 button, input, select { font: inherit; color: inherit; }
 button { border: 0; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: manipulation; }

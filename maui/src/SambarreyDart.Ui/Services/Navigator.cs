@@ -56,6 +56,14 @@ public sealed class Navigator : INavigationService
         return Task.CompletedTask;
     }
 
+    /// <summary>Rouvre l'accueil à neuf, même s'il est déjà affiché : la sortie de secours après une panne.</summary>
+    public void GoHome()
+    {
+        _stack.Clear();
+        _stack.Add(new Entry(_nextKey++, Routes.Setup, NoParameters));
+        OnChanged();
+    }
+
     /// <summary>L'écran courant décide lui-même de ce que fait le bouton retour de l'appareil, jusqu'au prochain changement.</summary>
     public void HandleBack(Func<Task> handler) => _backHandler = handler;
 
