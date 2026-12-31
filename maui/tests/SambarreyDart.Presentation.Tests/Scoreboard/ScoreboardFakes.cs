@@ -130,6 +130,7 @@ internal sealed class RecordingCast : ICastScoreboard
         return Task.FromResult(IsConnected);
     }
 
+    public Task RejoinAsync() => Task.CompletedTask;
     public Task DisconnectAsync()
     {
         State = CastConnectionState.Disconnected;

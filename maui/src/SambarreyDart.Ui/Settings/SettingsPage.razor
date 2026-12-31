@@ -48,17 +48,17 @@
                 break;
 
             case Section.Sound:
+                <h2 class="set-caption">Volume</h2>
+                <div class="set-group">
+                    <label class="set-volume">
+                        <span class="set-volume-text"><span>Bruitages et chiffres</span><span class="set-value">@_volume %</span></span>
+                        <input type="range" min="0" max="100" step="5" value="@_committedVolume" @oninput="OnVolumeMoved" @onchange="OnVolumeChosen" />
+                    </label>
+                </div>
                 <h2 class="set-caption">Bruitages</h2>
                 <div class="set-group">
                     <Toggle Label="Bruitages" Description="Sons courts sur les lancers, les bust, les éliminations et la victoire."
                             Value="Preferences.SoundEffectsEnabled" ValueChanged="on => Preferences.SoundEffectsEnabled = on" />
-                    @if (Preferences.SoundEffectsEnabled)
-                    {
-                        <label class="set-volume">
-                            <span class="set-volume-text"><span>Volume</span><span class="set-value">@_volume %</span></span>
-                            <input type="range" min="0" max="100" step="5" value="@_committedVolume" @oninput="OnVolumeMoved" @onchange="OnVolumeChosen" />
-                        </label>
-                    }
                 </div>
                 <h2 class="set-caption">Annonce des chiffres</h2>
                 <div class="set-group">

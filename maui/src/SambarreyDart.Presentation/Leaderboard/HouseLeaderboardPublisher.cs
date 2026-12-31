@@ -33,7 +33,7 @@ public sealed class HouseLeaderboardPublisher(ILeaderboardPublisher inner, Archi
         }
 
         var result = await inner.PublishAsync(players, force, ct).ConfigureAwait(false);
-        if (result.IsPublished) archive.MarkPublishedHere();
+        if (result.IsPublished) archive.MarkPublishedHere(result.Version);
         return result;
     }
 

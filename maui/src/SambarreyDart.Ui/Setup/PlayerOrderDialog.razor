@@ -1,26 +1,29 @@
 @using SambarreyDart.Presentation.Setup
 @* Ordre de passage, hors duo. *@
-<Modal Title="Ordre de passage" Width="520" OnClose="Model.CloseDialog">
+<Modal Title="Ordre de passage" Width="520" Class="setup-dialog-fixed" OnClose="Model.CloseDialog">
     <ChildContent>
         <div class="setup-dialog-tools">
-            <p class="muted">Les flèches font lancer un joueur plus tôt ou plus tard.</p>
+            <p class="muted">Glissez un joueur à son rang, ou utilisez les flèches.</p>
             <button type="button" class="button button-pill" @onclick="() => Model.Update(setup => setup.ShufflePlayers())"><Icon Name="shuffle" Size="18" /><span>Mélanger l'ordre</span></button>
         </div>
         @{ var players = Model.OrderedPlayers; }
-        @for (var i = 0; i < players.Count; i++)
-        {
-            var index = i;
-            var player = players[i];
-            <div @key="player.Id" class="setup-order-row">
-                <span class="setup-order-rank">@(index + 1)</span>
-                <Avatar Name="@player.Name" ColorHex="@player.AvatarColorHex" Size="34" />
-                <span class="setup-order-name ellipsis">@player.Name</span>
-                <button type="button" class="icon-button" aria-label="Faire lancer @player.Name plus tôt" disabled="@(index == 0)"
-                        @onclick="() => Move(index, index - 1)"><Icon Name="up" Size="20" /></button>
-                <button type="button" class="icon-button" aria-label="Faire lancer @player.Name plus tard" disabled="@(index == players.Count - 1)"
-                        @onclick="() => Move(index, index + 1)"><Icon Name="down" Size="20" /></button>
-            </div>
-        }
+        <DragArea OnDrop="Place">
+            @for (var i = 0; i < players.Count; i++)
+            {
+                var index = i;
+                var player = players[i];
+                <div @key="player.Id" data-drag="@index" data-drop="@index" class="setup-order-row">
+                    <span class="setup-order-rank">@(index + 1)</span>
+                    <Avatar Name="@player.Name" ColorHex="@player.AvatarColorHex" Size="34" />
+                    <span class="setup-order-name ellipsis">@player.Name</span>
+                    <span class="setup-order-grip" data-grip aria-hidden="true"><Icon Name="grip" Size="20" /></span>
+                    <button type="button" data-no-drag class="icon-button" aria-label="Faire lancer @player.Name plus tôt" disabled="@(index == 0)"
+                            @onclick="() => Move(index, index - 1)"><Icon Name="up" Size="20" /></button>
+                    <button type="button" data-no-drag class="icon-button" aria-label="Faire lancer @player.Name plus tard" disabled="@(index == players.Count - 1)"
+                            @onclick="() => Move(index, index + 1)"><Icon Name="down" Size="20" /></button>
+                </div>
+            }
+        </DragArea>
     </ChildContent>
     <Actions>
         <button type="button" class="button button-primary" @onclick="Model.CloseDialog">Terminé</button>
@@ -29,6 +32,8 @@
 
 @code {
     [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+
+    private void Place((long From, long To) drop) => Move((int)drop.From, (int)drop.To);
 
     private void Move(int from, int to) => Model.Update(setup => setup.MovePlayer(from, to));
 }

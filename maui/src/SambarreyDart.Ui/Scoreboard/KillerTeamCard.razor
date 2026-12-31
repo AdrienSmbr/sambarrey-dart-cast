@@ -2,6 +2,10 @@
 @{ Remember(); }
 @* Une équipe : ses chiffres et leurs vies, à comparer pour choisir lequel abattre, puis le total. *@
 <div class="sb-kteam @(Value.IsActive ? "sb-on" : null) @(Value.IsOut ? "sb-out" : null)">
+    @if (Animated && Value.IsOut)
+    {
+        <span class="sb-ghost" aria-hidden="true"><Icon Name="ghost" Size="72" Stroke="1.4" /></span>
+    }
     <div class="sb-kteam-who">
         <Avatar Name="@($"{Value.Team}")" ColorHex="@Value.ColorHex" Size="34" Dim="Value.IsOut" />
         <span class="sb-kteam-name">@Value.Name</span>

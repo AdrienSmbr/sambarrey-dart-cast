@@ -51,9 +51,15 @@
 .setup-order-summary { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-2); }
 .setup-order-edit { font-size: 14px; font-weight: 700; color: var(--action); }
 
+/* Hauteur fixe : la fenêtre ne bouge pas pendant qu'on y déplace quelqu'un. */
+.setup-dialog-fixed { height: 640px; }
+.drag-row { position: relative; z-index: 2; pointer-events: none; box-shadow: 0 0 0 2px var(--action); }
+.setup-team.drag-over { background: var(--surface-2); }
+.setup-order-row.drag-over { box-shadow: inset 0 0 0 2px var(--action); }
 .setup-dialog-tools { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .setup-dialog-tools .button-pill { flex-shrink: 0; margin-left: 16px; background: var(--surface-2); }
 .setup-order-row { display: flex; align-items: center; height: 60px; margin-bottom: 8px; padding: 0 6px 0 16px; border-radius: 16px; background: var(--surface-2); }
+.setup-order-grip { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text-3); touch-action: none; }
 .setup-order-rank { width: 28px; font-weight: 700; color: var(--text-2); }
 .setup-order-name { flex: 1; margin-left: 12px; font-size: 16px; font-weight: 600; }
 .setup-order-row .icon-button { margin-left: 4px; background: transparent; color: var(--text); }
@@ -80,7 +86,7 @@
 .setup-team-target .setup-member.selected { opacity: 1; }
 .setup-member-main { display: flex; align-items: center; flex: 1; min-width: 0; padding-left: 10px; font-weight: 600; text-align: left; }
 .setup-member-main .avatar { margin-right: 10px; }
-.setup-member-grip { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; color: var(--text-2); }
+.setup-member-grip { touch-action: none; display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; color: var(--text-2); }
 
 /* Téléphone, en trois étapes */
 .setup-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex-shrink: 0; margin-bottom: 12px; }

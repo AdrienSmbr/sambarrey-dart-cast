@@ -157,6 +157,30 @@ public sealed class CastScoreboardTests
         Assert.Empty(await _cast.DiscoverAsync());
     }
 
+    [Fact]
+    public async Task Relaunching_the_app_rejoins_the_tv_without_ever_starting_it()
+    {
+        await _cast.RejoinAsync();
+        Assert.Equal(0, _created);
+
+        _preferences.LastCastDevice = Salon.Serialize();
+        await _cast.RejoinAsync();
+        Assert.True(_cast.IsConnected);
+        Assert.Equal(CastLaunchPolicy.JoinOnly, _client.Policy);
+    }
+
+    [Fact]
+    public async Task A_tv_that_moved_on_is_left_alone_without_an_error()
+    {
+        _preferences.LastCastDevice = Salon.Serialize();
+        _client.Accepts = _ => false;
+
+        await _cast.RejoinAsync();
+
+        Assert.Equal(CastConnectionState.Disconnected, _cast.State);
+        Assert.Equal(Salon, _cast.LastDevice);
+    }
+
     private sealed class FakeDiscovery : ICastDeviceDiscovery
     {
         public List<CastDevice> Devices { get; } = [];
@@ -184,6 +208,7 @@ public sealed class CastScoreboardTests
         public CastConnectionState State { get; private set; }
         public bool IsConnected => State == CastConnectionState.Connected;
         public CastDevice? Device { get; private set; }
+        public CastLaunchPolicy? Policy { get; private set; }
         public string? LastError => null;
         public event EventHandler<CastConnectionStateChangedEventArgs>? StateChanged;
         public event EventHandler<CastReconnectedEventArgs>? Reconnected { add { } remove { } }
@@ -192,7 +217,7 @@ public sealed class CastScoreboardTests
         public Task<bool> ConnectAsync(
             CastDevice device, CastLaunchPolicy policy = CastLaunchPolicy.LaunchOrJoin, CancellationToken cancellationToken = default)
         {
-            Device = device;
+            (Device, Policy) = (device, policy);
             SetState(CastConnectionState.Connecting);
             SetState(Accepts(device) ? CastConnectionState.Connected : CastConnectionState.Error);
             return Task.FromResult(IsConnected);

@@ -80,6 +80,14 @@ public sealed class HouseLeaderboardPublisherTests
         Assert.Equal(0, _online.Writes);
     }
 
+    [Fact]
+    public async Task La_version_publiee_est_retenue_d_un_lancement_a_l_autre()
+    {
+        Assert.True((await _publisher.PublishAsync(Games(1))).IsPublished);
+
+        Assert.Equal("v1", new ArchivedLeaderboard(_store).PublishedVersion);
+    }
+
     private sealed class Online : ILeaderboardPublisher
     {
         public FetchResult Remote { get; set; } = new(FetchStatus.NotFound);
@@ -89,7 +97,7 @@ public sealed class HouseLeaderboardPublisherTests
             IReadOnlyList<IReadOnlyDictionary<string, object?>> players, bool force = false, CancellationToken ct = default)
         {
             Writes++;
-            return Task.FromResult(PublishResult.Published(1, null, null));
+            return Task.FromResult(PublishResult.Published(1, null, null) with { Version = "v1" });
         }
 
         public Task<RemoteLeaderboard?> FetchAsync(CancellationToken ct = default) => Task.FromResult(Remote.Leaderboard);

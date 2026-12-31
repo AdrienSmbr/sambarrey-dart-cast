@@ -263,6 +263,24 @@ public class LeaderboardPublisherTests
         Assert.Equal(10, result.RemoteGamesPlayed);
     }
 
+    /// <summary>Victoire publiée puis annulée : le classement corrigé doit partir, mais une base vidée jamais.</summary>
+    [Theory]
+    [InlineData("2026-12-31T10:00:00.123456Z", 5, PublishStatus.Published)]
+    [InlineData("2026-12-31T10:00:00.123456Z", 0, PublishStatus.SkippedRemoteIsRicher)]
+    [InlineData("2026-12-31T11:00:00.000000Z", 5, PublishStatus.SkippedRemoteIsRicher)]
+    public async Task Une_partie_retiree_ne_se_publie_que_sur_notre_propre_classement(string versionOnline, int gamesLeft, PublishStatus expected)
+    {
+        _firebase.Document.ThenOk(LeaderboardFixture.DocumentWithGames(5, 3));
+        _firebase.Document.ThenOk(LeaderboardFixture.DocumentWithGames(6, 4).Replace("2026-09-01T18:30:15.301575Z", versionOnline));
+        ServerAcceptsEverything();
+        var publisher = CreatePublisher();
+        Assert.True((await publisher.PublishAsync(Players(6, 4))).IsPublished);
+
+        var result = await publisher.PublishAsync(Players(gamesLeft, 3));
+
+        Assert.Equal(expected, result.Status);
+    }
+
     [Fact]
     public async Task Un_distant_egal_est_remplace()
     {

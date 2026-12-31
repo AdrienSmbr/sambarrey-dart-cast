@@ -7,6 +7,7 @@ using SambarreyDart.Data;
 using SambarreyDart.Data.Transfer;
 using SambarreyDart.Presentation.Audio;
 using SambarreyDart.Presentation.Leaderboard;
+using SambarreyDart.Presentation.Scoreboard;
 using SambarreyDart.Presentation.Services;
 using SambarreyDart.Presentation.Settings;
 using SambarreyDart.Ui.History;
@@ -50,9 +51,15 @@ public static class SambarreyUiExtensions
         services.AddSingleton<ICastDeviceDiscovery>(provider => new MdnsCastDeviceDiscovery(provider.GetService<IMulticastLock>()));
 
         services.AddSingleton(_ => new HttpClient());
-        services.AddSingleton<ILeaderboardPublisher>(provider => new HouseLeaderboardPublisher(
-            new LeaderboardPublisher(provider.GetRequiredService<HttpClient>(), provider.GetRequiredService<ITokenStore>()),
-            provider.GetRequiredService<ArchivedLeaderboard>()));
+        services.AddSingleton<ILeaderboardPublisher>(provider =>
+        {
+            var archive = provider.GetRequiredService<ArchivedLeaderboard>();
+            var online = new LeaderboardPublisher(provider.GetRequiredService<HttpClient>(), provider.GetRequiredService<ITokenStore>())
+            {
+                LastVersion = archive.PublishedVersion,
+            };
+            return new HouseLeaderboardPublisher(online, archive);
+        });
 
         // Un enregistrement par famille d'écrans, à côté des écrans eux-mêmes.
         services.AddSetup();
@@ -66,12 +73,13 @@ public static class SambarreyUiExtensions
     }
 
     /// <summary>
-    /// Démarre ce qui vit autant que l'app sans rien afficher : les réglages de son, et l'archive de
-    /// l'ancien classement, qui s'efface dès que les vraies parties sont importées.
+    /// Démarre ce qui vit autant que l'app sans rien afficher : les réglages de son, la télé restée allumée sur
+    /// nos scores, et l'archive de l'ancien classement, qui s'efface dès que les vraies parties sont importées.
     /// </summary>
     internal static void StartBackgroundServices(this IServiceProvider services)
     {
         services.GetRequiredService<GameAudioPreferencesBinding>();
+        _ = services.GetRequiredService<ICastScoreboard>().RejoinAsync();
         services.GetRequiredService<SettingsViewModel>().MatchesImported += () => _ = CheckArchiveAsync(services);
     }
 

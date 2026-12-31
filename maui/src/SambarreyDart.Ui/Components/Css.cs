@@ -16,9 +16,9 @@ public static class Css
         return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
     }
 
-    /// <summary>Encre lisible sur cette couleur : blanc sur les teintes foncées, presque noir sinon.</summary>
+    /// <summary>Encre lisible sur cette couleur, avec le même seuil que la page de la télé : une initiale ne change pas d'un écran à l'autre.</summary>
     public static string InkOn(string? storedHex) =>
-        ColorMath.RelativeLuminance(storedHex) < 0.3 ? LightInk : DarkInk;
+        ColorMath.RelativeLuminance(storedHex) < 0.45 ? LightInk : DarkInk;
 
     /// <summary>Nombre pour une valeur CSS ou SVG : toujours un point décimal, quelle que soit la langue.</summary>
     public static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);

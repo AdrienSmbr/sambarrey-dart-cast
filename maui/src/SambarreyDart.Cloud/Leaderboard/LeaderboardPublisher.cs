@@ -51,6 +51,12 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
     {
     }
 
+    /// <summary>
+    /// Version du classement en ligne écrite par cet appareil en dernier. Tant que c'est encore elle qui est en
+    /// ligne, retirer une partie (victoire annulée, partie supprimée) peut faire baisser le total.
+    /// </summary>
+    public string? LastVersion { get; set; }
+
     public async Task<PublishResult> PublishAsync(
         IReadOnlyList<IReadOnlyDictionary<string, object?>> players,
         bool force = false,
@@ -119,7 +125,7 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
         var localTotal = LeaderboardTotals.GamesPlayed(players);
         if (force)
         {
-            return ToResult(await AuthorizedCommitAsync(body, ct).ConfigureAwait(false), localTotal, remoteTotal: null);
+            return Remember(ToResult(await AuthorizedCommitAsync(body, ct).ConfigureAwait(false), localTotal, remoteTotal: null));
         }
 
         for (var attempt = 1; ; attempt++)
@@ -130,7 +136,9 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
             {
                 case FetchStatus.Found when remote.Leaderboard!.Version is { } version:
                     remoteTotal = remote.Leaderboard.TotalGamesPlayed;
-                    if (remoteTotal > localTotal)
+                    // Une partie en moins, c'est au plus une de moins par joueur : au-delà, la base a été vidée.
+                    var isCorrection = version == LastVersion && remoteTotal - localTotal <= players.Count;
+                    if (remoteTotal > localTotal && !isCorrection)
                     {
                         return PublishResult.SkippedRemoteIsRicher(localTotal, remoteTotal.Value);
                     }
@@ -150,8 +158,14 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
 
             var reply = await AuthorizedCommitAsync(body, ct).ConfigureAwait(false);
             if (IsConflict(reply) && attempt < MaxAttempts) continue;
-            return ToResult(reply, localTotal, remoteTotal);
+            return Remember(ToResult(reply, localTotal, remoteTotal));
         }
+    }
+
+    private PublishResult Remember(PublishResult result)
+    {
+        if (result.IsPublished) LastVersion = result.Version;
+        return result;
     }
 
     /// <summary>Le document a changé depuis sa lecture : la condition posée sur l'écriture n'est plus remplie.</summary>
@@ -194,7 +208,9 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
             return PublishResult.Failed($"Publication du classement échouée ({RestClient.DescribeError(reply)}).");
         }
 
-        return PublishResult.Published(localTotal, remoteTotal, ReadCommitTime(reply.Body));
+        var version = ReadCommitTime(reply.Body);
+        return PublishResult.Published(
+            localTotal, remoteTotal, FirestoreValue.TryParseTimestamp(version, out var instant) ? instant : null) with { Version = version };
     }
 
     private async Task<FetchResult> FetchCoreAsync(CancellationToken ct)
@@ -345,17 +361,17 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
         }
     }
 
-    private static DateTimeOffset? ReadCommitTime(string body)
+    /// <summary>Heure de l'écriture, telle quelle : c'est aussi la version (<c>updateTime</c>) du document écrit.</summary>
+    private static string? ReadCommitTime(string body)
     {
         try
         {
             using var document = JsonDocument.Parse(body);
             if (document.RootElement.ValueKind == JsonValueKind.Object
                 && document.RootElement.TryGetProperty("commitTime", out var commitTime)
-                && commitTime.ValueKind == JsonValueKind.String
-                && FirestoreValue.TryParseTimestamp(commitTime.GetString(), out var instant))
+                && commitTime.ValueKind == JsonValueKind.String)
             {
-                return instant;
+                return commitTime.GetString();
             }
         }
         catch (JsonException)

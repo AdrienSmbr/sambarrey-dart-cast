@@ -168,6 +168,20 @@
 .sb-ktarget-down .sb-ktarget-number, .sb-ktarget-down .sb-ktarget-lives { text-decoration: line-through; }
 .sb-kteam-total { flex-shrink: 0; margin-left: 12px; font-size: 40px; line-height: 44px; }
 
+/* « Cartes animées » : flamme sur un Killer, fantôme sur un éliminé. */
+.sb-kcard, .sb-kteam { position: relative; overflow: hidden; }
+.sb-kcard > div, .sb-kteam > div { position: relative; }
+.sb-glow { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(to top, rgba(240,99,90,.4), rgba(217,179,106,.16) 55%, rgba(217,179,106,0)); animation: sb-glow 1.3s ease-in-out infinite alternate; }
+.sb-flame { position: absolute; right: 14px; top: 50%; margin-top: -42px; color: #F0635A; opacity: .75; transform-origin: 50% 90%; animation: sb-flame .9s ease-in-out infinite alternate; }
+@keyframes sb-glow { from { opacity: .45; } to { opacity: 1; } }
+@keyframes sb-flame { from { transform: scale(.92, .88) rotate(-2deg); } to { transform: scale(1, 1.08) rotate(2deg); } }
+.sb-ghost { position: absolute; right: 16px; top: 50%; margin-top: -42px; color: var(--text-3); animation: sb-ghost 2.4s ease-in-out infinite alternate; }
+.sb-kteam .sb-ghost { right: 130px; margin-top: -36px; }
+@keyframes sb-ghost { from { transform: translateY(8px); opacity: .25; } to { transform: translateY(-8px); opacity: .6; } }
+/* Trois cartes de front : le dessin passe derrière le chiffre, plus discret. */
+.sb-killer-3 .sb-flame, .sb-killer-many .sb-flame { opacity: .35; }
+.sb-killer-3 .sb-ghost, .sb-killer-many .sb-ghost { right: 8px; }
+
 /* Tirage des chiffres */
 .sb-draw { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 24px 40px 28px; }
 .sb-draw-title { font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--action); }
@@ -194,11 +208,16 @@
 .sb-alert { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 660px; max-width: 100%; min-height: 380px; padding: 32px; border-radius: 24px; text-align: center; }
 .sb-alert-killer { background: var(--action); color: var(--on-action); }
 .sb-alert-out { background: #C2362C; color: #fff; }
+.sb-alert .icon { animation: sb-beat .7s ease-in-out infinite alternate; }
+@keyframes sb-beat { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.14) rotate(3deg); } }
 .sb-alert-title { margin-top: 20px; font-size: 52px; line-height: 58px; font-weight: 700; letter-spacing: -.02em; }
 .sb-alert-name { max-width: 100%; margin-top: 8px; font-size: 40px; line-height: 46px; font-weight: 700; overflow-wrap: break-word; }
 
 /* Victoire */
-.sb-victory { display: flex; flex-direction: column; align-items: center; width: 600px; max-width: 100%; max-height: 100%; padding: 32px; border-radius: 24px; background: var(--surface); text-align: center; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sb-victory { position: relative; display: flex; flex-direction: column; align-items: center; width: 600px; max-width: 100%; max-height: 100%; padding: 32px; border-radius: 24px; background: var(--surface); text-align: center; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sb-confetti { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; }
+.sb-confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; background: var(--ivory); animation: sb-fall 2.9s cubic-bezier(.3,.2,.7,1) both; }
+@keyframes sb-fall { from { transform: none; } to { transform: translate(40px, 110vh) rotate(700deg); } }
 .sb-victory > * { flex-shrink: 0; }
 .sb-victory-icon { color: var(--action); }
 .sb-victory-title { margin-top: 10px; font-size: 30px; font-weight: 700; letter-spacing: -.01em; color: var(--action); }

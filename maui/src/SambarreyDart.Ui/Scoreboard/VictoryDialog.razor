@@ -2,6 +2,15 @@
 @{ Remember(); }
 @* Fin de partie. Le lancer gagnant peut être repris : une victoire tient souvent à un appui trop rapide. *@
 <div class="modal-back">
+    @if (Animated && !Value.IsVoid)
+    {
+        <div class="sb-confetti" aria-hidden="true">
+            @foreach (var style in Confetti)
+            {
+                <i style="@style"></i>
+            }
+        </div>
+    }
     <div class="sb-victory @(Animated ? "sb-appear" : null)" role="dialog" aria-modal="true" aria-label="@Value.Title">
         <span class="sb-victory-icon"><Icon Name="@(Value.IsKing ? "crown" : "trophy")" Size="56" Stroke="1.6" /></span>
         <span class="sb-victory-title">@Value.Title</span>
@@ -24,6 +33,11 @@
 </div>
 
 @code {
+    /// <summary>Position, couleur et rythme de chaque confetti : toujours les mêmes, mais d'allure désordonnée.</summary>
+    private static readonly string[] Confetti = Enumerable.Range(0, 24).Select(i =>
+        $"left:{(i * 37 % 96) + 2}%;background:var(--{(i % 4) switch { 0 => "brass", 1 => "ok", 2 => "bad", _ => "ivory" }});"
+        + $"animation-duration:{2500 + (i % 3 * 400)}ms;animation-delay:{i % 5 * 150}ms").ToArray();
+
     [Parameter, EditorRequired] public EventCallback OnNewGame { get; set; }
     [Parameter, EditorRequired] public EventCallback OnUndo { get; set; }
 }

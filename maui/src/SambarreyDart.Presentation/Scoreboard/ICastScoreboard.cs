@@ -27,6 +27,12 @@ public interface ICastScoreboard
 
     Task<bool> ConnectAsync(CastDevice device);
 
+    /// <summary>
+    /// Au lancement de l'app : reprend la dernière télé si elle affiche encore nos scores. Une télé éteinte ou
+    /// passée à autre chose est laissée tranquille, sans erreur.
+    /// </summary>
+    Task RejoinAsync();
+
     Task DisconnectAsync();
 
     /// <summary>Affiche cet état, et le garde pour une télé qui se connecterait plus tard.</summary>

@@ -23,10 +23,6 @@
 .lb-other-name { flex: 1; margin: 0 12px; font-size: 16px; font-weight: 600; }
 .lb-other-summary { font-size: 13px; color: var(--text-2); white-space: nowrap; }
 .lb-other-points { width: 64px; flex-shrink: 0; font-size: 16px; font-weight: 700; text-align: right; white-space: nowrap; }
-.lb-online { margin-top: 20px; display: flex; align-items: center; width: 100%; padding: 16px 18px; border-radius: 20px; background: var(--surface); text-align: left; }
-.lb-online-icon { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-right: 14px; border-radius: 12px; background: var(--surface-2); }
-.lb-online-title { display: block; font-weight: 600; }
-.lb-online-text { display: block; margin-top: 3px; font-size: 13px; color: var(--text-2); }
 .lb-never { margin-top: 16px; font-size: 13px; }
 .lb-qr { display: block; width: 280px; height: 280px; margin: 4px auto 12px; border-radius: 16px; }
 

@@ -10,7 +10,13 @@
             <h1 class="title">Classement</h1>
             <p class="muted">@Subtitle</p>
         </div>
-        <Segmented TValue="LeaderboardTab" Options="Tabs" Value="ViewModel.Tab" ValueChanged="ViewModel.SelectTab" Label="Vue du classement" />
+        <div class="head-tools">
+            <Segmented TValue="LeaderboardTab" Options="Tabs" Value="ViewModel.Tab" ValueChanged="ViewModel.SelectTab" Label="Vue du classement" />
+            @if (Device.IsTablet)
+            {
+                <button type="button" class="icon-button" aria-label="Classement en ligne : afficher le QR code" @onclick="() => _isQrOpen = true"><Icon Name="qr" Size="22" /></button>
+            }
+        </div>
     </div>
 
     @if (ViewModel.Tab == LeaderboardTab.Archive)
@@ -69,13 +75,6 @@
                         </button>
                     }
                 </div>
-                @if (Device.IsTablet)
-                {
-                    <button type="button" class="lb-online" @onclick="() => _isQrOpen = true">
-                        <span class="lb-online-icon"><Icon Name="qr" Size="30" /></span>
-                        <span><span class="lb-online-title">Classement en ligne</span><span class="lb-online-text">Afficher le QR code pour le téléphone</span></span>
-                    </button>
-                }
             </div>
             <div class="lb-side">
                 @if (State.Others.Count > 0)

@@ -58,6 +58,7 @@ internal sealed class FakeCast : ICastScoreboard
         Task.FromResult<IReadOnlyList<CastDevice>>([]);
 
     public Task<bool> ConnectAsync(CastDevice device) => Task.FromResult(false);
+    public Task RejoinAsync() => Task.CompletedTask;
     public Task DisconnectAsync() => Task.CompletedTask;
 
     public void Send(ScoreboardUiState state, CastEvent? gameEvent = null)

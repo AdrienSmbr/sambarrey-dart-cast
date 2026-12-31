@@ -28,6 +28,9 @@ public sealed record PublishResult
     /// <summary>Horodatage serveur de l'écriture, quand elle a eu lieu et que le serveur l'a renvoyé.</summary>
     public DateTimeOffset? CommitTime { get; private init; }
 
+    /// <summary>Version du document écrit (voir <see cref="LeaderboardPublisher.LastVersion"/>).</summary>
+    public string? Version { get; init; }
+
     public bool IsPublished => Status == PublishStatus.Published;
 
     public static PublishResult Published(long localGamesPlayed, long? remoteGamesPlayed, DateTimeOffset? commitTime) =>

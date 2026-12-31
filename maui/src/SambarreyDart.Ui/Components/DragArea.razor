@@ -1,0 +1,28 @@
+@inject IJSRuntime Js
+@implements IDisposable
+@* Zone où l'on glisse des lignes au doigt (voir glisser.js) : data-drag sur la ligne, data-drop sur l'arrivée. *@
+<div class="@Class" @ref="_root">@ChildContent</div>
+
+@code {
+    private ElementReference _root;
+    private DotNetObjectReference<DragArea>? _self;
+
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Ligne lâchée : valeurs de <c>data-drag</c> et de <c>data-drop</c>.</summary>
+    [Parameter, EditorRequired] public EventCallback<(long Dragged, long Target)> OnDrop { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("dartGlisser", _root, _self);
+    }
+
+    [JSInvokable]
+    public Task Drop(string dragged, string target) =>
+        OnDrop.InvokeAsync((long.Parse(dragged, CultureInfo.InvariantCulture), long.Parse(target, CultureInfo.InvariantCulture)));
+
+    public void Dispose() => _self?.Dispose();
+}

@@ -12,7 +12,8 @@ public interface ILeaderboardPublisher
     ///
     /// Garde-fou : le classement en ligne est lu d'abord ; s'il compte strictement plus de parties
     /// jouées que <paramref name="players"/>, rien n'est écrit et le résultat est
-    /// <see cref="PublishStatus.SkippedRemoteIsRicher"/>. <paramref name="force"/> passe outre.
+    /// <see cref="PublishStatus.SkippedRemoteIsRicher"/>. Exception : une partie retirée d'un classement que cet
+    /// appareil a lui-même publié en dernier. <paramref name="force"/> passe outre.
     ///
     /// Ne lève jamais d'exception : hors ligne, refus, panne, tout revient dans le résultat.
     /// </summary>

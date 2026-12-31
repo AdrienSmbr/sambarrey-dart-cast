@@ -99,6 +99,7 @@ internal sealed class ConnectedTv : ICastScoreboard
         Task.FromResult<IReadOnlyList<CastDevice>>([]);
 
     public Task<bool> ConnectAsync(CastDevice device) => Task.FromResult(true);
+    public Task RejoinAsync() => Task.CompletedTask;
     public Task DisconnectAsync() => Task.CompletedTask;
     public void Send(ScoreboardUiState state, CastEvent? gameEvent = null) { }
     public void Release() { }

@@ -1,6 +1,15 @@
 @inherits ValueView<KillerCardView>
 @{ Remember(); }
 <div class="sb-kcard @(Value.IsActive ? "sb-on" : null) @(Value.Status == KillerStatus.Eliminated ? "sb-out" : null)">
+    @if (Animated && Value.Status == KillerStatus.Killer)
+    {
+        <span class="sb-glow" aria-hidden="true"></span>
+        <span class="sb-flame" aria-hidden="true"><Icon Name="flame" Size="84" Stroke="1.4" /></span>
+    }
+    @if (Animated && Value.Status == KillerStatus.Eliminated)
+    {
+        <span class="sb-ghost" aria-hidden="true"><Icon Name="ghost" Size="84" Stroke="1.4" /></span>
+    }
     <div class="sb-kcard-head">
         <Avatar Name="@Value.Name" ColorHex="@Value.ColorHex" Size="34" Dim="Value.Status == KillerStatus.Eliminated" />
         <div class="sb-kcard-who">

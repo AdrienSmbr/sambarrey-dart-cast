@@ -77,7 +77,15 @@ public sealed class CastScoreboard(
         }
     }
 
-    public async Task<bool> ConnectAsync(CastDevice device)
+    public Task<bool> ConnectAsync(CastDevice device) => ConnectAsync(device, CastLaunchPolicy.LaunchOrJoin);
+
+    public async Task RejoinAsync()
+    {
+        if (LastDevice is not { } device || State != CastConnectionState.Disconnected) return;
+        await ConnectAsync(device, CastLaunchPolicy.JoinOnly);
+    }
+
+    private async Task<bool> ConnectAsync(CastDevice device, CastLaunchPolicy policy)
     {
         int attempt;
         lock (_gate) attempt = _attempt = ++_lastAttempt;
@@ -87,7 +95,7 @@ public sealed class CastScoreboard(
             var client = GetClient();
             RaiseChanged();
 
-            isConnected = await client.ConnectAsync(device);
+            isConnected = await client.ConnectAsync(device, policy);
             if (!isConnected && !device.IsManual && IsCurrent(attempt))
             {
                 // L'adresse change au gré de la box, pas l'identifiant.
@@ -95,11 +103,13 @@ public sealed class CastScoreboard(
                 if (moved is not null && IsCurrent(attempt) && (moved.Host != device.Host || moved.Port != device.Port))
                 {
                     device = moved;
-                    isConnected = await client.ConnectAsync(device);
+                    isConnected = await client.ConnectAsync(device, policy);
                 }
             }
 
             if (isConnected) preferences.LastCastDevice = device.Serialize();
+            // Personne n'a rien demandé : la reprise manquée n'est pas une erreur à montrer.
+            else if (policy == CastLaunchPolicy.JoinOnly && IsCurrent(attempt)) await client.DisconnectAsync(stopReceiver: false);
         }
         catch (Exception)
         {

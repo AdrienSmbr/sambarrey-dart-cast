@@ -23,6 +23,7 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
     private const string SnapshotKey = "archived_leaderboard";
     private const string SupersededKey = "archived_leaderboard_superseded";
     private const string OwnerKey = "leaderboard_owner";
+    private const string PublishedVersionKey = "leaderboard_published_version";
     private const string ImportedGamesKey = "archived_leaderboard_imported_games";
 
     private readonly object _gate = new();
@@ -88,8 +89,12 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
         OnMatchesImported(store.GetInt(ImportedGamesKey, 0));
     }
 
-    public void MarkPublishedHere()
+    /// <summary>Version du classement en ligne écrite par cet appareil en dernier.</summary>
+    public string? PublishedVersion => store.GetString(PublishedVersionKey);
+
+    public void MarkPublishedHere(string? version)
     {
+        store.SetString(PublishedVersionKey, version);
         if (!IsPublishedHere) store.SetBool(OwnerKey, true);
     }
 

@@ -192,7 +192,7 @@ public sealed class ArchivedLeaderboardTabTests : IDisposable
     [Fact]
     public async Task Le_classement_publie_par_cet_appareil_n_est_pas_un_ancien_classement()
     {
-        _archive.MarkPublishedHere();
+        _archive.MarkPublishedHere(null);
         var online = new Setup.FakeLeaderboard(new FetchResult(FetchStatus.Found, new RemoteLeaderboard(null, [Player("Zoé", 4, 9, 14, null)])));
         using var viewModel = new LeaderboardViewModel(new DartRepository(_database), _archive, () => online);
 
