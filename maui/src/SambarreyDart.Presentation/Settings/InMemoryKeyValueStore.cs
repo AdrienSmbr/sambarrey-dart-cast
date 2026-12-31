@@ -9,25 +9,19 @@ public sealed class InMemoryKeyValueStore : IKeyValueStore
     private readonly Dictionary<string, object> _values = new(StringComparer.Ordinal);
     private readonly object _gate = new();
 
-    public bool ContainsKey(string key)
-    {
-        lock (_gate)
-        {
-            return _values.ContainsKey(key);
-        }
-    }
-
     public string? GetString(string key, string? defaultValue = null) => Get(key, defaultValue);
 
     public void SetString(string key, string? value)
     {
-        if (value is null)
-        {
-            Remove(key);
-        }
-        else
+        if (value is not null)
         {
             Set(key, value);
+            return;
+        }
+
+        lock (_gate)
+        {
+            _values.Remove(key);
         }
     }
 
@@ -42,14 +36,6 @@ public sealed class InMemoryKeyValueStore : IKeyValueStore
     public double GetDouble(string key, double defaultValue) => Get(key, defaultValue);
 
     public void SetDouble(string key, double value) => Set(key, value);
-
-    public void Remove(string key)
-    {
-        lock (_gate)
-        {
-            _values.Remove(key);
-        }
-    }
 
     private T Get<T>(string key, T defaultValue)
     {

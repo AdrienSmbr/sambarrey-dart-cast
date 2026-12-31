@@ -50,7 +50,7 @@ internal sealed class FakeCast : ICastScoreboard
     public CastConnectionState State => CastConnectionState.Disconnected;
     public bool IsConnected { get; set; }
     public string? DeviceName => null;
-    public string? LastError => null;
+    public CastDevice? LastDevice => null;
     public event Action? Changed { add { } remove { } }
 
     public Task<IReadOnlyList<CastDevice>> DiscoverAsync(
@@ -72,8 +72,6 @@ internal sealed class FakeCast : ICastScoreboard
 internal sealed class FakeDevice(double smallest) : IDeviceInfoProvider
 {
     public double SmallestScreenWidth => smallest;
-    public double ScreenWidth => smallest;
-    public event EventHandler? ScreenWidthChanged { add { } remove { } }
 }
 
 /// <summary>Rend les réponses données, dans l'ordre ; la dernière se répète. Refuse toute publication.</summary>

@@ -6,8 +6,6 @@ namespace SambarreyDart.Presentation.Settings;
 /// </summary>
 public interface IKeyValueStore
 {
-    bool ContainsKey(string key);
-
     string? GetString(string key, string? defaultValue = null);
 
     /// <summary>Écrit la valeur ; <c>null</c> efface la clé.</summary>
@@ -24,6 +22,4 @@ public interface IKeyValueStore
     double GetDouble(string key, double defaultValue);
 
     void SetDouble(string key, double value);
-
-    void Remove(string key);
 }

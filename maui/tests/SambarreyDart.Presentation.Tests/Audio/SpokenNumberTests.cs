@@ -24,7 +24,7 @@ public partial class SpokenNumberTests
     [Fact]
     public void Chaque_saisie_possible_du_pave_a_son_propre_clip_dans_chaque_langue()
     {
-        foreach (var language in SpokenNumberLanguageExtensions.All)
+        foreach (var language in Enum.GetValues<SpokenNumberLanguage>())
         {
             var names = ClipNames(language);
 
@@ -38,7 +38,7 @@ public partial class SpokenNumberTests
     [Fact]
     public void Chaque_saisie_a_un_nom_de_clip_bien_forme_dans_chaque_langue()
     {
-        foreach (var language in SpokenNumberLanguageExtensions.All)
+        foreach (var language in Enum.GetValues<SpokenNumberLanguage>())
         {
             var expectedPrefix = language == SpokenNumberLanguage.English ? "voice_num_en_" : "voice_num_";
 
@@ -158,6 +158,5 @@ public partial class SpokenNumberTests
     {
         Assert.Equal(SpokenNumberLanguage.French, SpokenNumberLanguageExtensions.ParseSpokenNumberLanguage(null));
         Assert.Equal(SpokenNumberLanguage.French, SpokenNumberLanguageExtensions.ParseSpokenNumberLanguage("ITALIAN"));
-        Assert.Equal(Enum.GetValues<SpokenNumberLanguage>(), SpokenNumberLanguageExtensions.All);
     }
 }

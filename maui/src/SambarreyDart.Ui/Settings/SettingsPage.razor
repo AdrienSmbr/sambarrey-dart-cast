@@ -136,11 +136,11 @@
                     </div>
                 }
                 <p class="set-preview">Concerné actuellement : @(state.Preview is { } preview ? SettingsViewModel.Describe(state.Options.Scope, preview) : "…")</p>
+                @Operation(SettingsArea.Cleanup)
                 <div class="set-pair">
                     <button type="button" class="button" disabled="@state.IsBusy" @onclick="Vm.DeleteOrphanPlayersAsync">Retirer les joueurs sans partie</button>
                     <button type="button" class="button button-danger" disabled="@(!state.CanPurge)" @onclick="Vm.PurgeAsync"><Icon Name="trash" Size="18" /><span>Vider</span></button>
                 </div>
-                @Operation(SettingsArea.Cleanup)
                 break;
 
             case Section.Online:

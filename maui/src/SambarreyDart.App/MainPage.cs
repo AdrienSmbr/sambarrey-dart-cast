@@ -73,7 +73,7 @@ public sealed class MainPage : ContentPage
         if (Platform.CurrentActivity?.Window is not { } window) return;
         var isLight = _preferences.ThemeMode == AppThemeMode.Light
             || (_preferences.ThemeMode == AppThemeMode.System && Application.Current?.RequestedTheme == AppTheme.Light);
-        var bars = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
+        if (AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView) is not { } bars) return;
         bars.AppearanceLightStatusBars = isLight;
         bars.AppearanceLightNavigationBars = isLight;
     }

@@ -97,11 +97,6 @@ internal sealed class RecordingAudio : IGameAudioController
     public event EventHandler? VoiceStatusChanged { add { } remove { } }
     public void Handle(GameSoundEvent gameEvent) => Events.Add(gameEvent);
     public void UpdateSettings(GameAudioSettings settings) { }
-    public void Play(GameSoundEvent gameEvent) { }
-    public void Speak(Announcement announcement) { }
-    public void SpeakNumber(int baseValue, int multiplier) { }
-    public void SpeakTripleMiss() { }
-    public void StopSpeaking() { }
     public void Dispose() { }
 }
 
@@ -112,7 +107,6 @@ internal sealed class RecordingCast : ICastScoreboard
     public CastConnectionState State { get; set; }
     public bool IsConnected => State == CastConnectionState.Connected;
     public string? DeviceName { get; set; }
-    public string? LastError => null;
     public CastDevice? LastDevice { get; set; }
     public event Action? Changed { add { } remove { } }
 
@@ -171,14 +165,9 @@ internal sealed class RecordingDialogs : IDialogService
     public Task<bool> ConfirmAsync(
         string title, string message, string accept = "Confirmer", string cancel = "Annuler", bool isDestructive = false) =>
         throw new NotSupportedException();
-
-    public Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string cancel = "Annuler") =>
-        throw new NotSupportedException();
 }
 
 internal sealed class FixedDevice : IDeviceInfoProvider
 {
     public double SmallestScreenWidth { get; set; } = 768;
-    public double ScreenWidth => SmallestScreenWidth;
-    public event EventHandler? ScreenWidthChanged { add { } remove { } }
 }

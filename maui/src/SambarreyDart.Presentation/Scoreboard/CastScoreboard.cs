@@ -53,8 +53,6 @@ public sealed class CastScoreboard(
 
     public string? DeviceName => CurrentClient?.Device?.Name;
 
-    public string? LastError => CurrentClient?.LastError;
-
     public CastDevice? LastDevice =>
         CastDevice.TryDeserialize(preferences.LastCastDevice, out var device) ? device : null;
 

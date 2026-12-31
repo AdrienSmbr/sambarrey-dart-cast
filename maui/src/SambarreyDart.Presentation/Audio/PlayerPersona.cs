@@ -47,8 +47,7 @@ public sealed record PlayerPersona
 
     /// <summary>
     /// Nom du clip d'une phrase : <c>voice_{personnalité}_{moment}_{numéro}</c>, numéro à partir de 1.
-    /// Doit correspondre exactement au nom de fichier documenté dans le script d'enregistrement
-    /// (voir docs/enregistrement-voix.md).
+    /// Doit correspondre exactement au nom du fichier embarqué dans l'app.
     /// </summary>
     public static string ClipName(string clipKey, AnnounceMoment moment, int number) =>
         $"voice_{clipKey}_{moment.ClipSegment()}_{number}";

@@ -16,11 +16,8 @@ public interface ICastScoreboard
     /// <summary>Nom de la télé visée par la dernière connexion.</summary>
     string? DeviceName { get; }
 
-    /// <summary>Raison lisible du dernier échec.</summary>
-    string? LastError { get; }
-
     /// <summary>Dernière télé utilisée, à proposer en premier ; null si aucune.</summary>
-    CastDevice? LastDevice => null;
+    CastDevice? LastDevice { get; }
 
     /// <summary>Levé quand l'état de la liaison change ; peut l'être hors du thread d'affichage.</summary>
     event Action? Changed;
@@ -48,22 +45,4 @@ public abstract record CastEvent(string Player)
 
     /// <param name="IsKing">Vrai quand le roi l'emporte : la règle vit ici, la télé n'en connaît aucune.</param>
     public sealed record Victory(string Player, string Subtitle = "", bool IsKing = false) : CastEvent(Player);
-}
-
-/// <summary>Aucune télé : aperçus et tests.</summary>
-public sealed class NoCastScoreboard : ICastScoreboard
-{
-    public CastConnectionState State => CastConnectionState.Disconnected;
-    public bool IsConnected => false;
-    public string? DeviceName => null;
-    public string? LastError => null;
-    public event Action? Changed { add { } remove { } }
-
-    public Task<IReadOnlyList<CastDevice>> DiscoverAsync(IProgress<CastDevice>? progress = null, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<CastDevice>>([]);
-
-    public Task<bool> ConnectAsync(CastDevice device) => Task.FromResult(false);
-    public Task DisconnectAsync() => Task.CompletedTask;
-    public void Send(ScoreboardUiState state, CastEvent? gameEvent = null) { }
-    public void Release() { }
 }

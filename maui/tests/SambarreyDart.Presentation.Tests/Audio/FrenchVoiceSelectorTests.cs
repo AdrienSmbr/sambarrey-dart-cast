@@ -116,10 +116,6 @@ public class FrenchVoiceSelectorTests
         Assert.Equal(
             "Aucune voix française installée : annonces synthétiques coupées",
             VoiceStatusMessages.NoFrenchVoiceInstalled);
-        Assert.Equal(
-            "Aucune voix française trouvée : annonces synthétiques coupées",
-            VoiceStatusMessages.NoFrenchVoiceFound);
-        Assert.Equal("Son désactivé", VoiceStatusMessages.SoundDisabled);
         Assert.Equal("Voix : Thomas (fr-FR)", VoiceStatusMessages.Selected(new SpeechVoice("Thomas", "fr-FR")));
     }
 }

@@ -8,8 +8,6 @@ namespace SambarreyDart.Presentation.Common;
 /// </summary>
 public sealed class ValueList<T>(IEnumerable<T> items) : IReadOnlyList<T>, IEquatable<ValueList<T>>
 {
-    public static ValueList<T> Empty { get; } = new([]);
-
     private readonly T[] _items = items.ToArray();
 
     public int Count => _items.Length;

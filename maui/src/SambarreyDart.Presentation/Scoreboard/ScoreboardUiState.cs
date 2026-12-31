@@ -107,9 +107,6 @@ public sealed class ScoreboardUiState
     /// <summary>Numéros d'équipe, dans leur ordre de passage (celui des joueurs enregistrés). Vide en solo.</summary>
     public IReadOnlyList<int> TeamNumbers => _teamNumbers.Value;
 
-    public IReadOnlyList<long> PlayerIdsOfTeam(int teamNumber) =>
-        TeamByPlayerId.Where(entry => entry.Value == teamNumber).Select(entry => entry.Key).ToList();
-
     /// <summary>Noms des membres de l'équipe gagnante, pour l'écran de victoire en duo.</summary>
     public IReadOnlyList<string> WinningTeamMemberNames()
     {
