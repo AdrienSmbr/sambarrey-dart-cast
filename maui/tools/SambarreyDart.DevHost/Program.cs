@@ -1,3 +1,5 @@
+using SambarreyDart.Cast;
+using SambarreyDart.Cast.Discovery;
 using SambarreyDart.Cloud.Auth;
 using SambarreyDart.Cloud.Leaderboard;
 using SambarreyDart.Data;
@@ -26,6 +28,8 @@ builder.Services.AddSingleton<ITokenStore, InMemoryTokenStore>();
 builder.Services.AddSingleton<IDeviceInfoProvider>(new FixedDevice(args.Contains("--phone") ? 390 : 768));
 // Jamais le vrai classement en ligne depuis un poste de développement.
 builder.Services.AddSingleton<ILeaderboardPublisher, DemoLeaderboard>();
+builder.Services.AddSingleton<ICastDeviceDiscovery, DemoDiscovery>();
+builder.Services.AddSingleton<ICastClient, DemoCastClient>();
 
 var app = builder.Build();
 app.UseAntiforgery();

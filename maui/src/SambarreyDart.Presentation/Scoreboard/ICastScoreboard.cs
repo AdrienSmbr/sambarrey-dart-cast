@@ -19,6 +19,9 @@ public interface ICastScoreboard
     /// <summary>Raison lisible du dernier échec.</summary>
     string? LastError { get; }
 
+    /// <summary>Dernière télé utilisée, à proposer en premier ; null si aucune.</summary>
+    CastDevice? LastDevice => null;
+
     /// <summary>Levé quand l'état de la liaison change ; peut l'être hors du thread d'affichage.</summary>
     event Action? Changed;
 

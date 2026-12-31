@@ -1,2 +1,123 @@
+@using SambarreyDart.Cast
+@implements IDisposable
+@inject ICastScoreboard Cast
 @* Bouton télé : état de la liaison et fenêtre de connexion. *@
-<button type="button" class="icon-button" aria-label="Connecter la télé"><Icon Name="cast" Size="20" /></button>
+@if (Cast.IsConnected || Cast.State == CastConnectionState.Connecting)
+{
+    <button type="button" class="cast-pill" aria-label="@(Cast.IsConnected ? $"Télé connectée : {Cast.DeviceName}" : "Connexion à la télé en cours")"
+            @onclick="_panel.Open">
+        <span class="cast-pill-body">
+            <Icon Name="cast" Size="18" />
+            <span class="cast-pill-name ellipsis">@(Cast.IsConnected ? Cast.DeviceName : "Connexion…")</span>
+            <span class="cast-dot @(Cast.IsConnected ? "cast-dot-on" : null)"></span>
+        </span>
+    </button>
+}
+else
+{
+    <button type="button" class="icon-button" aria-label="Connecter la télé" @onclick="_panel.Open"><Icon Name="cast" Size="20" /></button>
+}
+@if (_panel.IsOpen)
+{
+    <Modal Title="Télé" Class="cast-modal" Width="460" OnClose="_panel.Close">
+        @switch (Cast.State)
+        {
+            case CastConnectionState.Connected:
+                <div class="cast-status">
+                    <span class="cast-device-icon"><Icon Name="cast" /></span>
+                    <span class="cast-device-text">
+                        <span class="cast-device-name ellipsis">@Cast.DeviceName</span>
+                        <span class="muted">Connectée. Les scores s'affichent sur la télé.</span>
+                    </span>
+                </div>
+                <button type="button" class="button button-danger button-large" @onclick="_panel.DisconnectAsync">Déconnecter</button>
+                break;
+
+            case CastConnectionState.Connecting:
+                <div class="cast-status">
+                    <span class="cast-device-icon"><Icon Name="cast" /></span>
+                    <span class="cast-device-text">
+                        <span class="cast-device-name ellipsis">@(_panel.TargetName ?? Cast.DeviceName)</span>
+                        <span class="muted">Connexion en cours. Cela peut prendre une vingtaine de secondes.</span>
+                    </span>
+                </div>
+                <button type="button" class="button button-large" @onclick="_panel.DisconnectAsync">Annuler</button>
+                break;
+
+            default:
+                @if (_panel.Error is not null)
+                {
+                    <p class="cast-error" role="alert">@_panel.Error</p>
+                }
+                @if (_panel.LastDevice is { } last)
+                {
+                    <h3 class="caps cast-caps">Dernière télé</h3>
+                    @Device(last)
+                }
+                <h3 class="caps cast-caps">Sur le Wi-Fi</h3>
+                @foreach (var device in _panel.Others)
+                {
+                    @Device(device)
+                }
+                @if (_panel.IsSearching)
+                {
+                    <p class="cast-note">Recherche en cours…</p>
+                }
+                else
+                {
+                    @if (_panel.Others.Count == 0)
+                    {
+                        <p class="cast-note">Aucune @(_panel.LastDevice is null ? "" : "autre ")télé trouvée. Vérifiez qu'elle est allumée et sur le même Wi-Fi.</p>
+                    }
+                    <button type="button" class="button cast-again" @onclick="_panel.SearchAsync">Chercher à nouveau</button>
+                }
+                @if (_panel.IsManualEntryVisible)
+                {
+                    <h3 class="caps cast-caps">Adresse de la télé</h3>
+                    <div class="cast-manual">
+                        <input class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="192.168.1.20" aria-label="Adresse de la télé"
+                               @bind="_panel.ManualAddress" @bind:event="oninput" />
+                        <button type="button" class="button button-primary" @onclick="_panel.ConnectManuallyAsync">Connecter</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="cast-link" @onclick="_panel.ShowManualEntry">Saisir l'adresse de la télé</button>
+                }
+                break;
+        }
+    </Modal>
+}
+
+@code {
+    private CastPanel _panel = null!;
+
+    protected override void OnInitialized()
+    {
+        _panel = new CastPanel(Cast);
+        _panel.Changed += Refresh;
+        Cast.Changed += Refresh;
+    }
+
+    private RenderFragment Device(SambarreyDart.Cast.Discovery.CastDevice device) =>
+        @<button type="button" @key="device.Id" class="cast-device" @onclick="() => _panel.ConnectAsync(device)">
+            <span class="cast-device-icon"><Icon Name="cast" /></span>
+            <span class="cast-device-text">
+                <span class="cast-device-name ellipsis">@device.Name</span>
+                @if (device.Model is not null)
+                {
+                    <span class="muted ellipsis">@device.Model</span>
+                }
+            </span>
+            <Icon Name="next" Size="18" />
+        </button>;
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Cast.Changed -= Refresh;
+        _panel.Changed -= Refresh;
+        _panel.Dispose();
+    }
+}
