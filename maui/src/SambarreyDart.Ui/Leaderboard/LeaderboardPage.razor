@@ -1,1 +1,142 @@
-<div class="page"><h1 class="title">Leaderboard</h1></div>
+@using SambarreyDart.Presentation.Leaderboard
+@implements IDisposable
+@inject LeaderboardViewModel ViewModel
+@inject DeviceContext Device
+@* Classement général : podium, détail par mode, et l'ancien classement en ligne à part. *@
+<div class="page">
+    <div class="page-head lb-head">
+        <div class="lb-titles">
+            <h1 class="title">Classement</h1>
+            <p class="muted">@Subtitle</p>
+        </div>
+        <Segmented TValue="LeaderboardTab" Options="Tabs" Value="ViewModel.Tab" ValueChanged="ViewModel.SelectTab" Label="Vue du classement" />
+    </div>
+
+    @if (ViewModel.Tab == LeaderboardTab.Archive)
+    {
+        <p class="card lb-archive-note">
+            Ancien classement, publié en ligne avant le passage à l'iPad@(ViewModel.ArchivedDate is { } date ? $" (dernière mise à jour le {date})" : null).
+            Il est montré pour mémoire : ses chiffres ne sont pas ajoutés au classement de cet appareil.
+        </p>
+        <LeaderboardTable Columns="LeaderboardViewModel.ArchiveColumns">
+            @foreach (var row in ViewModel.ArchivedRows)
+            {
+                <LeaderboardTableRow @key="row.Position" Position="row.Position" Name="@row.Name" ColorHex="@row.ColorHex" Values="row.Values"
+                                     Columns="LeaderboardViewModel.ArchiveColumns" HighlightColumn="1" />
+            }
+        </LeaderboardTable>
+    }
+    else if (State.IsLoaded && State.Ranked.Count == 0)
+    {
+        <p class="card empty">Aucune partie terminée pour l'instant.</p>
+    }
+    else if (ViewModel.Tab == LeaderboardTab.ByMode)
+    {
+        <LeaderboardTable Columns="LeaderboardViewModel.ModeColumns">
+            @foreach (var row in State.Ranked)
+            {
+                <LeaderboardTableRow @key="row.PlayerId" Position="row.Position" Name="@row.Name" ColorHex="@row.ColorHex" Values="row.ModeValues"
+                                     Columns="LeaderboardViewModel.ModeColumns" HighlightColumn="5" OnClick="() => ViewModel.OpenSheet(row.PlayerId)" />
+            }
+        </LeaderboardTable>
+    }
+    else if (State.IsLoaded)
+    {
+        <div class="lb-main">
+            <div class="lb-podium">
+                @foreach (var row in State.Podium)
+                {
+                    var isFirst = row.Position == 1;
+                    <button type="button" class="lb-step lb-step-@row.Position" @key="row.PlayerId" @onclick="() => ViewModel.OpenSheet(row.PlayerId)">
+                        <Avatar Name="@row.Name" ColorHex="@row.ColorHex" Size="@(isFirst ? 72 : 60)" />
+                        <span class="lb-step-name ellipsis">@row.Name</span>
+                        <span class="lb-step-wins">@row.Wins</span>
+                        <span class="lb-step-games">@row.Games</span>
+                        <span class="lb-step-block">@row.Position</span>
+                    </button>
+                }
+            </div>
+            <div class="lb-side">
+                @if (State.Others.Count > 0)
+                {
+                    <div class="lb-others">
+                        @foreach (var row in State.Others)
+                        {
+                            <button type="button" class="lb-other" @key="row.PlayerId" @onclick="() => ViewModel.OpenSheet(row.PlayerId)">
+                                <span class="lb-other-place">@row.Position</span>
+                                <Avatar Name="@row.Name" ColorHex="@row.ColorHex" Size="32" />
+                                <span class="lb-other-name ellipsis">@row.Name</span>
+                                <span class="lb-other-summary">@row.Summary</span>
+                                <span class="lb-other-points">@row.Points</span>
+                            </button>
+                        }
+                    </div>
+                }
+                @if (Device.IsTablet)
+                {
+                    <button type="button" class="lb-online" @onclick="() => _isQrOpen = true">
+                        <span class="lb-online-icon"><Icon Name="qr" Size="30" /></span>
+                        <span><span class="lb-online-title">Classement en ligne</span><span class="lb-online-text">Afficher le QR code pour le téléphone</span></span>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+    @if (State.NeverPlayed is not null && ViewModel.Tab != LeaderboardTab.Archive)
+    {
+        <p class="muted lb-never">@State.NeverPlayed</p>
+    }
+</div>
+
+@if (ViewModel.Sheet is { } sheet)
+{
+    <PlayerSheetModal Sheet="sheet" Tab="ViewModel.SheetTab" TabChanged="tab => ViewModel.SheetTab = tab" OnClose="ViewModel.CloseSheet" />
+}
+@if (_isQrOpen)
+{
+    <Modal Title="Le classement dans votre poche" Width="460" OnClose="() => _isQrOpen = false">
+        <p class="dialog-message">Scannez avec votre téléphone, gardez la page en favori : elle se met à jour toute seule après chaque partie.</p>
+        <svg class="lb-qr" role="img" aria-label="QR code du classement en ligne" viewBox="0 0 @QrSide @QrSide" shape-rendering="crispEdges">
+            <rect width="@QrSide" height="@QrSide" fill="#FFFFFF" />
+            <path d="@QrPath.Value" fill="#0A120F" />
+        </svg>
+    </Modal>
+}
+
+@code {
+    private static readonly (LeaderboardTab, string)[] LocalTabs =
+        [(LeaderboardTab.Podium, "Podium"), (LeaderboardTab.ByMode, "Détail par mode")];
+
+    private static readonly (LeaderboardTab, string)[] TabsWithArchive = [.. LocalTabs, (LeaderboardTab.Archive, "Avant l'iPad")];
+
+    /// <summary>Calculé à la première ouverture seulement : l'adresse ne change jamais.</summary>
+    private static readonly Lazy<QrCode> Qr = new(() => QrCode.Encode(LeaderboardWeb.Url));
+    private static readonly Lazy<string> QrPath = new(() => Qr.Value.ToSvgPath());
+
+    private bool _isQrOpen;
+
+    private static int QrSide => Qr.Value.Size + (2 * QrCode.QuietZone);
+
+    private LeaderboardState State => ViewModel.State;
+
+    private (LeaderboardTab, string)[] Tabs => ViewModel.HasArchive ? TabsWithArchive : LocalTabs;
+
+    // Le téléphone ne lit que sa propre base : mieux vaut dire d'où viennent les chiffres.
+    private string Subtitle => ViewModel.Tab == LeaderboardTab.Archive
+        ? "Classement d'avant l'iPad, en lecture seule"
+        : Device.IsTablet ? "Cliquez sur un joueur pour sa fiche détaillée" : "Parties enregistrées sur cet appareil uniquement";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.PropertyChanged += Refresh;
+        await ViewModel.OnAppearingAsync();
+    }
+
+    private void Refresh(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        ViewModel.PropertyChanged -= Refresh;
+        _ = ViewModel.OnDisappearingAsync();
+    }
+}

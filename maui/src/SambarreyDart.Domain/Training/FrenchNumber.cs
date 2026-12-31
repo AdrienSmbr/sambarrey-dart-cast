@@ -9,7 +9,7 @@ namespace SambarreyDart.Domain.Training;
 /// Le format est écrit à la main plutôt que demandé à une culture : le résultat ne
 /// dépend ni des données de localisation embarquées ni de la langue du système.
 /// </summary>
-internal static class FrenchNumber
+public static class FrenchNumber
 {
     /// <summary>
     /// Équivalent de <c>"%.Nf".format(value)</c> en français.

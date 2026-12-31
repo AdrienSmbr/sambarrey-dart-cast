@@ -1,0 +1,57 @@
+@using SambarreyDart.Presentation.Leaderboard
+@* Fiche d'un joueur : trois volets. La fenêtre garde sa taille de l'un à l'autre. *@
+<Modal Class="lb-sheet" Width="960" OnClose="OnClose">
+    <ChildContent>
+        <div class="lb-sheet-head">
+            <Avatar Name="@Sheet.Name" ColorHex="@Sheet.ColorHex" Size="56" />
+            <div class="lb-sheet-id">
+                <h2 class="modal-title ellipsis">@Sheet.Name</h2>
+                <p class="muted">Statistiques de carrière</p>
+            </div>
+            <div class="lb-kpis">
+                <span class="lb-kpi"><strong>@Sheet.Games</strong>Parties</span>
+                <span class="lb-kpi"><strong>@Sheet.Wins</strong>Victoires</span>
+                <span class="lb-kpi lb-kpi-main"><strong>@Sheet.Ratio</strong>Ratio</span>
+            </div>
+            <button type="button" class="icon-button" aria-label="Fermer la fiche" @onclick="OnClose"><Icon Name="close" Size="20" /></button>
+        </div>
+        <Segmented TValue="PlayerSheetTab" Options="Tabs" Value="Tab" ValueChanged="TabChanged" Label="Volet de la fiche" Class="lb-sheet-tabs" />
+        <div class="lb-cards" @key="Tab">
+            @foreach (var card in Sheet.CardsOf(Tab))
+            {
+                <section class="lb-card" @key="card.Title">
+                    <h3 class="lb-card-title">@card.Title</h3>
+                    @if (card.EmptyText is not null)
+                    {
+                        <p class="muted">@card.EmptyText</p>
+                    }
+                    @foreach (var bar in card.Bars)
+                    {
+                        <div class="lb-bar" @key="bar.Label">
+                            <span class="lb-bar-fill" style="width:@(bar.Percent)%"></span>
+                            <strong>@bar.Label</strong>
+                            <span class="lb-bar-hits">@bar.Hits</span>
+                        </div>
+                    }
+                    @foreach (var line in card.Lines)
+                    {
+                        <div class="lb-stat @(line.StartsGroup ? "lb-stat-group" : null)" @key="line.Label">
+                            <span>@line.Label</span>
+                            <strong class="@(line.IsHighlighted ? "lb-stat-high" : null)">@line.Value</strong>
+                        </div>
+                    }
+                </section>
+            }
+        </div>
+    </ChildContent>
+</Modal>
+
+@code {
+    private static readonly (PlayerSheetTab, string)[] Tabs =
+        [(PlayerSheetTab.Podium, "Podium"), (PlayerSheetTab.ByMode, "Détail par mode"), (PlayerSheetTab.Numbers, "Chiffres & précision")];
+
+    [Parameter, EditorRequired] public PlayerSheet Sheet { get; set; } = null!;
+    [Parameter] public PlayerSheetTab Tab { get; set; }
+    [Parameter] public EventCallback<PlayerSheetTab> TabChanged { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+}

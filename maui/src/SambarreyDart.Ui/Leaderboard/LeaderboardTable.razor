@@ -1,0 +1,20 @@
+@* Tableau du classement : une ligne d'en-têtes, puis une ligne par joueur. *@
+<div class="lb-table">
+    <div class="lb-table-head" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span>Joueur</span>
+        @for (var i = 0; i < Columns.Count; i++)
+        {
+            <span class="lb-cell-head">@Columns[i]</span>
+        }
+    </div>
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>Six colonnes de chiffres, la grille est réglée pour elles.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Columns { get; set; } = [];
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
