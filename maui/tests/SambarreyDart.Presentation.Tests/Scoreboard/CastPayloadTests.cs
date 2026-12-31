@@ -52,6 +52,23 @@ public sealed class CastPayloadTests
     }
 
     [Fact]
+    public void X01_sends_the_average_and_last_turn_of_players_who_have_thrown()
+    {
+        var players = Parse(new ScoreboardUiState
+        {
+            GameType = GameType.X01_301,
+            X01Players = [new(1, "Zoé", "", 101), new(2, "Jules", "", 301)],
+            AverageByPlayerId = new Dictionary<long, double> { [1] = 66.666 },
+            LastTurnByPlayerId = new Dictionary<long, int> { [1] = 60 },
+        })["players"]!;
+
+        Assert.Equal(66.7, (double)players[0]!["average"]!);
+        Assert.Equal(60, (int)players[0]!["lastTurn"]!);
+        Assert.Null(players[1]!["average"]);
+        Assert.Null(players[1]!["lastTurn"]);
+    }
+
+    [Fact]
     public void X01_duo_sends_one_card_per_team_with_the_shared_score()
     {
         var json = Parse(new ScoreboardUiState

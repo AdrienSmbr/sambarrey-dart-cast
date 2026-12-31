@@ -7,7 +7,7 @@
             <div class="sb-target @(target == 25 ? "sb-target-bull" : null)">@(target == 25 ? "Bull" : target)</div>
         }
     </div>
-    <div class="sb-cols">
+    <div class="sb-cols @(Columns.Count > 4 ? "sb-cols-tight" : null)">
         @foreach (var column in Columns)
         {
             <CricketColumn @key="column.Key" Value="column" />

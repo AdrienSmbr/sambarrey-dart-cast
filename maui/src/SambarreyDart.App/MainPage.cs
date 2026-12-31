@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.WebView.Maui;
 using SambarreyDart.App.Services;
+using SambarreyDart.Presentation.Settings;
 using SambarreyDart.Ui.Components;
 using SambarreyDart.Ui.Services;
 
@@ -11,11 +12,13 @@ public sealed class MainPage : ContentPage
     private static readonly Color LaunchBackground = Color.FromArgb("#0A120F");
 
     private readonly Navigator _navigator;
+    private readonly IAppPreferences _preferences;
     private Action? _removeLaunchImage;
 
     public MainPage(IServiceProvider services)
     {
         _navigator = services.GetRequiredService<Navigator>();
+        _preferences = services.GetRequiredService<IAppPreferences>();
         BackgroundColor = LaunchBackground;
 
         var view = new BlazorWebView { HostPage = "wwwroot/index.html", BackgroundColor = LaunchBackground };
@@ -47,8 +50,26 @@ public sealed class MainPage : ContentPage
         {
             _removeLaunchImage?.Invoke();
             _removeLaunchImage = null;
+#if ANDROID
+            UpdateStatusBar();
+            _preferences.PropertyChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateStatusBar);
+            Application.Current!.RequestedThemeChanged += (_, _) => UpdateStatusBar();
+#endif
         });
     }
+
+#if ANDROID
+    /// <summary>L'heure et la batterie s'affichent par-dessus l'app : foncées sur le thème clair, claires sinon.</summary>
+    private void UpdateStatusBar()
+    {
+        if (Platform.CurrentActivity?.Window is not { } window) return;
+        var isLight = _preferences.ThemeMode == AppThemeMode.Light
+            || (_preferences.ThemeMode == AppThemeMode.System && Application.Current?.RequestedTheme == AppTheme.Light);
+        var bars = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
+        bars.AppearanceLightStatusBars = isLight;
+        bars.AppearanceLightNavigationBars = isLight;
+    }
+#endif
 
     /// <summary>
     /// L'image de lancement reste derrière la vue web jusqu'à ce que la page dessine la même : aucun écran vide

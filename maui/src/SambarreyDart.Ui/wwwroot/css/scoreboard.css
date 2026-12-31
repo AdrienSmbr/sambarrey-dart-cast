@@ -111,6 +111,8 @@
 .sb-col-head { display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; height: 122px; padding: 0 5px; }
 .sb-col-player { display: flex; align-items: center; max-width: 100%; margin: 4px 0; }
 .sb-col-name { margin-left: 6px; font-size: 16px; font-weight: 600; }
+.sb-cols-tight .avatar { display: none; }
+.sb-cols-tight .sb-col-name { margin-left: 0; font-size: 15px; }
 .sb-col-score { font-size: 38px; line-height: 42px; font-weight: 700; letter-spacing: -.02em; }
 .sb-cell, .sb-target { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; border-top: 1px solid var(--line); }
 .sb-target { border-color: transparent; font-size: 26px; font-weight: 700; color: var(--text-2); }

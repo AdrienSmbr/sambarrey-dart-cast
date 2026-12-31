@@ -72,7 +72,12 @@ public static class SambarreyUiExtensions
     internal static void StartBackgroundServices(this IServiceProvider services)
     {
         services.GetRequiredService<GameAudioPreferencesBinding>();
-        services.GetRequiredService<SettingsViewModel>().MatchesImported +=
-            services.GetRequiredService<ArchivedLeaderboard>().MarkSuperseded;
+        services.GetRequiredService<SettingsViewModel>().MatchesImported += () => _ = CheckArchiveAsync(services);
+    }
+
+    private static async Task CheckArchiveAsync(IServiceProvider services)
+    {
+        var stats = await services.GetRequiredService<DartRepository>().GetLeaderboardAsync().ConfigureAwait(false);
+        services.GetRequiredService<ArchivedLeaderboard>().OnMatchesImported(stats.Sum(stat => (long)stat.GamesPlayed));
     }
 }

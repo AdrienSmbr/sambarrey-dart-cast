@@ -2,6 +2,7 @@ using SambarreyDart.Data;
 using SambarreyDart.Domain.Entities;
 using SambarreyDart.Presentation.Common;
 using SambarreyDart.Presentation.Services;
+using SambarreyDart.Presentation.Setup;
 
 namespace SambarreyDart.Presentation.History;
 
@@ -213,7 +214,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         {
             Match = match,
             Players = entries,
-            Game = match.GameType.Label(),
+            Game = GameSetupState.LabelOf(match.GameType, match.StartingScore),
             Date = FrenchDateFormat.HistoryCard(match.CreatedAt),
             IsCompleted = match.Status == MatchStatus.Completed,
             PlayerNames = string.Join(", ", names),

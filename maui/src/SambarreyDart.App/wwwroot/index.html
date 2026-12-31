@@ -35,6 +35,8 @@ html, body { margin: 0; height: 100%; background: #0A120F; }
 @keyframes l-ring { from { opacity: 0; transform: scale(.4); } to { opacity: .5; transform: scale(1); } }
 @keyframes l-wave { 0% { opacity: .5; transform: scale(.06); } 60%, 100% { opacity: 0; transform: scale(1); } }
 @keyframes l-name { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.l-error { position: absolute; left: 0; right: 0; top: 50%; margin-top: 200px; padding: 0 24px; text-align: center; font: 15px/21px -apple-system, "Helvetica Neue", Roboto, sans-serif; color: #A9B3AD; }
+.l-error button { display: block; min-width: 180px; height: 48px; margin: 14px auto 0; border: 0; border-radius: 16px; background: #D9B36A; color: #0A120F; font: 700 16px -apple-system, "Helvetica Neue", Roboto, sans-serif; }
 @media (prefers-reduced-motion: reduce) { .l-dart, .l-wave { -webkit-animation: none; animation: none; } }
 </style>
 </head>
@@ -44,15 +46,20 @@ html, body { margin: 0; height: 100%; background: #0A120F; }
 <div class="l-wave"></div><div class="l-ring l-ring-3"></div><div class="l-ring l-ring-2"></div><div class="l-ring l-ring-1"></div>
 <div class="l-dart"><svg viewBox="0 0 120 120"><g transform="rotate(-45 60 60)"><path d="M12 45 L30 45 L39 60 L30 75 L12 75 L21 60 Z" fill="#D9B36A"/><line x1="37" y1="60" x2="58" y2="60" stroke="#D9B36A" stroke-width="3.2"/><rect x="56" y="55.5" width="30" height="9" rx="4.5" fill="#F4F1EA"/><line x1="86" y1="60" x2="108" y2="60" stroke="#F4F1EA" stroke-width="2.4" stroke-linecap="round"/></g></svg></div>
 <div class="l-name">SAMBARREY DART</div>
-</div></div>
+</div>
+<div class="l-error" id="launch-error" hidden>L'app n'arrive pas à s'ouvrir. Vos parties sont conservées.<button type="button" onclick="location.reload()">Réessayer</button></div>
+</div>
 <div id="app"></div>
 <script>
 // Dès que Blazor a dessiné l'accueil, l'écran de lancement s'efface par-dessus : rien n'attend la fin de l'animation.
 (function () {
   var app = document.getElementById('app'), launch = document.getElementById('launch');
+  // Jamais bloqué sans explication si le démarrage échoue.
+  var stuck = setTimeout(function () { document.getElementById('launch-error').hidden = false; }, 20000);
   var observer = new MutationObserver(function () {
     if (!app.firstElementChild) return;
     observer.disconnect();
+    clearTimeout(stuck);
     requestAnimationFrame(function () { requestAnimationFrame(function () {
       launch.className = 'done';
       setTimeout(function () { launch.parentNode.removeChild(launch); }, 400);
@@ -70,7 +77,8 @@ html, body { margin: 0; height: 100%; background: #0A120F; }
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/leaderboard.css" />
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/training.css" />
 <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/settings.css" />
-<!-- blazor.webview.js de MAUI 10.0.110 converti pour Safari 12. Il démarre tout seul : ne pas appeler Blazor.start(). -->
-<script src="js/blazor.webview.ios12.js"></script>
+<!-- blazor.webview.js de MAUI 10.0.110 converti pour Safari 12. MAUI appelle lui-même Blazor.start() une fois son canal
+     de messages prêt : sans autostart="false", le script partirait avant, et l'app resterait sur l'écran de lancement. -->
+<script src="js/blazor.webview.ios12.js" autostart="false"></script>
 </body>
 </html>

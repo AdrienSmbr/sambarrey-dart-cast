@@ -91,6 +91,16 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
         if (!IsPublishedHere) store.SetBool(OwnerKey, true);
     }
 
+    /// <summary>
+    /// À appeler après un import, avec le total des parties jouées, tous joueurs additionnés. L'archive n'est
+    /// remplacée que si les vraies parties sont bien revenues : restaurer une sauvegarde de cet appareil, qui ne les
+    /// contient pas, ne doit ni la cacher ni ouvrir la publication en ligne.
+    /// </summary>
+    public void OnMatchesImported(long localGamesPlayed)
+    {
+        if (localGamesPlayed > 0 && localGamesPlayed >= Players.Sum(player => player.Games)) MarkSuperseded();
+    }
+
     /// <summary>De vraies parties ont été importées : l'archive ferait double compte, elle n'est plus montrée.</summary>
     public void MarkSuperseded()
     {

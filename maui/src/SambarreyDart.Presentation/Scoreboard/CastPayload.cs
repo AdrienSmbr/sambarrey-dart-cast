@@ -119,6 +119,9 @@ public static class CastPayload
             {
                 WriteIdentity(player.PlayerId, player.Name, player.AvatarColorHex);
                 json.WriteNumber("score", player.RemainingScore);
+                // Facultatifs : absents tant que le joueur n'a pas fini de volée.
+                if (state.AverageByPlayerId.TryGetValue(player.PlayerId, out var average)) json.WriteNumber("average", Math.Round(average, 1));
+                if (state.LastTurnByPlayerId.TryGetValue(player.PlayerId, out var lastTurn)) json.WriteNumber("lastTurn", lastTurn);
                 json.WriteEndObject();
             }
         }

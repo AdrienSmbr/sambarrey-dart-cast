@@ -33,6 +33,20 @@ public sealed class ArchivedLeaderboardTests
             reread.Players);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(39, true)]
+    [InlineData(40, false)]
+    public void Seul_un_import_qui_couvre_l_ancien_total_la_remplace(long localGames, bool visible)
+    {
+        var archive = new ArchivedLeaderboard(new InMemoryKeyValueStore());
+        archive.Store(Remote());
+
+        archive.OnMatchesImported(localGames);
+
+        Assert.Equal(visible, archive.IsVisible);
+    }
+
     [Fact]
     public void L_import_de_vraies_parties_la_masque_pour_de_bon()
     {
