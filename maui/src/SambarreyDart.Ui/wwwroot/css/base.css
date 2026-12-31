@@ -148,5 +148,7 @@ button:focus { outline: none; }
   .modal-back { padding: 10px; }
   .key, .keypad-wide .key { font-size: 20px; }
   .key-bull, .key-miss, .keypad-wide .key-bull, .keypad-wide .key-miss { font-size: 16px; }
+  .keypad-wide .key-undo { flex-direction: column; font-size: 14px; }
+  .keypad-wide .key-undo span { margin: 4px 0 0; }
   .keypad-grid, .keypad-last { gap: 6px; }
 }

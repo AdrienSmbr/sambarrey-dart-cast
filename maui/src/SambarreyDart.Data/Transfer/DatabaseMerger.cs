@@ -21,11 +21,11 @@ namespace SambarreyDart.Data.Transfer;
 /// </summary>
 internal static class DatabaseMerger
 {
-    public static MergeResult Merge(SqliteConnection source, SqliteConnection target)
+    public static MergeResult Merge(SqliteConnection source, SqliteConnection target, IProgress<double>? progress = null)
     {
         var counters = new Counters();
         var playerIds = MergePlayers(source, target, counters);
-        var matchIds = MergeMatches(source, target, playerIds, counters);
+        var matchIds = MergeMatches(source, target, playerIds, counters, progress);
         MergeOlympiads(source, target, playerIds, matchIds, counters);
         MergeTrainingSessions(source, target, playerIds, counters);
 
@@ -92,7 +92,11 @@ internal static class DatabaseMerger
     /// (une olympiade importée doit pouvoir s'y rattacher).
     /// </summary>
     private static Dictionary<long, long> MergeMatches(
-        SqliteConnection source, SqliteConnection target, Dictionary<long, long> playerIds, Counters counters)
+        SqliteConnection source,
+        SqliteConnection target,
+        Dictionary<long, long> playerIds,
+        Counters counters,
+        IProgress<double>? progress)
     {
         var matchDao = new MatchDao(target);
 
@@ -141,7 +145,7 @@ internal static class DatabaseMerger
             counters.MatchesAdded++;
         }
 
-        if (added.Count > 0) CopyThrows(source, target, added, playerIds, counters);
+        if (added.Count > 0) CopyThrows(source, target, added, playerIds, counters, progress);
         return matchIds;
     }
 
@@ -155,8 +159,12 @@ internal static class DatabaseMerger
         SqliteConnection target,
         Dictionary<long, long> addedMatchIds,
         Dictionary<long, long> playerIds,
-        Counters counters)
+        Counters counters,
+        IProgress<double>? progress)
     {
+        var total = progress is null ? 0 : source.ScalarLong("SELECT COUNT(*) FROM throws");
+        long read = 0;
+
         using var insert = target.CreateCommand();
         insert.CommandText =
             "INSERT INTO `throws` (`matchId`,`playerId`,`legIndex`,`turnIndex`,`dartIndex`,`baseValue`,`multiplier`,`isBust`,`timestamp`) "
@@ -178,6 +186,7 @@ internal static class DatabaseMerger
         var map = EntityMappers.Throw(reader);
         do
         {
+            if (total > 0 && read++ % SqlScript.ProgressStep == 0) progress?.Report((double)read / total);
             var throwEntity = map(reader);
             if (!addedMatchIds.TryGetValue(throwEntity.MatchId, out var newMatchId)) continue;
             if (!playerIds.TryGetValue(throwEntity.PlayerId, out var newPlayerId)) continue;

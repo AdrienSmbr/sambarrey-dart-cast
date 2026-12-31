@@ -109,17 +109,24 @@ public sealed class DatabaseTransfer
     /// <param name="input">Le fichier <c>.sql</c>, que l'appelant garde ouvert.</param>
     /// <param name="replaceExisting">Vide les tables avant d'insérer, pour restaurer un état exact
     /// plutôt que d'écraser ligne à ligne les données présentes.</param>
-    public async Task<TransferResult> ImportAsync(Stream input, bool replaceExisting)
+    /// <param name="progress">Avancement de 0 à 1, signalé depuis un thread de travail.</param>
+    public async Task<TransferResult> ImportAsync(Stream input, bool replaceExisting, IProgress<double>? progress = null)
     {
         try
         {
-            var statements = await Task.Run(() =>
+            // Le tri se fait lui aussi hors du thread appelant : sur un gros fichier il figerait l'écran.
+            var (accepted, skipped) = await Task.Run(() =>
             {
                 using var reader = new StreamReader(input, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
-                return SqlScript.ReadStatements(reader);
+                var statements = SqlScript.ReadStatements(reader);
+                var allowed = statements.Where(SqlScript.IsAllowedStatement).ToList();
+                return (allowed, statements.Count - allowed.Count);
             });
-            var accepted = statements.Where(SqlScript.IsAllowedStatement).ToList();
-            var skipped = statements.Count - accepted.Count;
+            // Un fichier étranger ne doit pas vider la base pour ne rien y remettre.
+            if (replaceExisting && accepted.Count == 0)
+            {
+                throw new InvalidDataException("ce fichier ne contient aucune donnée Sambarrey Dart.");
+            }
 
             await _repository.WriteAsync(DartTables.All, connection =>
             {
@@ -128,7 +135,7 @@ public sealed class DatabaseTransfer
                     // Ordre inverse des dépendances pour respecter les clés étrangères.
                     foreach (var table in DartTables.All.Reverse()) DartSchema.Execute(connection, $"DELETE FROM {table}");
                 }
-                foreach (var statement in accepted) SqlScript.ExecuteFirstStatement(connection, statement);
+                SqlScript.ExecuteAll(connection, accepted, progress);
             });
 
             var detail = skipped > 0 ? $" ({skipped} instruction(s) ignorée(s))" : "";
@@ -152,7 +159,8 @@ public sealed class DatabaseTransfer
     /// Tout passe ou rien ne passe ; rejouer la même fusion n'ajoute rien.
     /// </summary>
     /// <param name="input">Le fichier à fusionner, que l'appelant garde ouvert.</param>
-    public async Task<MergeResult> MergeAsync(Stream input)
+    /// <param name="progress">Avancement de 0 à 1, signalé depuis un thread de travail.</param>
+    public async Task<MergeResult> MergeAsync(Stream input, IProgress<double>? progress = null)
     {
         var workFolder = Path.Combine(Path.GetTempPath(), "sambarrey_dart_fusion_" + Guid.NewGuid().ToString("N"));
         try
@@ -164,7 +172,7 @@ public sealed class DatabaseTransfer
                 using var file = File.Create(copy);
                 input.CopyTo(file);
             });
-            return await MergeCopyAsync(copy);
+            return await MergeCopyAsync(copy, progress);
         }
         catch (Exception error)
         {
@@ -181,7 +189,7 @@ public sealed class DatabaseTransfer
     /// travaille sur une copie. Pour une base SQLite, ses fichiers compagnons <c>-wal</c> et
     /// <c>-shm</c> sont pris avec elle s'ils sont à côté (les dernières parties peuvent n'être que là).
     /// </summary>
-    public async Task<MergeResult> MergeAsync(string path)
+    public async Task<MergeResult> MergeAsync(string path, IProgress<double>? progress = null)
     {
         var workFolder = Path.Combine(Path.GetTempPath(), "sambarrey_dart_fusion_" + Guid.NewGuid().ToString("N"));
         try
@@ -196,7 +204,7 @@ public sealed class DatabaseTransfer
                     if (File.Exists(path + suffix)) File.Copy(path + suffix, copy + suffix);
                 }
             });
-            return await MergeCopyAsync(copy);
+            return await MergeCopyAsync(copy, progress);
         }
         catch (Exception error)
         {
@@ -209,13 +217,23 @@ public sealed class DatabaseTransfer
     }
 
     /// <summary>Fusionne la copie de travail <paramref name="copy"/>, qu'on a le droit de modifier.</summary>
-    private async Task<MergeResult> MergeCopyAsync(string copy)
+    private async Task<MergeResult> MergeCopyAsync(string copy, IProgress<double>? progress)
     {
-        using var source = await Task.Run(() => IsSqliteFile(copy) ? OpenSourceDatabase(copy) : LoadSourceScript(copy));
-        return await _repository.WriteAsync(DartTables.All, target => DatabaseMerger.Merge(source, target));
+        // Deux moitiés à peu près égales pour un .sql : le charger, puis recopier ses lancers.
+        var loading = progress is null ? null : new ProgressPart(progress, 0.0, 0.5);
+        var merging = progress is null ? null : new ProgressPart(progress, 0.5, 0.5);
+        using var source = await Task.Run(() => IsSqliteFile(copy) ? OpenSourceDatabase(copy) : LoadSourceScript(copy, loading));
+        return await _repository.WriteAsync(DartTables.All, target => DatabaseMerger.Merge(source, target, merging));
     }
 
-    private static bool IsSqliteFile(string path)
+    /// <summary>Ramène l'avancement d'une étape à sa part de l'ensemble.</summary>
+    private sealed class ProgressPart(IProgress<double> whole, double start, double share) : IProgress<double>
+    {
+        public void Report(double value) => whole.Report(start + value * share);
+    }
+
+    /// <summary>Vrai pour un fichier SQLite brut, qui se fusionne mais ne se rejoue pas comme un <c>.sql</c>.</summary>
+    public static bool IsSqliteFile(string path)
     {
         using var file = File.OpenRead(path);
         var header = new byte[SqliteHeader.Length];
@@ -255,7 +273,7 @@ public sealed class DatabaseTransfer
     /// instructions que l'import. La base est montée comme l'aurait été un appareil mis à jour depuis
     /// la première version : elle accepte donc aussi l'export d'une version plus ancienne.
     /// </summary>
-    private static SqliteConnection LoadSourceScript(string path)
+    private static SqliteConnection LoadSourceScript(string path, IProgress<double>? progress)
     {
         List<string> statements;
         using (var reader = new StreamReader(path, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
@@ -276,7 +294,7 @@ public sealed class DatabaseTransfer
             using (var transaction = connection.BeginTransaction())
             {
                 DartSchema.CreateLegacy(connection);
-                foreach (var statement in accepted) SqlScript.ExecuteFirstStatement(connection, statement);
+                SqlScript.ExecuteAll(connection, accepted, progress);
                 // Un export d'avant la date d'olympiade ne la cite pas : comme la migration, on
                 // reprend la date de création plutôt que de dater l'événement de 1970.
                 DartSchema.Execute(connection, "UPDATE olympiads SET eventDate = createdAt WHERE eventDate = 0");

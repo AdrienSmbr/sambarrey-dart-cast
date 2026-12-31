@@ -10,6 +10,9 @@ namespace SambarreyDart.Data.Transfer;
 /// </summary>
 internal static partial class SqlScript
 {
+    /// <summary>Lignes traitées entre deux nouvelles de l'avancement.</summary>
+    internal const int ProgressStep = 250;
+
     [GeneratedRegex(@"[\s(]+")]
     private static partial Regex WordSeparator();
 
@@ -62,7 +65,8 @@ internal static partial class SqlScript
     /// <summary>Nom de la table d'un INSERT ou d'un DELETE, ou null pour tout le reste.</summary>
     internal static string? TargetTable(string statement)
     {
-        var words = WordSeparator().Split(statement).Where(word => !string.IsNullOrWhiteSpace(word)).ToList();
+        // Le nom de la table est dans les premiers mots : inutile de découper les valeurs qui suivent.
+        var words = WordSeparator().Split(statement, 8).Where(word => !string.IsNullOrWhiteSpace(word)).ToList();
         if (words.Count == 0) return null;
 
         int start;
@@ -78,6 +82,16 @@ internal static partial class SqlScript
                 return null;
         }
         return start < words.Count ? words[start].Trim('`', '"', '[', ']', ';') : null;
+    }
+
+    /// <summary>Rejoue les instructions dans l'ordre et tient <paramref name="progress"/> au courant (de 0 à 1).</summary>
+    public static void ExecuteAll(SqliteConnection connection, List<string> statements, IProgress<double>? progress)
+    {
+        for (var index = 0; index < statements.Count; index++)
+        {
+            if (index % ProgressStep == 0) progress?.Report((double)index / statements.Count);
+            ExecuteFirstStatement(connection, statements[index]);
+        }
     }
 
     /// <summary>
