@@ -172,10 +172,6 @@ internal sealed class RecordingDialogs : IDialogService
         string title, string message, string accept = "Confirmer", string cancel = "Annuler", bool isDestructive = false) =>
         throw new NotSupportedException();
 
-    public Task<string?> PromptAsync(
-        string title, string? message = null, string? initialValue = null, string? placeholder = null,
-        string accept = "Valider", string cancel = "Annuler") => throw new NotSupportedException();
-
     public Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string cancel = "Annuler") =>
         throw new NotSupportedException();
 }

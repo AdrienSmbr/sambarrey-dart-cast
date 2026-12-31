@@ -7,7 +7,7 @@ public interface IFileExchange
     /// <returns>Faux si l'utilisateur a renoncé ou si l'appareil ne sait pas partager.</returns>
     Task<bool> ShareAsync(string fileName, Func<Stream, Task> write);
 
-    /// <summary>Fait choisir un fichier ; <c>null</c> si l'utilisateur a renoncé. L'appelant libère le flux.</summary>
+    /// <summary>Fait choisir un fichier ; <c>null</c> si l'utilisateur a renoncé.</summary>
     Task<PickedFile?> PickAsync();
 }
 

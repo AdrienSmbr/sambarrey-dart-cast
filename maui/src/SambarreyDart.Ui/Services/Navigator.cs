@@ -19,6 +19,7 @@ public sealed class Navigator : INavigationService
 
     private readonly List<Entry> _stack = [new Entry(0, Routes.Setup, NoParameters)];
     private int _nextKey = 1;
+    private Func<Task>? _backHandler;
 
     /// <summary>Levé après chaque changement d'écran.</summary>
     public event Action? Changed;
@@ -35,14 +36,12 @@ public sealed class Navigator : INavigationService
 
     public Task GoToAsync(string route, IReadOnlyDictionary<string, object>? parameters = null)
     {
-        if (IsTab(route))
-        {
-            if (_stack.Count == 1 && Current.Route == route) return Task.CompletedTask;
-            _stack.Clear();
-        }
+        // Un double appui sur un appareil lent demande deux fois le même écran : il ne s'empile qu'une fois.
+        if (Current.Route == route) return Task.CompletedTask;
 
+        if (IsTab(route)) _stack.Clear();
         _stack.Add(new Entry(_nextKey++, route, parameters ?? NoParameters));
-        Changed?.Invoke();
+        OnChanged();
         return Task.CompletedTask;
     }
 
@@ -51,9 +50,21 @@ public sealed class Navigator : INavigationService
         if (_stack.Count > 1)
         {
             _stack.RemoveAt(_stack.Count - 1);
-            Changed?.Invoke();
+            OnChanged();
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>L'écran courant décide lui-même de ce que fait le bouton retour de l'appareil, jusqu'au prochain changement.</summary>
+    public void HandleBack(Func<Task> handler) => _backHandler = handler;
+
+    /// <summary>Bouton retour de l'appareil : comme la flèche de l'écran, confirmation comprise.</summary>
+    public Task RequestBackAsync() => _backHandler?.Invoke() ?? GoBackAsync();
+
+    private void OnChanged()
+    {
+        _backHandler = null;
+        Changed?.Invoke();
     }
 }

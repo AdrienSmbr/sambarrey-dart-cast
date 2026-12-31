@@ -43,6 +43,22 @@ public sealed class HouseLeaderboardPublisherTests
         Assert.True((await _publisher.PublishAsync(Games(41))).IsPublished);
     }
 
+    /// <summary>L'import a eu lieu avant que l'ancien classement ait pu être lu : rien ne disait encore s'il le couvrait.</summary>
+    [Theory]
+    [InlineData(39, PublishStatus.SkippedRemoteIsRicher)]
+    [InlineData(40, PublishStatus.Published)]
+    public async Task Un_import_hors_ligne_n_ouvre_la_publication_que_s_il_couvre_l_ancien_classement(long imported, PublishStatus expected)
+    {
+        _archive.OnMatchesImported(imported);
+        Assert.False(_archive.IsSuperseded);
+        _online.Remote = new FetchResult(FetchStatus.Found, new RemoteLeaderboard(null, Games(40)));
+
+        var result = await _publisher.PublishAsync(Games(500));
+
+        Assert.Equal(expected, result.Status);
+        Assert.Equal(expected == PublishStatus.Published ? 1 : 0, _online.Writes);
+    }
+
     [Fact]
     public async Task L_appareil_a_l_origine_du_classement_continue_de_le_publier()
     {

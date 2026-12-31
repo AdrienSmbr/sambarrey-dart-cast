@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SambarreyDart.Presentation\SambarreyDart.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\SambarreyDart.Ui\SambarreyDart.Ui.csproj" />
   </ItemGroup>
 
 </Project>

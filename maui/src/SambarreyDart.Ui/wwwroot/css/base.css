@@ -118,7 +118,6 @@ button:focus { outline: none; }
 .modal-body { padding: 16px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1 1 auto; }
 .modal-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; padding: 4px 24px 24px; flex-shrink: 0; }
 .dialog-message { font-size: 16px; line-height: 1.45; color: var(--text-2); white-space: pre-line; margin-bottom: 12px; }
-.dialog-option { width: 100%; margin-bottom: 8px; }
 .toast { position: absolute; left: 50%; bottom: 100px; z-index: 30; transform: translateX(-50%); max-width: 80%; padding: 12px 20px; border-radius: 22px; background: var(--text); color: var(--bg); font-weight: 600; }
 
 /* Barre flottante du bas */

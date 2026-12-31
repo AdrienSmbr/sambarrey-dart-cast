@@ -117,6 +117,9 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal(new PurgePreview(1, 1, 2), _viewModel.State.Preview);
         await _viewModel.PurgeAsync();
 
+        // Le résultat s'affiche dans la rubrique du ménage, pas dans celle de la sauvegarde.
+        Assert.NotNull(_viewModel.State.Notice);
+        Assert.Equal(SettingsArea.Cleanup, _viewModel.State.NoticeArea);
         Assert.Equal(2, _dialogs.Asked.Count);
         Assert.Empty(await _repository.GetAllMatchesAsync());
         Assert.Empty(await _repository.GetAllPlayersAsync());
@@ -130,6 +133,18 @@ public sealed class SettingsViewModelTests : IDisposable
 
         Assert.False(_viewModel.State.IsBusy);
         Assert.Equal(new SettingsNotice("Disque plein.", IsError: true), _viewModel.State.Notice);
+    }
+
+    [Fact]
+    public async Task Un_fichier_introuvable_est_signale_dans_la_sauvegarde()
+    {
+        await _viewModel.DeleteOrphanPlayersAsync();
+
+        await _viewModel.PrepareImportAsync("absent.sql", Path.Combine(_folder, "absent.sql"));
+
+        Assert.True(_viewModel.State.Notice!.IsError);
+        Assert.Equal(SettingsArea.Backup, _viewModel.State.NoticeArea);
+        Assert.Null(_viewModel.State.Pending);
     }
 
     [Fact]

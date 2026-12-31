@@ -41,6 +41,12 @@ public class DevLabTests
         Assert.Equal(21, preview.Remaining);
         Assert.Equal(3, preview.DartsRemaining);
 
+        // Annuler le lancer qui suit un dépassement rend la volée perdue, pas une volée à continuer.
+        preview.Throw(20, 1);
+        preview.Undo();
+        Assert.NotNull(preview.BustMessage);
+        Assert.Equal(3, preview.DartsRemaining);
+
         preview.Undo();
         Assert.Null(preview.BustMessage);
         Assert.Equal(1, preview.DartsRemaining);

@@ -22,12 +22,6 @@ internal sealed class ScriptedDialogs(bool confirms = true) : IDialogService
         return Task.FromResult(Confirms);
     }
 
-    public Task<string?> PromptAsync(
-        string title, string? message = null, string? initialValue = null, string? placeholder = null,
-        string accept = "Valider", string cancel = "Annuler") => Task.FromResult<string?>(null);
-
-    public Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string cancel = "Annuler") => Task.FromResult<int?>(null);
-
     public void Toast(string message)
     {
     }

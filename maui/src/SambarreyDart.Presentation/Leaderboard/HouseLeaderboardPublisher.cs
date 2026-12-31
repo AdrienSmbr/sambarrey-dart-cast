@@ -20,6 +20,9 @@ public sealed class HouseLeaderboardPublisher(ILeaderboardPublisher inner, Archi
             switch (remote.Status)
             {
                 case FetchStatus.Found when remote.Leaderboard!.Players.Count > 0:
+                    // Un import fait hors ligne attendait ces totaux pour savoir s'il les couvre.
+                    if (archive.IsMissing) archive.Store(remote.Leaderboard);
+                    if (archive.IsSuperseded) break;
                     return PublishResult.SkippedRemoteIsRicher(
                         LeaderboardTotals.GamesPlayed(players), remote.Leaderboard.TotalGamesPlayed);
                 case FetchStatus.Offline:
