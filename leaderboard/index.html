@@ -2,100 +2,99 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SambarreyDart — Classement</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0A120F" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
+  <title>Sambarrey Dart · Classement</title>
+  <link rel="icon" href="icone-180.png">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <main id="app">
     <header class="topbar">
-      <div>
-        <p class="kicker">SAMBARREY DART</p>
-        <h1>Classement</h1>
-      </div>
+      <svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#dart"/></svg>
+      <p class="brand"><b>Sambarrey</b> Dart</p>
       <p id="updatedAt" class="updated hidden"></p>
     </header>
+    <h1>Classement</h1>
 
-    <section id="loading" class="state">
-      <div class="loader-board" aria-hidden="true">
-        <div class="loader-ring"></div>
-        <div class="loader-ring"></div>
-        <div class="loader-bull"></div>
-      </div>
+    <section id="loading" class="state" role="status">
+      <svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#dart"/></svg>
       <p>Chargement du classement…</p>
     </section>
-
-    <section id="empty" class="state hidden">
-      <p>Pas encore de partie terminée.</p>
+    <section id="empty" class="state hidden"><p>Pas encore de partie terminée.</p></section>
+    <section id="error" class="state hidden">
+      <p>Le classement est injoignable. Vérifiez la connexion, puis réessayez.</p>
+      <button id="retry" class="button">Réessayer</button>
     </section>
 
     <section id="board" class="hidden">
-      <div class="tabs" role="tablist">
-        <button id="tabPodium" class="tab active" role="tab" aria-selected="true">Podium</button>
-        <button id="tabByMode" class="tab" role="tab" aria-selected="false">Détail par mode</button>
+      <div class="tabs" role="tablist" aria-label="Affichage du classement">
+        <button id="tabPodium" class="tab" role="tab" aria-controls="podiumView">Podium</button>
+        <button id="tabByMode" class="tab" role="tab" aria-controls="modeView">Détail par mode</button>
       </div>
 
-      <div id="podiumView">
+      <div id="podiumView" role="tabpanel" aria-labelledby="tabPodium">
         <div id="podium" class="podium"></div>
         <p id="jokeLine" class="joke hidden">Si je ne suis pas premier, c'est qu'un hacker a eu accès à la BDD et a modifié les stats.</p>
-        <div id="rest" class="rest"></div>
+        <div id="rest" class="list"></div>
       </div>
 
-      <div id="modeView" class="hidden">
-        <div id="modeList" class="mode-list"></div>
+      <div id="modeView" class="hidden" role="tabpanel" aria-labelledby="tabByMode">
+        <div id="modeList" class="list"></div>
       </div>
 
-      <p class="board-hint">Appuyez sur un joueur pour voir sa fiche détaillée.</p>
+      <p class="hint">Touchez un joueur pour voir sa fiche.</p>
     </section>
   </main>
 
-  <!--
-    Fiche joueur, ouverte au clic sur n'importe quelle ligne du classement.
-    Reprend PlayerStatsDetailDialog de l'app : le même en-tête, les deux mêmes
-    onglets, les mêmes libellés — le contenu vient entièrement du document
-    Firestore, cette page ne calcule aucune statistique.
-  -->
-  <div id="playerSheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sheetName">
+  <!-- Fiche joueur : le contenu vient entièrement du document Firestore, cette
+       page ne calcule aucune statistique. -->
+  <div id="playerSheet" class="overlay sheet-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sheetName">
     <div class="sheet">
       <div class="sheet-head">
-        <div id="sheetAvatar" class="sheet-avatar"></div>
+        <div id="sheetAvatar"></div>
         <div class="sheet-identity">
           <h2 id="sheetName"></h2>
-          <p class="sheet-subtitle">Statistiques de carrière</p>
+          <p>Statistiques de carrière</p>
         </div>
-        <button id="sheetClose" class="sheet-close" aria-label="Fermer la fiche">&times;</button>
+        <button id="sheetClose" class="close" aria-label="Fermer la fiche">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        </button>
       </div>
-
-      <div id="sheetKpis" class="sheet-kpis"></div>
-
-      <div class="tabs sheet-tabs" role="tablist">
-        <button id="sheetTabPodium" class="tab active" role="tab" aria-selected="true">Podium</button>
-        <button id="sheetTabByMode" class="tab" role="tab" aria-selected="false">Détail par mode</button>
+      <div id="sheetKpis" class="kpis"></div>
+      <div class="tabs" role="tablist" aria-label="Fiche du joueur">
+        <button id="sheetTabPodium" class="tab" role="tab" aria-controls="sheetBody">Podium</button>
+        <button id="sheetTabByMode" class="tab" role="tab" aria-controls="sheetBody">Par mode</button>
+        <button id="sheetTabNumbers" class="tab" role="tab" aria-controls="sheetBody">Chiffres &amp; précision</button>
       </div>
-
-      <div id="sheetBody" class="sheet-body"></div>
+      <div id="sheetBody" class="sheet-body" role="tabpanel" tabindex="0"></div>
     </div>
   </div>
 
   <!-- Accueil joué une fois par visite, à la première réception du classement. -->
-  <div id="welcome" class="overlay hidden">
-    <dotlottie-wc id="welcomeConfetti" class="welcome-confetti" src="assets/lottie/confetti.lottie" loop autoplay></dotlottie-wc>
+  <div id="welcome" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
     <div class="welcome-card">
-      <p class="kicker">SAMBARREY DART</p>
-      <h2>Bienvenue sur le classement !</h2>
+      <svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><use href="#dart"/></svg>
+      <h2 id="welcomeTitle">Bienvenue sur le classement !</h2>
       <p>Suivez qui domine la maison, en direct.</p>
-      <button id="welcomeClose" class="welcome-close">C'est parti</button>
+      <button id="welcomeClose" class="button">C'est parti</button>
     </div>
   </div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <!--
-    SDK Firebase (modulaire, v12) chargé directement depuis gstatic — page
-    statique, aucune dépendance à builder : la config (firebase-config.js)
-    est le seul fichier à remplacer une fois le vrai projet Firebase créé.
-    dotlottie-wc (version figée) joue confetti.lottie à l'accueil, le même
-    fichier que la vraie app utilise pour sa victoire.
-  -->
-  <script type="module" src="https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-wc@0.9.25/dist/dotlottie-wc.js"></script>
-  <script type="module" src="app.js"></script>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="dart" viewBox="0 0 120 120">
+      <g transform="rotate(-45 60 60)">
+        <path d="M12 45 L30 45 L39 60 L30 75 L12 75 L21 60 Z" fill="#D9B36A"/>
+        <line x1="37" y1="60" x2="58" y2="60" stroke="#D9B36A" stroke-width="3.2"/>
+        <rect x="56" y="55.5" width="30" height="9" rx="4.5" fill="#F4F1EA"/>
+        <line x1="86" y1="60" x2="108" y2="60" stroke="#F4F1EA" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

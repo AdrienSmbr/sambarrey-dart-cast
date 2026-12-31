@@ -1,363 +1,131 @@
 /*
-  Classement SambarreyDart, lu en direct depuis Firestore.
+  Classement Sambarrey Dart, lu en direct depuis Firestore.
 
-  Page statique volontairement passive : aucun état de jeu n'est calculé ici,
-  la tablette écrit un seul document ("leaderboard/current") à la fin de
-  chaque partie, cette page ne fait que l'afficher. `onSnapshot` la tient à
-  jour toute seule sans qu'il faille recharger — pratique si la page reste
-  ouverte pendant qu'une autre manche se joue à la maison.
+  Page volontairement passive : l'application écrit un seul document
+  (« leaderboard/current ») à la fin de chaque partie, cette page l'affiche et
+  se met à jour toute seule. Moyennes et ratios arrivent déjà calculés, pour
+  qu'une même statistique ne puisse pas différer entre l'app et le web.
+
+  Le document en ligne peut être plus ancien que cette page : un champ absent
+  n'est jamais affiché comme un zéro, sa ligne est simplement omise.
+
+  ?demo affiche des joueurs inventés ; ?demo=ancien, les mêmes sans les champs
+  les plus récents.
 */
 
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js';
-import { getFirestore, doc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js';
-
-/** Reprend les icônes Material de Podium.kt (EmojiEvents/WorkspacePremium/
- *  MilitaryTech) en SVG minimal — pas d'emoji dans cette page, comme dans
- *  l'app et le receiver Chromecast. */
-const ICONS = {
-  gold: '<svg class="medal-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a4 4 0 0 0 4 4c.5 1.9 2 3.4 4 3.85V18H8v2h8v-2h-3v-2.15c2-.45 3.5-1.95 4-3.85a4 4 0 0 0 4-4V7a2 2 0 0 0-2-2zM5 8V7h2v2.8A2 2 0 0 1 5 8zm14 0a2 2 0 0 1-2 1.8V7h2v1z"/></svg>',
-  silver: '<svg class="medal-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 6v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V6l-8-4zm0 4.3 4.5 2.3v3.2c0 3.1-1.9 5.6-4.5 6.6-2.6-1-4.5-3.5-4.5-6.6V8.6L12 6.3z"/></svg>',
-  bronze: '<svg class="medal-icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="15" r="6"/><path d="M9 3h6l-2.2 6.5a6.4 6.4 0 0 0-1.6 0L9 3z"/></svg>',
-};
+const FIREBASE = 'https://www.gstatic.com/firebasejs/12.17.1';
+const FALLBACK_COLOR = '#D9B36A';
 
 const el = (id) => document.getElementById(id);
-const dom = {
-  loading: el('loading'),
-  empty: el('empty'),
-  board: el('board'),
-  podium: el('podium'),
-  jokeLine: el('jokeLine'),
-  rest: el('rest'),
-  updatedAt: el('updatedAt'),
-  welcome: el('welcome'),
-  welcomeClose: el('welcomeClose'),
-  tabPodium: el('tabPodium'),
-  tabByMode: el('tabByMode'),
-  podiumView: el('podiumView'),
-  modeView: el('modeView'),
-  modeList: el('modeList'),
-  sheet: el('playerSheet'),
-  sheetAvatar: el('sheetAvatar'),
-  sheetName: el('sheetName'),
-  sheetKpis: el('sheetKpis'),
-  sheetBody: el('sheetBody'),
-  sheetClose: el('sheetClose'),
-  sheetTabPodium: el('sheetTabPodium'),
-  sheetTabByMode: el('sheetTabByMode'),
-};
 
-/** Les noms viennent de la base de la maison, mais ils traversent `innerHTML` :
- *  une apostrophe ou un chevron dans un prénom ne doit pas casser la page. */
+// -------------------------------------------------------------- OUTILS
+
+/** Les noms traversent `innerHTML` : un chevron ne doit pas casser la page. */
 function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (c) => (
+  return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
 }
 
-const int = (value) => Math.round(Number(value) || 0);
-const pct = (value) => `${Math.round(Number(value) || 0)}%`;
-const dec = (value) => (Number(value) || 0).toFixed(1);
+const num = (value) => Number(value) || 0;
+const int = (value) => Math.round(num(value));
+const dec = (value) => num(value).toFixed(1).replace('.', ',');
+const plural = (count, one, many) => `${count} ${count < 2 ? one : many}`;
 
-/** Reprend les 2 vues de LeaderboardScreen.kt (Podium / Détail par mode) : le
- *  podium met en scène le trio de tête, l'autre onglet liste tout le monde
- *  avec sa répartition de victoires par jeu — pour que chacun se retrouve,
- *  pas seulement le trio de tête. */
-let activeTab = 'podium';
-let lastPlayers = [];
-
-function selectTab(tab) {
-  activeTab = tab;
-  dom.tabPodium.classList.toggle('active', tab === 'podium');
-  dom.tabPodium.setAttribute('aria-selected', String(tab === 'podium'));
-  dom.tabByMode.classList.toggle('active', tab === 'byMode');
-  dom.tabByMode.setAttribute('aria-selected', String(tab === 'byMode'));
-  dom.podiumView.classList.toggle('hidden', tab !== 'podium');
-  dom.modeView.classList.toggle('hidden', tab !== 'byMode');
+function cssColor(value) {
+  const hex = String(value || '').replace('#', '');
+  return /^([0-9a-f]{2})?[0-9a-f]{6}$/i.test(hex) ? `#${hex.slice(-6)}` : FALLBACK_COLOR;
 }
 
-dom.tabPodium.addEventListener('click', () => selectTab('podium'));
-dom.tabByMode.addEventListener('click', () => selectTab('byMode'));
-
-/** Joué une fois par visite, à la première réception d'un classement réel. */
-let welcomeShown = false;
-
-function showWelcome() {
-  if (welcomeShown) return;
-  welcomeShown = true;
-  dom.welcome.classList.remove('hidden');
-}
-
-function hideWelcome() {
-  dom.welcome.classList.add('hidden');
-}
-
-dom.welcomeClose.addEventListener('click', hideWelcome);
-dom.welcome.addEventListener('click', (e) => {
-  if (e.target === dom.welcome) hideWelcome();
-});
-
-function initials(name) {
-  return (name || '?').trim().charAt(0).toUpperCase() || '?';
-}
-
-function showState(state) {
-  dom.loading.classList.toggle('hidden', state !== 'loading');
-  dom.empty.classList.toggle('hidden', state !== 'empty');
-  dom.board.classList.toggle('hidden', state !== 'board');
-}
-
-function medalAvatar(player, sizeClassParent) {
-  const wrap = document.createElement('div');
-  wrap.className = 'medal-avatar';
-  wrap.innerHTML = `
-    <div class="medal-ring">
-      <div class="avatar" style="background:${player.avatarColorHex || '#FF6D00'}">${initials(player.name)}</div>
-    </div>
-    <div class="medal-pill">${sizeClassParent === 'champion' ? '1er' : sizeClassParent === 'silver' ? '2e' : '3e'}</div>
-  `;
-  return wrap;
-}
-
-/** Rend une ligne du classement cliquable : partout, le clic ouvre la fiche. */
-function openable(node, player, tab) {
-  node.classList.add('openable');
-  node.setAttribute('role', 'button');
-  node.setAttribute('tabindex', '0');
-  node.addEventListener('click', () => openSheet(player, tab));
-  node.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openSheet(player, tab);
-    }
+/** Initiale blanche sur les teintes foncées, presque noire sur les autres. */
+function textOn(color) {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const c = parseInt(color.slice(start, start + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   });
-  return node;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.22 ? '#0A120F' : '#FFFFFF';
 }
 
-function renderChampion(player) {
-  const frame = document.createElement('div');
-  frame.className = 'champion-frame';
-  frame.innerHTML = `
-    <div class="champion-card">
-      <div class="champion-avatar-slot"></div>
-      <div class="champion-body">
-        <div class="champion-kicker">${ICONS.gold}CHAMPION</div>
-        <div class="champion-name">${esc(player.name)}</div>
-        <div class="chips">
-          <span class="chip" style="--chip-color:#F2B705"><span class="value">${player.firstPlaces}</span><span class="label">victoires</span></span>
-          <span class="chip" style="--chip-color:#F2B705"><span class="value">${player.podiumFinishes}</span><span class="label">podiums</span></span>
-          <span class="chip" style="--chip-color:#F2B705"><span class="value">${Math.round(player.winRatio)}%</span><span class="label">réussite</span></span>
-        </div>
-      </div>
-    </div>
-  `;
-  frame.querySelector('.champion-avatar-slot').replaceWith(medalAvatar(player, 'champion'));
-  return openable(frame, player, 'podium');
+function avatar(player) {
+  const color = cssColor(player.avatarColorHex);
+  const letter = String(player.name || '?').trim().charAt(0).toUpperCase() || '?';
+  return `<div class="avatar" aria-hidden="true" style="background:${color};color:${textOn(color)}"><span>${esc(letter)}</span></div>`;
 }
 
-function renderRunnerUp(player, rank) {
-  const medalClass = rank === 2 ? 'silver' : 'bronze';
-  const icon = rank === 2 ? ICONS.silver : ICONS.bronze;
-  const label = rank === 2 ? '2E' : '3E';
-  const card = document.createElement('div');
-  card.className = `runner-card ${medalClass}`;
-  card.innerHTML = `
-    <div class="runner-avatar-slot"></div>
-    <div class="runner-body">
-      <div class="runner-kicker">${icon}${label}</div>
-      <div class="runner-name">${esc(player.name)}</div>
-      <div class="runner-sub">${int(player.firstPlaces)} victoires · ${int(player.gamesPlayed)} parties</div>
-    </div>
-  `;
-  card.querySelector('.runner-avatar-slot').replaceWith(medalAvatar(player, medalClass));
-  return openable(card, player, 'podium');
+/** Relie un groupe d'onglets : clic, flèches du clavier, état annoncé. */
+function bindTabs(tabs, onSelect) {
+  const names = Object.keys(tabs);
+  const select = (name) => {
+    names.forEach((key) => {
+      tabs[key].setAttribute('aria-selected', String(key === name));
+      tabs[key].tabIndex = key === name ? 0 : -1;
+    });
+    onSelect(name);
+  };
+  names.forEach((name, index) => {
+    tabs[name].addEventListener('click', () => select(name));
+    tabs[name].addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      const next = names[(index + step + names.length) % names.length];
+      select(next);
+      tabs[next].focus();
+    });
+  });
+  return select;
 }
 
-function renderRestRow(player, position) {
-  const row = document.createElement('div');
-  row.className = 'rest-row';
-  row.innerHTML = `
-    <div class="rest-position">${position}</div>
-    <div class="rest-avatar" style="background:${esc(player.avatarColorHex || '#FF6D00')}">${esc(initials(player.name))}</div>
-    <div class="rest-name">${esc(player.name)}</div>
-    <div class="rest-sub">${int(player.firstPlaces)} v. · ${int(player.gamesPlayed)} parties</div>
-  `;
-  return openable(row, player, 'podium');
+// ------------------------------------------------------------ CLASSEMENT
+
+function showState(name) {
+  ['loading', 'empty', 'error', 'board'].forEach((id) => el(id).classList.toggle('hidden', id !== name));
 }
 
-/** Une pastille "N" + son libellé, sur le modèle des chips du podium. */
-function modeChip(value, label) {
-  return `<span class="mode-chip"><span class="value">${value}</span><span class="label">${label}</span></span>`;
-}
-
-function renderModeRow(player) {
-  const row = document.createElement('div');
-  row.className = 'mode-row';
-  row.innerHTML = `
-    <div class="mode-row-avatar" style="background:${esc(player.avatarColorHex || '#FF6D00')}">${esc(initials(player.name))}</div>
-    <div class="mode-row-name">${esc(player.name)}</div>
-    <div class="mode-row-chips">
-      ${modeChip(int(player.x01Wins), '301')}
-      ${modeChip(int(player.cricketWins), 'Cricket')}
-      ${modeChip(int(player.killerWins), 'Killer')}
-      ${modeChip(`${int(player.duoWins)}/${int(player.duoGamesPlayed)}`, 'Duo')}
-    </div>
-  `;
-  // Ouverte depuis cet onglet, la fiche s'ouvre sur la même lecture — comme
-  // dans l'app, où l'onglet d'origine choisit la vue affichée.
-  return openable(row, player, 'byMode');
-}
-
-function renderModeList(players) {
-  dom.modeList.innerHTML = '';
-  players.forEach((player) => dom.modeList.appendChild(renderModeRow(player)));
-}
-
-// ------------------------------------------------------------ FICHE JOUEUR
-
-/*
-  Même fiche que sur la tablette (PlayerStatsDetailDialog) : deux lectures d'un
-  seul joueur, l'une sur ses places et son duo, l'autre sur ses trois modes de
-  jeu. Aucun calcul ici — moyennes et ratios arrivent déjà faits dans le
-  document Firestore (LeaderboardPayload), pour que la même statistique ne
-  puisse pas diverger entre l'app et cette page.
-*/
-
-let sheetPlayer = null;
-let sheetTab = 'podium';
-
-function statRow(label, value, highlighted = false) {
-  return `
-    <div class="stat-row${highlighted ? ' highlighted' : ''}">
-      <span class="stat-label">${esc(label)}</span>
-      <span class="stat-value">${esc(value)}</span>
-    </div>
-  `;
-}
-
-function statCard(title, accent, rows) {
-  return `
-    <section class="stat-card" style="--accent:${accent}">
-      <h3>${esc(title)}</h3>
-      ${rows.join('')}
-    </section>
-  `;
-}
-
-const SEPARATOR = '<div class="stat-separator"></div>';
-
-function podiumCards(p) {
-  return [
-    statCard('Podium', 'var(--gold-tint)', [
-      statRow('Premières places', int(p.firstPlaces)),
-      statRow('Deuxièmes places', int(p.secondPlaces)),
-      statRow('Troisièmes places', int(p.thirdPlaces)),
-      SEPARATOR,
-      statRow('Montées sur le podium', int(p.podiumFinishes)),
-      statRow('Points podium', int(p.podiumPoints), true),
-    ]),
-    statCard('Duo', 'var(--primary)', [
-      statRow('Parties en duo', int(p.duoGamesPlayed)),
-      statRow('Victoires en duo', int(p.duoWins)),
-      statRow('Taux de victoire', pct(p.duoWinRatio), true),
-      SEPARATOR,
-      statRow('Coéquipiers différents', int(p.duoPartners)),
-    ]),
-  ].join('');
-}
-
-function modeCards(p) {
-  return [
-    statCard('301 / 501 (X01)', 'var(--primary)', [
-      statRow('Victoires', int(p.x01Wins)),
-      SEPARATOR,
-      statRow('Lancers total', int(p.x01TotalThrows)),
-      statRow('Moy. / fléchette (PPD)', `${dec(p.x01PPD)} pts`),
-      statRow('Moy. / volée (PPR)', `${dec(p.x01PPR)} pts`, true),
-      statRow('Meilleure fléchette', `${int(p.bestDartScore)} pts`),
-      statRow('Meilleure volée', `${int(p.bestTurnScore)} pts`),
-      SEPARATOR,
-      statRow('Triples', int(p.x01TripleCount)),
-      statRow('Doubles', int(p.x01DoubleCount)),
-      statRow('Ratés (0)', int(p.x01ZeroThrows)),
-      statRow('Taux de raté', `${dec(p.x01ZeroRatio)}%`),
-      statRow('Tours à vide', int(p.x01EmptyTurns)),
-      statRow('Volées perdues (buste)', int(p.x01Busts)),
-    ]),
-    statCard('Cricket', 'var(--silver-deep)', [
-      statRow('Victoires', int(p.cricketWins)),
-      SEPARATOR,
-      statRow('Lancers total', int(p.cricketTotalHits)),
-      statRow('Triples', int(p.cricketTriples)),
-      statRow('Doubles', int(p.cricketDoubles)),
-      SEPARATOR,
-      statRow('Tours à vide', int(p.cricketEmptyTurns), true),
-      statRow('Cibles touchées', int(p.cricketUsefulHits)),
-      statRow('Taux de tour à vide', `${dec(p.cricketEmptyTurnRatio)}%`),
-    ]),
-    statCard('Killer', 'var(--bronze-tint)', [
-      statRow('Victoires', int(p.killerWins)),
-      SEPARATOR,
-      statRow('Adversaires éliminés', int(p.killerEliminations), true),
-      statRow('Fois éliminé', int(p.killerTimesEliminated)),
-      statRow('Ratio élim. / subies', dec(p.killerEliminationRatio)),
-      SEPARATOR,
-      statRow('Lancers total', int(p.killerTotalThrows)),
-      statRow('Tours à vide', int(p.killerEmptyTurns)),
-      statRow('Taux de tour à vide', `${dec(p.killerEmptyTurnRatio)}%`),
-    ]),
-  ].join('');
-}
-
-function renderSheet() {
-  const p = sheetPlayer;
-  if (!p) return;
-
-  const color = p.avatarColorHex || '#FF6D00';
-  dom.sheetAvatar.style.background = color;
-  dom.sheetAvatar.textContent = initials(p.name);
-  dom.sheetName.textContent = p.name || '';
-
-  dom.sheetKpis.innerHTML = `
-    <div class="kpi"><span class="value">${int(p.gamesPlayed)}</span><span class="label">Parties</span></div>
-    <div class="kpi"><span class="value">${int(p.totalWins)}</span><span class="label">Victoires</span></div>
-    <div class="kpi primary"><span class="value">${pct(p.winRatio)}</span><span class="label">Ratio</span></div>
-  `;
-
-  dom.sheetTabPodium.classList.toggle('active', sheetTab === 'podium');
-  dom.sheetTabPodium.setAttribute('aria-selected', String(sheetTab === 'podium'));
-  dom.sheetTabByMode.classList.toggle('active', sheetTab === 'byMode');
-  dom.sheetTabByMode.setAttribute('aria-selected', String(sheetTab === 'byMode'));
-
-  dom.sheetBody.innerHTML = sheetTab === 'podium' ? podiumCards(p) : modeCards(p);
-  dom.sheetBody.scrollTop = 0;
-}
-
-function openSheet(player, tab) {
-  sheetPlayer = player;
-  sheetTab = tab || 'podium';
-  renderSheet();
-  dom.sheet.classList.remove('hidden');
-  // La page derrière ne doit pas défiler sous la fiche : au doigt, on ne sait
-  // plus lequel des deux on fait bouger.
-  document.body.classList.add('sheet-open');
-}
-
-function closeSheet() {
-  dom.sheet.classList.add('hidden');
-  document.body.classList.remove('sheet-open');
-  sheetPlayer = null;
-}
-
-dom.sheetClose.addEventListener('click', closeSheet);
-dom.sheet.addEventListener('click', (e) => {
-  if (e.target === dom.sheet) closeSheet();
+const selectBoardTab = bindTabs({ podium: el('tabPodium'), byMode: el('tabByMode') }, (name) => {
+  el('podiumView').classList.toggle('hidden', name !== 'podium');
+  el('modeView').classList.toggle('hidden', name !== 'byMode');
 });
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !dom.sheet.classList.contains('hidden')) closeSheet();
-});
-dom.sheetTabPodium.addEventListener('click', () => { sheetTab = 'podium'; renderSheet(); });
-dom.sheetTabByMode.addEventListener('click', () => { sheetTab = 'byMode'; renderSheet(); });
+
+/** Un joueur est un vrai bouton : son toucher ouvre sa fiche. */
+function playerButton(player, className, tab, html) {
+  const button = document.createElement('button');
+  button.className = className;
+  button.innerHTML = html;
+  button.addEventListener('click', () => openSheet(player, tab));
+  return button;
+}
+
+function podiumStep(player, rank) {
+  return playerButton(player, `step ${['first', 'second', 'third'][rank - 1]}`, 'podium', `
+    ${avatar(player)}
+    <span class="name">${esc(player.name)}</span>
+    <span class="wins">${plural(int(player.firstPlaces), 'victoire', 'victoires')}</span>
+    <span class="games">${plural(int(player.gamesPlayed), 'partie', 'parties')}</span>
+    <span class="block">${rank}</span>`);
+}
+
+function rankRow(player, rank) {
+  return playerButton(player, 'row', 'podium', `
+    <span class="rank">${rank}</span>${avatar(player)}
+    <span class="who"><span class="name">${esc(player.name)}</span>
+      <span class="sub">${plural(int(player.firstPlaces), 'victoire', 'victoires')} · ${plural(int(player.gamesPlayed), 'partie', 'parties')}</span></span>
+    <span class="points">${int(player.podiumPoints)} pts</span>`);
+}
+
+function modeRow(player) {
+  const mode = (value, label) => `<span class="mode"><b>${value}</b><span>${label}</span></span>`;
+  return playerButton(player, 'row by-mode', 'byMode', `
+    ${avatar(player)}<span class="name">${esc(player.name)}</span>
+    <span class="modes">
+      ${mode(int(player.x01Wins), '501')}${mode(int(player.cricketWins), 'Cricket')}
+      ${mode(int(player.killerWins), 'Killer')}${mode(`${int(player.duoWins)}/${int(player.duoGamesPlayed)}`, 'Duo')}
+    </span>`);
+}
+
+function fill(node, children) {
+  node.textContent = '';
+  children.forEach((child) => node.appendChild(child));
+}
 
 function render(data) {
   const players = Array.isArray(data.players) ? data.players : [];
@@ -366,91 +134,355 @@ function render(data) {
     return;
   }
 
-  lastPlayers = players;
-
-  dom.podium.innerHTML = '';
-  dom.rest.innerHTML = '';
-
-  const champion = players[0];
-  const runners = players.slice(1, 3);
-
-  dom.podium.appendChild(renderChampion(champion));
-  if (runners.length > 0) {
-    const row = document.createElement('div');
-    row.className = 'runners';
-    runners.forEach((p, i) => row.appendChild(renderRunnerUp(p, i + 2)));
-    dom.podium.appendChild(row);
-  }
+  // Le vainqueur au centre ; à moins de trois joueurs, le podium se resserre.
+  const steps = players.slice(0, 3).map((player, i) => podiumStep(player, i + 1));
+  fill(el('podium'), steps.length > 1 ? [steps[1], steps[0]].concat(steps.slice(2)) : steps);
+  el('podium').style.gridTemplateColumns = `repeat(${steps.length}, minmax(0, 1fr))`;
+  fill(el('rest'), players.slice(3).map((player, i) => rankRow(player, i + 4)));
+  fill(el('modeList'), players.map(modeRow));
 
   // Blague perso : n'a de sens que quand ce n'est pas Adrien en tête.
-  dom.jokeLine.classList.toggle('hidden', (champion.name || '').trim().toLowerCase() === 'adrien');
+  el('jokeLine').classList.toggle('hidden', String(players[0].name || '').trim().toLowerCase() === 'adrien');
 
-  players.slice(3).forEach((p, i) => dom.rest.appendChild(renderRestRow(p, i + 4)));
+  const updated = relativeTime(data.updatedAt);
+  el('updatedAt').textContent = updated;
+  el('updatedAt').classList.toggle('hidden', !updated);
 
-  // Le détail par mode liste TOUT le monde, pas seulement le trio de tête —
-  // c'est justement le principe : chacun retrouve sa propre répartition.
-  renderModeList(players);
-
-  if (data.updatedAt) {
-    dom.updatedAt.textContent = `Mis à jour ${formatRelativeTime(data.updatedAt)}`;
-    dom.updatedAt.classList.remove('hidden');
+  // Une fiche ouverte suit le classement en direct.
+  if (sheet.player) {
+    const fresh = players.filter((player) => player.name === sheet.player.name)[0];
+    if (fresh) {
+      sheet.player = fresh;
+      renderSheet(true);
+    }
   }
 
   showState('board');
   showWelcome();
 }
 
-function formatRelativeTime(timestamp) {
-  // Timestamp Firestore (objet {seconds}) ou Date, selon la source (vrai
-  // serveur vs démo locale) : on couvre les deux plutôt que de planter.
+function relativeTime(timestamp) {
+  if (!timestamp) return '';
   const date = typeof timestamp.toDate === 'function' ? timestamp.toDate() : new Date(timestamp);
-  const diffMin = Math.round((Date.now() - date.getTime()) / 60000);
-  if (diffMin < 1) return "à l'instant";
-  if (diffMin < 60) return `il y a ${diffMin} min`;
-  const diffH = Math.round(diffMin / 60);
-  if (diffH < 24) return `il y a ${diffH} h`;
-  return date.toLocaleDateString('fr-FR');
+  const minutes = Math.round((Date.now() - date.getTime()) / 60000);
+  if (Number.isNaN(minutes)) return '';
+  if (minutes < 1) return "Mis à jour à l'instant";
+  if (minutes < 60) return `Mis à jour il y a ${minutes} min`;
+  if (minutes < 24 * 60) return `Mis à jour il y a ${Math.round(minutes / 60)} h`;
+  return `Mis à jour le ${date.toLocaleDateString('fr-FR')}`;
 }
 
-// --------------------------------------------------------------- DÉMARRAGE
+// ---------------------------------------------------------------- FICHE
 
-const forceDemo = new URLSearchParams(location.search).has('demo');
+const sheet = { player: null, tab: 'podium', opener: null };
 
-/** Complète une fiche de démo : la fiche joueur lit une vingtaine de champs,
- *  les énumérer cinq fois rendrait le bloc de démo illisible. */
-function demoPlayer(base) {
+/**
+ * Une ligne de fiche, liée à un champ du document. Champ absent : pas de ligne.
+ * `format` reçoit la valeur et la fiche entière.
+ */
+const stat = (label, field, format, key = false) => ({ label, field, format: format || int, key });
+const RULE = { rule: true };
+
+const points = (value) => `${int(value)} pts`;
+const averagePoints = (value) => `${dec(value)} pts`;
+const percent = (value) => `${int(value)} %`;
+const precisePercent = (value) => `${dec(value)} %`;
+const has = (player, field) => player[field] !== undefined && player[field] !== null;
+
+/** Assemble une carte ; vide si le document ne contient aucun de ses champs. */
+function card(player, title, rows, before = '') {
+  const kept = rows.filter((row) => row.rule || has(player, row.field));
+  // Pas de filet en tête, en fin, ni deux de suite.
+  const clean = kept.filter((row, i) => !row.rule || (kept[i + 1] && !kept[i + 1].rule && (i > 0 || before)));
+  if (!before && !clean.some((row) => !row.rule)) return '';
+  return `<section class="card"><h3>${esc(title)}</h3>${before}${clean.map((row) => (row.rule
+    ? '<div class="rule"></div>'
+    : `<div class="stat${row.key ? ' key' : ''}"><span>${esc(row.label)}</span><b>${esc(row.format(player[row.field], player))}</b></div>`
+  )).join('')}</section>`;
+}
+
+function podiumCards(p) {
+  return card(p, 'Podium', [
+    stat('Premières places', 'firstPlaces'),
+    stat('Deuxièmes places', 'secondPlaces'),
+    stat('Troisièmes places', 'thirdPlaces'),
+    RULE,
+    stat('Montées sur le podium', 'podiumFinishes'),
+    stat('Points podium', 'podiumPoints', int, true),
+  ]) + card(p, 'Duo', [
+    stat('Parties en duo', 'duoGamesPlayed'),
+    stat('Victoires en duo', 'duoWins'),
+    stat('Taux de victoire', 'duoWinRatio', percent, true),
+    RULE,
+    stat('Coéquipiers différents', 'duoPartners'),
+  ]);
+}
+
+function modeCards(p) {
+  return card(p, '301 / 501', [
+    stat('Victoires', 'x01Wins'),
+    RULE,
+    stat('Lancers', 'x01TotalThrows'),
+    stat('Moyenne par fléchette', 'x01PPD', averagePoints),
+    stat('Moyenne par volée', 'x01PPR', averagePoints, true),
+    stat('Meilleure fléchette', 'bestDartScore', points),
+    stat('Meilleure volée', 'bestTurnScore', points),
+    RULE,
+    stat('Triples', 'x01TripleCount'),
+    stat('Doubles', 'x01DoubleCount'),
+    stat('Ratés', 'x01ZeroThrows'),
+    stat('Taux de raté', 'x01ZeroRatio', precisePercent),
+    stat('Tours à vide', 'x01EmptyTurns'),
+    stat('Volées perdues (bust)', 'x01Busts'),
+  ]) + card(p, 'Cricket', [
+    stat('Victoires', 'cricketWins'),
+    RULE,
+    stat('Lancers', 'cricketTotalHits'),
+    stat('Cibles touchées', 'cricketUsefulHits'),
+    stat('Triples', 'cricketTriples'),
+    stat('Doubles', 'cricketDoubles'),
+    RULE,
+    stat('Tours à vide', 'cricketEmptyTurns', int, true),
+    stat('Taux de tour à vide', 'cricketEmptyTurnRatio', precisePercent),
+  ]) + card(p, 'Killer', [
+    stat('Victoires', 'killerWins'),
+    RULE,
+    stat('Adversaires éliminés', 'killerEliminations', int, true),
+    stat('Fois éliminé', 'killerTimesEliminated'),
+    stat('Éliminations par élimination subie', 'killerEliminationRatio', dec),
+    RULE,
+    stat('Lancers', 'killerTotalThrows'),
+    stat('Tours à vide', 'killerEmptyTurns'),
+    stat('Taux de tour à vide', 'killerEmptyTurnRatio', precisePercent),
+  ]);
+}
+
+/* Le 25 s'appelle le bull sur un plateau, ici comme dans l'app. */
+const numberLabel = (value) => (int(value) === 25 ? 'Bull' : String(int(value)));
+
+/** `topNumbers` arrive déjà classé par l'app : ici on ne fait que dessiner. */
+function favoriteNumbers(top) {
+  if (top.length === 0) return '<p class="stat"><span>Aucune fléchette enregistrée.</span></p>';
+  const best = Math.max(1, num(top[0].hits));
+  return top.map((entry) => `<div class="number"><b>${esc(numberLabel(entry.value))}</b>
+    <span class="track"><span class="bar" style="width:${Math.min(100, Math.max(4, (num(entry.hits) / best) * 100))}%"></span></span>
+    <span class="hits">${int(entry.hits)}</span></div>`).join('');
+}
+
+function numberCards(p) {
+  const top = Array.isArray(p.topNumbers) ? p.topNumbers : null;
+  // Document publié avant l'ajout de ce volet : on le dit, plutôt que
+  // d'afficher des zéros que personne n'a marqués.
+  const note = top ? '' : '<p class="note">Les chiffres favoris et la précision apparaîtront quand la nouvelle version de l\'application aura publié ses statistiques.</p>';
+
+  return note + (top ? card(p, 'Chiffres favoris', [
+    RULE,
+    stat('Fléchettes lancées', 'totalDarts'),
+    stat('Part du chiffre préféré', 'favoriteNumberRatio', precisePercent, true),
+  ], favoriteNumbers(top)) : '') + card(p, 'Records', [
+    stat('Meilleure volée', 'bestTurnScore', points, true),
+    stat('Meilleure fléchette', 'bestDartScore', points),
+    stat('Meilleure sortie', 'x01BestCheckout', (value) => (int(value) > 0 ? points(value) : '–')),
+    stat('Victoire la plus rapide', 'x01FastestWinDarts', (value) => (int(value) > 0 ? `${int(value)} fléchettes` : '–')),
+    RULE,
+    stat('Volées à 180', 'x01Turns180'),
+    stat('Volées à 140 et plus', 'x01Turns140Plus'),
+    stat('Volées à 100 et plus', 'x01Turns100Plus'),
+    stat('Triples 20', 'x01TripleTwenty'),
+    RULE,
+    stat("Victoires d'affilée", 'currentWinStreak'),
+  ]) + card(p, 'Précision', [
+    stat('Bulls', 'bullHits'),
+    stat('Dont au centre (50)', 'doubleBullHits'),
+    RULE,
+    stat('Cible fétiche au Cricket', 'cricketFavoriteTarget', (value, player) => (int(value) > 0
+      ? `${numberLabel(value)} (${int(player.cricketFavoriteTargetHits)} fois)` : '–')),
+    stat('Cibles touchées au Cricket', 'cricketAccuracy', precisePercent),
+    RULE,
+    stat('Killer : son propre chiffre', 'killerOwnHits'),
+    stat('Killer : chiffres adverses', 'killerHitsOnOpponents'),
+    stat('Fléchettes utiles au Killer', 'killerAccuracy', precisePercent, true),
+  ]);
+}
+
+const SHEET_VIEWS = { podium: podiumCards, byMode: modeCards, numbers: numberCards };
+
+function renderSheet(keepScroll) {
+  const p = sheet.player;
+  if (!p) return;
+  const kpi = (value, label) => `<div class="kpi"><b>${value}</b><span>${label}</span></div>`;
+  el('sheetAvatar').innerHTML = avatar(p);
+  el('sheetName').textContent = p.name || '';
+  el('sheetKpis').innerHTML = kpi(int(p.gamesPlayed), 'Parties') + kpi(int(p.totalWins), 'Victoires') + kpi(percent(p.winRatio), 'Réussite');
+  el('sheetBody').innerHTML = SHEET_VIEWS[sheet.tab](p);
+  if (!keepScroll) el('sheetBody').scrollTop = 0;
+}
+
+const selectSheetTab = bindTabs(
+  { podium: el('sheetTabPodium'), byMode: el('sheetTabByMode'), numbers: el('sheetTabNumbers') },
+  (name) => { sheet.tab = name; renderSheet(); },
+);
+
+function openSheet(player, tab) {
+  sheet.player = player;
+  sheet.opener = document.activeElement;
+  selectSheetTab(tab);
+  el('playerSheet').classList.remove('hidden');
+  // La page derrière ne doit pas défiler sous la fiche.
+  document.body.classList.add('locked');
+  el('sheetClose').focus();
+}
+
+function closeSheet() {
+  el('playerSheet').classList.add('hidden');
+  document.body.classList.remove('locked');
+  sheet.player = null;
+  if (sheet.opener) sheet.opener.focus();
+}
+
+el('sheetClose').addEventListener('click', closeSheet);
+el('playerSheet').addEventListener('click', (event) => { if (event.target === el('playerSheet')) closeSheet(); });
+
+// -------------------------------------------------------------- ACCUEIL
+
+let welcomeShown = false;
+
+function showWelcome() {
+  if (welcomeShown) return;
+  welcomeShown = true;
+  el('welcome').classList.remove('hidden');
+  el('welcomeClose').focus();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) confetti();
+}
+
+function hideWelcome() {
+  el('welcome').classList.add('hidden');
+  el('confetti').classList.remove('on');
+}
+
+el('welcomeClose').addEventListener('click', hideWelcome);
+el('welcome').addEventListener('click', (event) => { if (event.target === el('welcome')) hideWelcome(); });
+
+/** Une seule pluie de confettis, arrêtée avec l'accueil. */
+function confetti() {
+  const canvas = el('confetti');
+  const ctx = canvas.getContext('2d');
+  canvas.classList.add('on');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ['#D9B36A', '#F4F1EA', '#4CC38A', '#0F3A2D'];
+  const pieces = Array.from({ length: 110 }, (_, i) => ({
+    x: Math.random() * canvas.width,
+    y: -Math.random() * canvas.height,
+    speed: 140 + Math.random() * 160,
+    drift: (Math.random() - 0.5) * 60,
+    size: 7 + Math.random() * 6,
+    angle: Math.random() * Math.PI,
+    spin: (Math.random() - 0.5) * 8,
+    color: colors[i % colors.length],
+  }));
+  let last = performance.now();
+  const draw = (now) => {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!canvas.classList.contains('on') || pieces.every((p) => p.y > canvas.height)) {
+      canvas.classList.remove('on');
+      return;
+    }
+    pieces.forEach((p) => {
+      p.x += p.drift * dt;
+      p.y += p.speed * dt;
+      p.angle += p.spin * dt;
+      ctx.setTransform(Math.cos(p.angle), Math.sin(p.angle), -Math.sin(p.angle), Math.cos(p.angle), p.x, p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    });
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
+
+document.addEventListener('keydown', (event) => {
+  const dialog = ['welcome', 'playerSheet'].map(el).filter((node) => !node.classList.contains('hidden'))[0];
+  if (!dialog) return;
+  if (event.key === 'Escape') {
+    if (dialog.id === 'welcome') hideWelcome();
+    else closeSheet();
+  } else if (event.key === 'Tab') {
+    // Le clavier reste dans la fenêtre ouverte.
+    const stops = Array.from(dialog.querySelectorAll('button, [tabindex="0"]')).filter((node) => node.tabIndex >= 0);
+    const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement === edge || !dialog.contains(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+    }
+  }
+});
+
+// ------------------------------------------------------------ DÉMARRAGE
+
+/** Joueurs inventés : aucun nom ni score réel dans ce dépôt public. */
+function demoData(withRecentFields) {
+  const names = ['Alice', 'Bruno', 'Chloé', 'David', 'Emma', 'Farid', 'Gaëlle', 'Maximilien-Alexandre'];
+  const colors = ['#7E57C2', '#EC407A', '#26A69A', '#42A5F5', '#FFA726', '#8D6E63', '#66BB6A', '#E53935'];
   return {
-    duoWinRatio: base.duoGamesPlayed ? (base.duoWins / base.duoGamesPlayed) * 100 : 0,
-    duoPartners: 2,
-    x01TotalThrows: 240, x01PPD: 18.4, x01PPR: 55.2, bestDartScore: 60, bestTurnScore: 140,
-    x01TripleCount: 21, x01DoubleCount: 17, x01ZeroThrows: 26, x01ZeroRatio: 10.8,
-    x01EmptyTurns: 5, x01Busts: 9,
-    cricketTotalHits: 132, cricketTriples: 9, cricketDoubles: 14,
-    cricketEmptyTurns: 6, cricketUsefulHits: 114, cricketEmptyTurnRatio: 13.6,
-    killerTotalThrows: 96, killerEmptyTurns: 7, killerEmptyTurnRatio: 21.9,
-    killerEliminations: 6, killerTimesEliminated: 4, killerEliminationRatio: 1.5,
-    ...base,
+    updatedAt: new Date(Date.now() - 12 * 60000),
+    players: names.map((name, i) => {
+      const wins = Math.max(0, 9 - i * 2);
+      const games = 18 - i * 2;
+      const duoGames = 5 - (i % 5);
+      const recent = {
+        totalDarts: 468, currentWinStreak: 2,
+        favoriteNumber: 20, favoriteNumberHits: 96, favoriteNumberRatio: 20.5,
+        bullHits: 24, doubleBullHits: 7,
+        topNumbers: [[20, 96], [19, 61], [17, 44], [25, 24], [18, 19], [5, 12]].map(([value, hits]) => ({ value, hits })),
+        x01Turns100Plus: 14, x01Turns140Plus: 5, x01Turns180: 1, x01TripleTwenty: 32,
+        x01BestCheckout: 84, x01FastestWinDarts: 15,
+        cricketFavoriteTarget: 25, cricketFavoriteTargetHits: 38, cricketAccuracy: 86.4,
+        killerOwnHits: 21, killerHitsOnOpponents: 44, killerUsefulThrows: 65, killerAccuracy: 67.7,
+      };
+      return Object.assign({
+        name, avatarColorHex: colors[i], gamesPlayed: games, totalWins: wins, winRatio: (wins / games) * 100,
+        firstPlaces: wins, secondPlaces: 4, thirdPlaces: 2, podiumFinishes: wins + 6, podiumPoints: wins * 3 + 10,
+        x01Wins: Math.ceil(wins / 2), cricketWins: Math.floor(wins / 3), killerWins: wins ? 1 : 0,
+        duoWins: Math.min(duoGames, 2), duoGamesPlayed: duoGames, duoWinRatio: (Math.min(duoGames, 2) / duoGames) * 100, duoPartners: 2,
+        x01TotalThrows: 240, x01PPD: 18.4, x01PPR: 55.2, bestDartScore: 60, bestTurnScore: 140,
+        x01TripleCount: 21, x01DoubleCount: 17, x01ZeroThrows: 26, x01ZeroRatio: 10.8, x01EmptyTurns: 5, x01Busts: 9,
+        cricketTotalHits: 132, cricketTriples: 9, cricketDoubles: 14, cricketEmptyTurns: 6, cricketUsefulHits: 114, cricketEmptyTurnRatio: 13.6,
+        killerTotalThrows: 96, killerEmptyTurns: 7, killerEmptyTurnRatio: 21.9,
+        killerEliminations: 6, killerTimesEliminated: 4, killerEliminationRatio: 1.5,
+      }, withRecentFields ? recent : {});
+    }),
   };
 }
 
-if (forceDemo) {
-  render({
-    updatedAt: new Date(),
-    players: [
-      { name: 'Adrien', avatarColorHex: '#7E57C2', gamesPlayed: 18, totalWins: 9, winRatio: 50, firstPlaces: 9, secondPlaces: 4, thirdPlaces: 2, podiumFinishes: 15, podiumPoints: 43, x01Wins: 4, cricketWins: 3, killerWins: 2, duoWins: 3, duoGamesPlayed: 5 },
-      { name: 'Laura', avatarColorHex: '#EC407A', gamesPlayed: 15, totalWins: 5, winRatio: 33, firstPlaces: 5, secondPlaces: 6, thirdPlaces: 1, podiumFinishes: 12, podiumPoints: 28, x01Wins: 2, cricketWins: 1, killerWins: 1, duoWins: 1, duoGamesPlayed: 4 },
-      { name: 'Stéphane', avatarColorHex: '#26A69A', gamesPlayed: 14, totalWins: 3, winRatio: 21, firstPlaces: 3, secondPlaces: 2, thirdPlaces: 5, podiumFinishes: 10, podiumPoints: 18, x01Wins: 1, cricketWins: 1, killerWins: 1, duoWins: 0, duoGamesPlayed: 3 },
-      { name: 'Stéphanie', avatarColorHex: '#42A5F5', gamesPlayed: 10, totalWins: 1, winRatio: 10, firstPlaces: 1, secondPlaces: 1, thirdPlaces: 2, podiumFinishes: 4, podiumPoints: 7, x01Wins: 1, cricketWins: 0, killerWins: 0, duoWins: 0, duoGamesPlayed: 2 },
-      { name: 'Julien', avatarColorHex: '#FFA726', gamesPlayed: 8, totalWins: 0, winRatio: 0, firstPlaces: 0, secondPlaces: 1, thirdPlaces: 1, podiumFinishes: 2, podiumPoints: 3, x01Wins: 0, cricketWins: 0, killerWins: 0, duoWins: 0, duoGamesPlayed: 1 },
-    ].map(demoPlayer),
-  });
-} else {
-  showState('loading');
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  onSnapshot(
-    doc(db, 'leaderboard', 'current'),
-    (snap) => (snap.exists() ? render(snap.data()) : showState('empty')),
-    () => showState('empty')
-  );
+async function start() {
+  try {
+    const [appSdk, storeSdk, config] = await Promise.all([
+      import(`${FIREBASE}/firebase-app.js`),
+      import(`${FIREBASE}/firebase-firestore.js`),
+      import('./firebase-config.js'),
+    ]);
+    const db = storeSdk.getFirestore(appSdk.initializeApp(config.firebaseConfig));
+    storeSdk.onSnapshot(
+      storeSdk.doc(db, 'leaderboard', 'current'),
+      (snapshot) => {
+        if (snapshot.exists()) render(snapshot.data());
+        // Hors ligne, Firestore répond d'abord « absent » depuis son cache.
+        else showState(snapshot.metadata && snapshot.metadata.fromCache ? 'error' : 'empty');
+      },
+      () => showState('error'),
+    );
+  } catch (error) {
+    showState('error');
+  }
 }
+
+el('retry').addEventListener('click', () => location.reload());
+selectBoardTab('podium');
+
+const params = new URLSearchParams(location.search);
+if (params.has('demo')) render(demoData(params.get('demo') !== 'ancien'));
+else start();

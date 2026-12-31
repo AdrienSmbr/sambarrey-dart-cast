@@ -1,75 +1,56 @@
 /*
-  Feuille de style du scoreboard distant.
+  Affichage télé de Sambarrey Dart : thème sombre fixe, pensé pour être lu à
+  trois mètres.
 
-  Reprend EXACTEMENT la grammaire visuelle des écrans Compose de l'app (pas une
-  interprétation) : mêmes couleurs (Color.kt/Theme.kt), mêmes rayons de coin,
-  mêmes règles d'opacité pour les états actif/éliminé/killer/fermé. Pas de halo
-  ni de glow — Material3 est plat, l'app ne fait jamais flouter une bordure ou
-  un fond.
+  Toutes les mesures sont en rem, avec 1rem = 10 px sur une page de 1280 × 720 :
+  la mise en page est donc la même sur un Chromecast 720p, 1080p ou 4K.
 
-  Palette LightColorScheme fixe, volontairement PAS de prefers-color-scheme :
-  cette page tourne dans le navigateur du Chromecast/de la télé, pas sur la
-  tablette — son thème système à lui n'a aucun rapport avec celui de l'app, et
-  le suivre a fait revenir du sombre non désiré. Le clair reste fixe tant que
-  ce n'est pas explicitement demandé.
-
-  Contraintes propres à une télé : on regarde de loin -> typographie énorme ;
-  les téléviseurs rognent les bords (overscan) -> marge de sécurité en vw/vh ;
-  le Chromecast a un processeur modeste -> animations uniquement sur `transform`
-  et `opacity`, les seules propriétés que le compositeur GPU traite sans
-  repasser par la mise en page.
+  Un Chromecast a peu de mémoire et un petit processeur graphique : pas de flou,
+  pas d'ombre portée, pas d'animation permanente. Seuls `transform` et `opacity`
+  bougent, et brièvement. Pas de fonction CSS récente (color-mix, inset, gap sur
+  flexbox) : les premiers modèles ont un vieux Chrome.
 */
 
 :root {
-  --bg: #f0f2f5;          /* LightBackground */
-  --surface: #ffffff;     /* LightSurface */
-  --surface-2: #e2e7ed;   /* LightSurfaceVariant */
-  --text: #111827;        /* OnLightText */
-  --muted: #4b5563;       /* OnLightSubtext */
-  --primary: #ff6d00;     /* DartPrimary — orange */
-  --primary-container: #ffe0b2; /* primaryContainer clair (Theme.kt), utilisé comme fond teinté */
-  --secondary: #00c853;   /* DartSecondary — vert */
-  --tertiary: #2979ff;    /* DartAccent — bleu électrique */
-  --danger: #ff1744;      /* RedBust / error */
-  --gold: #ffc107;        /* GoldWinner */
-  --faint: rgba(0, 0, 0, 0.05);   /* remplissage neutre très faible sur fond clair */
-  --safe-x: 4vw;
-  --safe-y: 4vh;
+  --fond: #060B09;
+  --surface: #121C18;
+  --surface-2: #1B2A24;
+  --filet: #263830;
+  --texte: #F4F1EA;
+  --texte-2: #A9B3AD;
+  --texte-3: #8A968F;
+  --marque: #0F3A2D;
+  --laiton: #D9B36A;
+  --sur-laiton: #0A120F;
+  --ok: #4CC38A;
+  --erreur: #F0635A;
+  --erreur-fond: #3A1B19;
 }
+
+html { font-size: 1.388889vh; }
+@media (max-aspect-ratio: 16/9) { html { font-size: 0.78125vw; } }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-html, body {
-  width: 100%;
-  height: 100%;
+body {
+  height: 100vh;
   overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Roboto", system-ui, sans-serif;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 .hidden { display: none !important; }
+.light { font-weight: 300; }
+.logo { display: block; background: var(--marque); border-radius: 22.37%; }
 
-/* `height: 100%` des enfants n'a de sens que si le conteneur a lui-même une
-   hauteur : sans cette règle, l'écran de jeu se dimensionnait sur son contenu
-   et laissait la moitié basse de la télé vide. */
-#app { height: 100%; }
+#app { height: 100vh; }
+#fx { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; }
 
-#fx {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 40;
-}
-
-/* Bloc utilitaire : le remplissage teinté à faible opacité que l'app utilise
-   partout (primaryContainer.copy(alpha=X)) au lieu de couleurs pleines. */
-.tint-primary-weak { background: rgba(255, 109, 0, 0.15); }
-.tint-primary-mid { background: rgba(255, 109, 0, 0.20); }
-.tint-error-weak { background: rgba(255, 23, 68, 0.20); }
-
-/* ---------------------------------------------------------------- ATTENTE */
+/* -------------------------------------------------------------- ATTENTE */
 
 .idle {
   height: 100%;
@@ -77,1197 +58,340 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2.2vh;
 }
+.idle-logo { width: 20rem; height: 20rem; }
+.idle-title { margin: 2.8rem 0; font-size: 6.4rem; line-height: 1; letter-spacing: -0.03em; }
+.idle-sub { font-size: 2.4rem; color: var(--texte-2); }
 
-.idle-board {
-  position: relative;
-  width: 22vh;
-  height: 22vh;
-  display: grid;
-  place-items: center;
-}
+/* --------------------------------------------------------------- CADRE */
 
-.idle-ring {
-  position: absolute;
-  border-radius: 50%;
-  border: 0.5vh solid rgba(255, 109, 0, 0.35);
-  inset: 0;
-  animation: pulse 3.2s ease-in-out infinite;
-}
-.idle-ring:nth-child(2) { inset: 22%; animation-delay: 0.4s; }
-.idle-bull {
-  width: 18%;
-  height: 18%;
-  border-radius: 50%;
-  background: var(--primary);
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 0.55; }
-  50% { transform: scale(1.08); opacity: 1; }
-}
-
-.idle-title {
-  font-size: 7vh;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-}
-.idle-sub { font-size: 2.6vh; color: var(--muted); }
-
-/* ------------------------------------------------------------------- JEU */
-
-.game {
-  height: 100%;
-  padding: var(--safe-y) var(--safe-x);
-  display: flex;
-  flex-direction: column;
-  gap: 2vh;
-}
+.game { height: 100%; display: flex; flex-direction: column; padding: 0 4.8rem; }
 
 .topbar {
-  display: flex;
+  flex: none;
+  height: 8.4rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 2vw;
 }
+.brand { display: flex; align-items: center; font-size: 2.2rem; letter-spacing: -0.02em; }
+.brand-logo { width: 4.4rem; height: 4.4rem; margin-right: 1.4rem; }
+.match-title { font-size: 2.8rem; font-weight: 700; }
+.match-turn { font-size: 2.4rem; color: var(--texte-2); text-align: right; }
 
-.match { display: flex; flex-direction: column; min-width: 12vw; }
-.match-title { font-size: 4vh; font-weight: 900; line-height: 1; }
-.match-turn { font-size: 1.8vh; color: var(--muted); margin-top: 0.6vh; }
+.players { flex: 1; min-height: 0; padding-top: 0.4rem; }
 
-/*
-  Bandeau « au tour de » : pilule à peine teintée de la couleur du joueur —
-  un repère posé sur l'écran, pas un bloc de couleur qui écrase la barre du
-  haut (même choix que CurrentTurnBanner.kt côté app).
-
-  La couleur qui se lit est celle du TEXTE et du liseré, et c'est bien celle
-  du joueur : elle arrivait auparavant en ARGB brut, lue par le CSS comme du
-  RGBA, ce qui affichait un joueur en vert dans une toute autre teinte. La
-  conversion se fait maintenant côté app (`webColor`).
-
-  La bordure PULSE EN OPACITÉ (0.55 -> 1, comme rememberInfiniteTransition
-  côté app) — jamais de flou, l'app n'en a aucun.
-*/
-.turn-banner {
-  flex: 1;
+.footer {
+  flex: none;
+  height: 8.4rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.2vw;
-  padding: 1.2vh 2vw;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--player-color, var(--primary)) 16%, transparent);
-  border: 0.28vh solid var(--player-color, var(--primary));
-  animation: turnPulse 1.1s ease-in-out infinite alternate;
-}
-@keyframes turnPulse {
-  from { border-color: color-mix(in srgb, var(--player-color, var(--primary)) 55%, transparent); }
-  to { border-color: var(--player-color, var(--primary)); }
-}
-
-.turn-avatar {
-  width: 6.2vh;
-  height: 6.2vh;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 3vh;
-  font-weight: 700;
-  background: var(--player-color, var(--primary));
-  color: var(--player-text-color, #fff);
-  flex: none;
-}
-
-/* Repère "au tour de" : longtemps resté à la taille d'une légende alors que
-   tout ce qui l'entoure a grossi au fil des retours — il doit rester
-   lisible d'un coup d'œil, pas juste présent. */
-.turn-label {
-  font-size: 2.8vh;
-  font-weight: 800;
-  color: var(--muted);
-}
-
-/* « au tour de l'Équipe 2 » : l'apostrophe se colle au nom, l'espace du
-   bandeau la ferait flotter entre les deux mots. */
-.turn-label.elided { margin-right: -1.2vw; }
-
-.turn-name {
-  font-size: 4.6vh;
-  font-weight: 900;
-  letter-spacing: -0.01em;
   white-space: nowrap;
-  color: var(--player-color, var(--primary));
-  text-transform: uppercase;
 }
 
-.turn-name.enter { animation: nameIn 400ms cubic-bezier(.2,.8,.2,1); }
-@keyframes nameIn {
-  from { opacity: 0; transform: translateX(4vw); }
-  to { opacity: 1; transform: none; }
-}
-
-.darts-strip { display: flex; gap: 0.7vw; min-width: 12vw; justify-content: flex-end; }
-
-.dart {
-  min-width: 5.5vh;
-  padding: 0.9vh 1.1vh;
-  border-radius: 1vh;
-  background: var(--surface-2);
-  font-size: 2.3vh;
-  font-weight: 800;
-  text-align: center;
-  animation: dartIn 220ms cubic-bezier(.2,.8,.2,1);
-}
-.dart.miss { color: var(--muted); }
-.dart.big { background: var(--primary); color: #fff; }
-
-@keyframes dartIn {
-  from { opacity: 0; transform: translateY(-1vh); }
-  to { opacity: 1; transform: none; }
-}
-
-/* --------------------------------------------------------------- JOUEURS */
-
-.players {
-  flex: 1;
-  display: grid;
-  gap: 1.1vh 1.1vw;
-  align-content: stretch;
-  min-height: 0;
-  grid-auto-rows: 1fr;
-}
-.players[data-count="1"], .players[data-count="2"] { grid-template-columns: repeat(2, 1fr); }
-.players[data-count="3"] { grid-template-columns: repeat(3, 1fr); }
-.players[data-count="4"] { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
-.players[data-count="5"], .players[data-count="6"] { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
-.players[data-count="many"] { grid-template-columns: repeat(4, 1fr); }
-
-/*
-  Moins de joueurs = plus de place par carte, donc tout doit grossir avec —
-  avatar, nom, score, badge — pas juste le vide autour. `--card-scale` est
-  posé ici sur le conteneur et hérité par toutes les cartes (Killer compris :
-  même grille, même form-factor que le X01), qui l'appliquent en calc() sur
-  leurs tailles (cf. .avatar/.name/.score/.status-badge…).
-*/
-.players[data-count="1"],
-.players[data-count="2"] { --card-scale: 1.35; }
-.players[data-count="3"] { --card-scale: 1.18; }
-.players[data-count="4"] { --card-scale: 1; }
-.players[data-count="5"],
-.players[data-count="6"] { --card-scale: 0.88; }
-.players[data-count="many"] { --card-scale: 0.74; }
-
-/*
-  Les chiffres du Killer duo ne suivent pas `--card-scale` : ils sont DEUX par
-  carte, et à partir de quatre équipes la grille passe sur deux rangées, ce qui
-  divise la hauteur de carte par deux quand l'échelle, elle, ne baisse que d'un
-  tiers. Réglés sur la seule échelle, ils débordaient sur les prénoms et sur le
-  total. D'où une taille par nombre d'équipes, et non par échelle.
-*/
-.players { --killer-digit: 9vh; --killer-label: 3vh; }
-.players[data-count="1"],
-.players[data-count="2"],
-.players[data-count="3"] { --killer-digit: 14vh; --killer-label: 4.4vh; }
-
-/*
-  Carte X01 / Killer : rayon 16dp -> 2.2vh, bordure de 3dp au repos, fond
-  surfaceVariant, primaryContainer(alpha) quand active. Aucune ombre, aucun
-  flou. La bordure colorée ne dit qu'une chose — "c'est son tour" — quel que
-  soit le mode ; le statut killer/éliminé se lit uniquement sur le badge et
-  le fond, jamais sur la bordure, sinon on ne sait plus laquelle des deux
-  choses on regarde.
-*/
-.card {
-  position: relative;
-  border-radius: 1.8vh;
-  background: var(--surface-2);
-  border: 0.3vh solid transparent;
-  padding: 1.3vh 1.5vw;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition: border-color 260ms, background-color 260ms;
-}
-
-.card.active {
-  border-color: var(--player-color, var(--primary));
-  background: color-mix(in srgb, var(--player-color, var(--primary)) 22%, var(--surface));
-}
-
-/* Killer : fond teinté fixe hors tour actif (l'app le garde même sans être
-   le joueur en train de lancer, contrairement au X01) — pas de bordure ici,
-   elle reste réservée au tour. */
-.card.killer-status { background: rgba(255, 109, 0, 0.16); }
-
-/* Signature visuelle du killer : avant un lecteur .lottie (canvas/WASM) en
-   boucle permanente, bien trop lourd pour un Chromecast d'entrée de gamme.
-   Une simple pulsation d'opacité sur un dégradé fixe donne le même effet de
-   "carte qui brûle" pour un coût compositeur quasi nul (transform/opacity
-   seulement, aucun repaint par frame). */
-.card.killer-status::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 25% 60%, rgba(255, 109, 0, 0.45), transparent 70%);
-  animation: killerGlow 1.8s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes killerGlow {
-  0%, 100% { opacity: 0.35; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.04); }
-}
-
-/*
-  Éliminé : le joueur est sorti, la carte doit le dire sans qu'on ait à lire le
-  badge. Le gris seul ne suffisait pas — de loin, une carte pâle passe pour une
-  carte inactive de plus. On y ajoute donc trois choses qui ne coûtent qu'un
-  compositeur : une bande hachurée rouge en fond, une barre en travers, et le
-  nom rayé. La couleur du joueur, elle, reste réservée au "c'est son tour".
-*/
-.card.eliminated-status {
-  background: var(--surface);
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
-  /* Pas de `filter: grayscale` sur la carte entière : il éteignait aussi les
-     hachures et la barre, qui viraient au mauve et ne disaient plus rien. Ce
-     qui doit perdre ses couleurs, c'est le joueur — avatar et chiffres. */
-  opacity: 0.9;
-}
-.card.eliminated-status .avatar,
-.card.eliminated-status .target-pill,
-.card.eliminated-status .score {
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-.card.eliminated-status .name {
-  color: var(--muted);
-  text-decoration: line-through;
-  text-decoration-thickness: 0.35vh;
-  text-decoration-color: var(--danger);
-}
-
-/* Hachures rouges : un dégradé répété, dessiné une fois puis composé — aucun
-   coût par frame, contrairement à un motif animé. */
-.card.eliminated-status::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 23, 68, 0.16) 0 1.4vh,
-    transparent 1.4vh 3.4vh
-  );
-  pointer-events: none;
-}
-
-/* La barre en travers : c'est elle qui se lit en premier à trois mètres. */
-.card.eliminated-status::after {
-  content: '';
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  top: 50%;
-  height: 0.9vh;
-  border-radius: 0.45vh;
-  background: color-mix(in srgb, var(--danger) 85%, transparent);
-  transform: rotate(-8deg);
-  transform-origin: center;
-  pointer-events: none;
-}
-
-.card-head { display: flex; align-items: center; gap: 1vw; }
+/* ------------------------------------------------------------- ÉLÉMENTS */
 
 .avatar {
-  width: calc(5.6vh * var(--card-scale, 1));
-  height: calc(5.6vh * var(--card-scale, 1));
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: calc(2.6vh * var(--card-scale, 1));
-  font-weight: 700;
-  color: #fff;
   flex: none;
-}
-
-.name {
-  font-size: calc(3.3vh * var(--card-scale, 1));
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/*
-  Cœur de la carte : la place qui reste sous le nom (et les coéquipiers en
-  duo) est remplie par UN gros repère central — le score en X01, le chiffre
-  cible en Killer — au lieu de rester vide avec juste un chiffre planqué en
-  bas de carte. C'est la même idée que le score géant du 301 : un seul
-  élément domine, tout le reste n'est que contexte.
-*/
-.card-center {
-  flex: 1;
-  min-height: 0;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.4vh;
 }
+.avatar span { font-size: 0.46em; font-weight: 700; line-height: 1; }
 
-.score {
-  font-size: calc(10.5vh * var(--card-scale, 1));
-  font-weight: 800;
-  line-height: 0.9;
-  letter-spacing: -0.03em;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.card.active .score { color: var(--player-color, var(--primary)); }
+.name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.tag { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.08em; color: var(--laiton); white-space: nowrap; }
+.detail { font-size: 2rem; color: var(--texte-2); white-space: nowrap; }
 
-.score.bump { animation: bump 380ms cubic-bezier(.2,.8,.2,1); }
-@keyframes bump {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.16); }
-  100% { transform: scale(1); }
-}
-
-.sub { font-size: calc(1.9vh * var(--card-scale, 1)); color: var(--muted); }
-
-/* Chiffre cible du Killer : même traitement que le score du X01 — gros,
-   centré, c'est LE repère de la carte plutôt qu'une pilule discrète. */
-.target-pill {
+.darts { display: flex; }
+.dart {
+  width: 7.2rem;
+  height: 5.2rem;
+  margin-left: 1rem;
+  border-radius: 1.2rem;
+  background: var(--filet);
+  color: var(--laiton);
+  font-size: 2.2rem;
+  font-weight: 700;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.2vh;
+  justify-content: center;
 }
-.target-pill .killer-target-label {
-  font-size: calc(1.9vh * var(--card-scale, 1));
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-.target-pill .killer-target-num {
-  font-size: calc(11.5vh * var(--card-scale, 1));
-  font-weight: 900;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
+.dart:first-child { margin-left: 0; }
+.dart.empty { color: var(--texte-3); }
+.dart.miss { background: var(--erreur-fond); color: var(--erreur); font-size: 1.8rem; }
 
-/* Le contenu de la carte passe au-dessus de son animation de fond (killerGlow
-   ci-dessus, ou simplement rien pour un éliminé — le grayscale suffit). */
-.card > .card-head,
-.card > .members,
-.card > .card-center,
-.card > .foot { position: relative; z-index: 1; }
+.turn { display: flex; align-items: center; font-size: 2.6rem; }
+.turn .avatar { font-size: 4.4rem; }
+.turn .name { margin: 0 2.4rem 0 1.2rem; max-width: 34rem; }
 
-/*
-  Duo : la carte porte une équipe, avec SA couleur (voir TeamPalette côté app :
-  une équipe n'appartient à aucun joueur, mais deux équipes de la même couleur
-  ne diraient plus rien). Ses joueurs défilent dessous, aucun n'étant désigné
-  comme lanceur : l'ordre ne compte pas, l'équipe décide sur le moment.
-*/
-.card.team-card .name {
-  color: var(--player-color, var(--primary));
-  font-size: 2.2vh;
+.checkout { display: flex; align-items: center; font-size: 2.8rem; font-weight: 700; }
+.checkout .badge { margin-right: 1.8rem; font-size: 1.8rem; background: var(--marque); color: var(--texte); }
+.checkout .or { margin: 0 1.6rem; font-size: 2.2rem; font-weight: 400; color: var(--texte-3); }
+.checkout .alt { color: var(--texte-2); }
+.turn + .checkout { margin-left: 4.8rem; }
+
+.badge {
+  height: 1.9em;
+  padding: 0 0.8em;
+  border-radius: 0.95em;
+  font-size: 1.7rem;
+  font-weight: 700;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-weight: 900;
-}
-
-.members {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6vw 1vw;
-  margin-top: 0.8vh;
-}
-
-.member { display: inline-flex; align-items: center; gap: 0.5vw; min-width: 0; }
-
-.member-avatar {
-  width: calc(3.4vh * var(--card-scale, 1));
-  height: calc(3.4vh * var(--card-scale, 1));
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: calc(1.6vh * var(--card-scale, 1));
-  font-weight: 700;
-  color: #fff;
-  flex: none;
-}
-.member-avatar.mini {
-  width: calc(2.8vh * var(--card-scale, 1));
-  height: calc(2.8vh * var(--card-scale, 1));
-  font-size: calc(1.4vh * var(--card-scale, 1));
-}
-
-.member-name {
-  font-size: calc(2vh * var(--card-scale, 1));
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/*
-  Killer duo : la carte est coupée en deux, une moitié par joueur.
-
-  Chacun y empile ce qu'on cherche dans cet ordre — qui lance, quelle cible,
-  combien il lui reste. Répartis sur une même ligne, chiffre et vies pouvaient
-  se lire en travers : la vie de l'un en face du chiffre de l'autre. Le trait
-  au milieu rend l'erreur impossible.
-*/
-.killer-targets {
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: calc(1.6vw * var(--card-scale, 1));
-  width: 100%;
-}
-
-.killer-target {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2vh;
-}
-
-/* Le séparateur, seul élément qui n'est ni un chiffre ni un nom : discret
-   mais net, c'est lui qui dit « ces deux blocs ne se mélangent pas ». */
-.killer-sep {
-  width: 0.2vh;
-  align-self: stretch;
-  background: rgba(0, 0, 0, 0.12);
-  border-radius: 0.2vh;
-  flex: none;
-}
-
-.killer-target-who {
-  display: flex;
-  align-items: center;
-  gap: 0.5vw;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.killer-target-name {
-  font-size: calc(2.1vh * var(--card-scale, 1));
-  font-weight: 700;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.killer-target-n {
-  font-size: calc(var(--killer-digit) * var(--card-scale, 1));
-  font-weight: 900;
-  line-height: 1;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.killer-target-lives {
   display: inline-flex;
   align-items: center;
-  gap: 0.4vw;
-  font-size: calc(var(--killer-label) * var(--card-scale, 1));
-  font-weight: 900;
-  line-height: 1;
-  color: var(--danger);
-  font-variant-numeric: tabular-nums;
-}
-
-.killer-target-lives .icon {
-  width: calc(var(--killer-label) * var(--card-scale, 1) * 0.8);
-  height: calc(var(--killer-label) * var(--card-scale, 1) * 0.8);
-}
-
-.killer-target-label {
-  font-size: calc(1.5vh * var(--card-scale, 1));
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-}
-
-/* Chiffre à zéro : barré, pas retiré. Il ne compte plus, mais son joueur lance
-   toujours — l'effacer reviendrait à le sortir de la partie. */
-.killer-target.out { opacity: 0.4; }
-.killer-target.out .killer-target-n {
-  text-decoration: line-through;
-  text-decoration-thickness: 0.7vh;
-  text-decoration-color: var(--danger);
-}
-
-.cricket-members { gap: 0.4vw; }
-
-/* Pied de carte : uniquement le badge de statut Killer, centré en bas.
-   Vide (donc sans hauteur) en X01/duo. */
-.foot:not(:empty) { display: flex; justify-content: center; margin-top: 0.8vh; }
-
-/*
-  Badge de statut Killer, 4 variantes exactement comme KillerStatusBadge() :
-  compétitif (cœur + vies), éliminé, killer (flamme), et la jauge à trois
-  barres par défaut.
-*/
-.status-badge {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 1.2vh;
-  padding: calc(1.4vh * var(--card-scale, 1)) calc(2.5vh * var(--card-scale, 1));
-  border-radius: 1.8vh;
-  font-size: calc(4.8vh * var(--card-scale, 1));
-  font-weight: 800;
-}
-.status-badge.touches { background: rgba(255, 109, 0, 0.15); color: var(--primary); }
-.status-badge.killer { background: var(--primary); color: #fff; }
-/* Rouge et non gris : le badge est la légende de la carte barrée juste
-   au-dessus, il doit parler la même langue qu'elle. */
-.status-badge.eliminated {
-  background: color-mix(in srgb, var(--danger) 18%, transparent);
-  color: var(--danger);
-  font-size: calc(3.4vh * var(--card-scale, 1));
-}
-.status-badge .icon { width: calc(4.8vh * var(--card-scale, 1)); height: calc(4.8vh * var(--card-scale, 1)); flex: none; }
-
-/* Vies (Killer compétitif) : même poids visuel que la jauge à barres du
-   classique — un cœur + un chiffre, mais ni l'un ni l'autre ne doit passer
-   pour un détail à côté du texte. */
-.status-badge.lives {
-  background: rgba(255, 109, 0, 0.15);
-  color: var(--primary);
-  font-size: calc(6vh * var(--card-scale, 1));
-}
-.status-badge.lives .icon {
-  color: var(--danger);
-  width: calc(5.6vh * var(--card-scale, 1));
-  height: calc(5.6vh * var(--card-scale, 1));
-}
-
-/* Jauge à trois barres (Killer classique, avant de devenir killer) : chaque
-   barre est un vrai SVG à la géométrie fixe — contrairement au caractère
-   "|" d'une police, sa largeur/hauteur ne dépend jamais de la police système
-   de la télé. Les 3 emplacements restent visibles en permanence (pleins ou
-   fantômes) pour que "combien il en manque" se lise aussi vite que "combien
-   il en a". Nettement plus grosses que le reste du badge : c'est LA donnée
-   de cette carte, pas un détail à côté du texte. */
-.tally { display: inline-flex; align-items: center; gap: calc(1vh * var(--card-scale, 1)); }
-.tally-bar {
-  width: calc(2.1vh * var(--card-scale, 1));
-  height: calc(5.6vh * var(--card-scale, 1));
-}
-.tally-bar .bar { width: 100%; height: 100%; display: block; }
-/* Vide : contour creux gris — plein : pastille orange pleine. Deux formes
-   franchement différentes plutôt qu'une nuance d'opacité, illisible de loin. */
-.tally-bar .bar rect { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: 0.55; }
-.tally-bar.filled .bar rect { fill: var(--primary); stroke: none; opacity: 1; }
-
-/* ------------------------------------------------------------- CRICKET */
-
-/*
-  Reproduit exactement CricketScoreboardView : colonne CIBLE à gauche (les 7
-  numéros en pilules), une colonne par joueur/équipe à droite, chaque cellule
-  alignée avec sa cible via une grille de lignes identique sur toutes les
-  colonnes (en-tête de hauteur fixe + 7 lignes de poids égal).
-*/
-.cricket-board {
-  flex: 1;
-  display: flex;
-  gap: 0.9vw;
-  min-height: 0;
-  background: var(--surface-2);
-  border-radius: 2vh;
-  padding: 1.6vh 1.2vw;
-}
-
-.cricket-col {
-  display: grid;
-  /* L'en-tête grossit avec --card-scale exactement comme les cartes X01/
-     Killer : plus de place à 3-4 joueurs, plus dense à 8-10.
-     `minmax(0, 1fr)` et pas `1fr` seul : une ligne `1fr` reste sujette à sa
-     taille de contenu minimale (`min-height: auto`), qui grandissait avec la
-     marque qu'elle contient — les sept lignes cessaient d'être égales, une
-     colonne s'étirait, et l'écran entier se désalignait de ses voisines.
-     `minmax(0, 1fr)` force la ligne à la part d'espace calculée, quoi qu'il y
-     ait dedans ; c'est aussi ce qui donne aux marques une hauteur de cellule
-     bien définie, condition pour que leur propre `height: %` (styles ci-après)
-     se résolve au lieu de retomber sur la taille du contenu. */
-  grid-template-rows: calc(19vh * var(--card-scale, 1)) repeat(7, minmax(0, 1fr));
-  row-gap: 0.7vh;
-  height: 100%;
-}
-.cricket-target-col { width: 10vw; flex: none; }
-.cricket-player-col { flex: 1; min-width: 0; }
-
-.cricket-target-head {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.cricket-target-head .big { font-size: calc(2.4vh * var(--card-scale, 1)); font-weight: 800; color: var(--muted); }
-.cricket-target-head .small { font-size: calc(1.5vh * var(--card-scale, 1)); color: var(--muted); opacity: 0.7; }
-
-.cricket-target-cell {
-  border-radius: 1vh;
-  background: rgba(255, 109, 0, 0.2);
-  color: var(--primary);
-  display: grid;
-  place-items: center;
-  font-size: calc(3.4vh * var(--card-scale, 1));
-  font-weight: 800;
-}
-
-.cricket-head {
-  position: relative;
-  border-radius: 1.4vh;
-  background: var(--surface);
-  border: 0.25vh solid transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3vh;
-  padding: 0.6vh;
-  overflow: hidden;
-}
-.cricket-col.active .cricket-head {
-  background: color-mix(in srgb, var(--player-color, var(--primary)) 30%, var(--surface));
-  border-color: var(--player-color, var(--primary));
-}
-
-/*
-  « C'est à qui ? » sur un tableau Cricket.
-
-  Sept lignes de marques identiques d'une colonne à l'autre : l'en-tête teinté
-  ne suffisait pas, l'œil ne sait pas où regarder. Trois repères s'ajoutent donc,
-  qui se lisent de loin même en diagonale :
-  la colonne entière est cernée et surélevée, ses cellules sont teintées de la
-  couleur du joueur, et une étiquette « AU LANCER » nomme la chose.
-*/
-.cricket-col.active {
-  position: relative;
-  border-radius: 1.6vh;
-  outline: 0.4vh solid var(--player-color, var(--primary));
-  outline-offset: 0.5vh;
-  z-index: 1;
-}
-
-.turn-flag {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 0.4vh 0;
-  text-align: center;
-  font-size: calc(1.7vh * var(--card-scale, 1));
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: #fff;
-  background: var(--player-color, var(--primary));
-  opacity: 0;
-  transform: translateY(-100%);
-  transition: opacity 200ms, transform 200ms;
-}
-.cricket-col.active .turn-flag { opacity: 1; transform: none; }
-/* Le bandeau se pose par-dessus l'en-tête : on lui rend sa place plutôt que
-   de le laisser mordre sur l'avatar quand la colonne devient active. */
-.cricket-col.active .cricket-head { padding-top: calc(2.6vh * var(--card-scale, 1)); }
-
-.cricket-head .row { display: flex; align-items: center; gap: 0.6vh; max-width: 100%; }
-/* Avatar + nom + score de l'en-tête colonne : très en retrait par rapport
-   au reste de l'écran avant ce passage, alors que c'est la seule façon de
-   savoir qui est qui sur le tableau Cricket. */
-.cricket-head .name {
-  font-size: calc(4vh * var(--card-scale, 1));
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cricket-head .score { font-size: calc(6vh * var(--card-scale, 1)); font-weight: 800; color: var(--text); }
-.cricket-col.active .cricket-head .score { color: var(--player-color, var(--primary)); }
+.badge.killer { background: var(--laiton); color: var(--sur-laiton); }
+.badge.out { background: var(--erreur-fond); color: var(--erreur); }
 
-.cricket-cell {
-  border-radius: 1vh;
-  background: var(--faint);
-  display: grid;
-  place-items: center;
-  /* Filet de sécurité : quoi qu'il arrive à la taille demandée par une marque,
-     la cellule ne la laisse jamais dépasser sur ses voisines. */
-  overflow: hidden;
-}
-.cricket-col.active .cricket-cell {
-  background: color-mix(in srgb, var(--player-color, var(--primary)) 12%, var(--surface));
-}
-
-/*
-  Taille des marques.
-
-  Elles portent toute l'information du Cricket et étaient dimensionnées en vh
-  fixes : à trois joueurs, une barre restait aussi petite qu'à dix, perdue au
-  milieu d'une cellule devenue énorme. Elles se mesurent désormais sur leur
-  cellule (un pourcentage de sa hauteur), donc elles grossissent d'elles-mêmes
-  quand la table se vide et rétrécissent quand elle se remplit — sans jamais
-  déborder. Un débordement ne se contentait pas d'être laid : la ligne de
-  grille ne pouvant plus se réduire sous son contenu, la colonne s'allongeait
-  et se désalignait de ses voisines.
-
-  D'où aussi les SVG côté JS plutôt que les caractères « / » et « X », dont la
-  taille dépend d'une police et non de la place disponible.
-
-  Sizing en `vh` et non en `%` de la cellule : une hauteur en pourcentage
-  combinée à `aspect-ratio` ne se résolvait pas de façon fiable contre une
-  ligne de grille `1fr` (la valeur utilisée restait parfois collée à un ancien
-  calcul de mise en page). Le `vh` est stable, `--card-scale` lui fait suivre
-  le nombre de joueurs comme partout ailleurs sur l'écran, et `overflow:
-  hidden` sur la cellule (ci-dessus) absorbe le reste si jamais une taille de
-  police système inhabituelle dépasse malgré tout.
-*/
-
-/* Rond plein plutôt que le caractère "•" : sa taille ne dépend plus de la
-   police système de la télé, qui le rendait minuscule quel que soit le
-   font-size demandé. */
-.mark-dot {
-  display: block;
-  width: calc(2.6vh * var(--card-scale, 1));
-  height: calc(2.6vh * var(--card-scale, 1));
-  border-radius: 50%;
-  background: var(--muted);
-  opacity: 0.4;
-}
-
-.mark-stroke {
-  display: block;
-  width: calc(4.6vh * var(--card-scale, 1));
-  height: calc(4.6vh * var(--card-scale, 1));
-  color: var(--primary);
-}
-.mark-stroke svg { width: 100%; height: 100%; display: block; }
-
-/* Fermé : un simple rond vert coché, sans texte "FERMÉ" — au même endroit et
-   à la même taille que les autres marques (point/barre/croix), pour que l'œil
-   parcoure la ligne sans changer d'échelle de lecture à chaque cellule. */
-.mark-closed {
-  width: calc(4.2vh * var(--card-scale, 1));
-  height: calc(4.2vh * var(--card-scale, 1));
-  border-radius: 50%;
-  background: var(--secondary);
-  display: grid;
-  place-items: center;
-}
-.mark-closed .icon {
-  width: 62%;
-  height: 62%;
-  color: #fff;
-}
-
-/* Avatar dans l'en-tête de colonne Cricket. */
-.cricket-avatar {
-  width: calc(7vh * var(--card-scale, 1));
-  height: calc(7vh * var(--card-scale, 1));
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: calc(3.2vh * var(--card-scale, 1));
-  font-weight: 700;
-  color: #fff;
-  flex: none;
-}
-
-/* ------------------------------------------------------------ BAS D'ÉCRAN */
-
-.bottombar { display: flex; gap: 1.4vw; min-height: 6.5vh; align-items: center; }
-
-/* Checkout : remplissage plat secondary(alpha .2), AUCUNE bordure — l'app
-   n'en dessine pas. */
-.checkout {
-  flex: 1;
-  padding: 1.4vh 1.8vw;
-  border-radius: 1.6vh;
-  background: rgba(0, 200, 83, 0.2);
-  font-size: 2.6vh;
-  font-weight: 800;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6vh 0.9vw;
-}
-.checkout .icon { width: 2.6vh; height: 2.6vh; color: var(--secondary); flex: none; }
-.checkout .label { color: var(--secondary); font-weight: 700; }
-.checkout .value { color: var(--text); font-weight: 800; }
-/* Sorties alternatives : plusieurs façons de finir, la première reste la
-   plus visible, les suivantes en retrait plutôt qu'égales — sinon l'œil ne
-   sait plus laquelle jouer en premier. */
-.checkout .sep { color: var(--secondary); font-weight: 700; font-size: 2vh; }
-.checkout .value.alt { font-size: 2.1vh; color: var(--muted); font-weight: 700; }
-
-/* Bust : remplissage plat error(alpha .2), pas de bordure non plus. */
 .bust {
-  flex: 1;
-  padding: 1.4vh 1.8vw;
-  border-radius: 1.6vh;
-  background: rgba(255, 23, 68, 0.2);
-  color: var(--danger);
-  font-size: 2.6vh;
+  height: 5.6rem;
+  padding: 0 3rem;
+  border-radius: 2.8rem;
+  background: var(--erreur-fond);
+  color: var(--erreur);
+  font-size: 2.8rem;
   font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 0.9vw;
-}
-.bust .icon { width: 2.6vh; height: 2.6vh; flex: none; }
-
-/* Secousse de l'écran pendant une alerte Killer. */
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  15% { transform: translateX(-1.1vw); }
-  35% { transform: translateX(0.9vw); }
-  55% { transform: translateX(-0.5vw); }
-  80% { transform: translateX(0.3vw); }
-}
-.quake { animation: shake 480ms; }
-.bust { animation: shake 440ms; }
-
-/* Comme ShakeEffect.shakeWhile côté app : le plateau tremble en boucle tant
-   que la carte d'alerte reste affichée par-dessus, pas juste un aller-retour. */
-.game.quaking { animation: shake 480ms ease-in-out infinite; }
-
-/* ------------------------------------------------------------ BALAYAGE FX */
-
-.sweep {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.14) 50%, transparent 65%);
-  transform: translateX(-100%);
-}
-.sweep.run { animation: sweep 650ms ease-out; }
-@keyframes sweep {
-  0% { opacity: 1; transform: translateX(-100%); }
-  100% { opacity: 0; transform: translateX(100%); }
 }
 
-/* -------------------------------------------------------------- OVERLAYS */
+.pips { display: flex; }
+.pip { width: 2.6rem; height: 1.2rem; margin-left: 0.7rem; border-radius: 0.6rem; background: var(--filet); }
+.pip:first-child { margin-left: 0; }
+.pip.on { background: var(--texte); }
+.killer-on .pip.on { background: var(--laiton); }
 
-/*
-  Reprend le Dialog + Card 85%/70% de KillerAlertOverlay : une vraie modale
-  centrée sur un voile sombre, pas une page entière — le plateau reste visible
-  (et tremble, cf. .game.quaking) tout autour, exactement comme le Dialog
-  Compose laisse voir l'écran de jeu trembler derrière la carte.
-*/
+/* --------------------------------------------------- CARTES : 501, KILLER */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: 1.6rem;
+}
+/* Un ou deux joueurs : des cartes centrées plutôt qu'étirées sur tout l'écran. */
+.cards.n1, .cards.n2 { grid-template-columns: repeat(var(--cols), 46rem); justify-content: center; }
+
+.card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 2.4rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.card.active { background: var(--surface-2); }
+/* Contour posé par-dessus : le contenu ne bouge pas quand le tour change. */
+.card.active::after, .col.active::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  border: 0.4rem solid var(--laiton);
+  border-radius: inherit;
+}
+.card.bust-card::after { border-color: var(--erreur); }
+
+.card .big { font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: var(--texte-2); white-space: nowrap; }
+.card.active .big { color: var(--texte); }
+.card .head { min-width: 0; display: flex; align-items: center; }
+.card .who { min-width: 0; }
+.card .foot { display: flex; align-items: center; min-height: 0; }
+
+.members { display: flex; min-width: 0; color: var(--texte-2); font-size: 1.8rem; }
+.member { min-width: 0; display: flex; align-items: center; margin-left: 1.2rem; }
+.member:first-child { margin-left: 0; }
+.member .avatar { font-size: 2.6rem; margin-right: 0.6rem; }
+.member .name { font-weight: 400; }
+
+/* Jusqu'à 4 : une rangée de grandes cartes, contenu centré. */
+.size-l { padding-top: 0.8rem; }
+.size-l .card { padding: 2.8rem 2.2rem; align-items: center; border-radius: 2.8rem; }
+.size-l .head { flex-direction: column; width: 100%; }
+.size-l .tag { height: 2.2rem; margin-bottom: 1rem; }
+.size-l .head > .avatar { font-size: 7rem; }
+.size-l .who { max-width: 100%; margin-top: 1rem; display: flex; flex-direction: column; align-items: center; font-size: 3.2rem; }
+.size-l .members { margin-top: 1rem; max-width: 100%; }
+.size-l .big { font-size: 13rem; }
+.size-l .active .big { font-size: 16rem; }
+.n4.size-l .card { padding-left: 1.6rem; padding-right: 1.6rem; }
+.n4.size-l .active .big { font-size: 14rem; }
+.size-l .foot { flex-direction: column; justify-content: flex-end; height: 9.2rem; }
+.size-l .foot .detail { margin-top: 1rem; }
+
+/* De 5 à 10 : deux rangées. */
+.size-m .card { padding: 1.8rem 2.2rem; }
+.size-m .head > .avatar { font-size: 4.4rem; }
+.size-m .who { margin-left: 1.2rem; font-size: 2.6rem; flex: 1; }
+.size-m .tag { font-size: 1.4rem; line-height: 1; margin-bottom: 0.3rem; }
+.size-m .members { font-size: 1.6rem; margin-top: 0.4rem; }
+.size-m .member .avatar { font-size: 2.2rem; }
+.size-m .big { font-size: 10.4rem; }
+.size-m .foot { height: 4rem; justify-content: space-between; }
+.size-m .dart { width: 6rem; height: 4rem; border-radius: 1rem; font-size: 1.9rem; }
+.size-m .dart.miss { font-size: 1.5rem; }
+.size-m.tight .card { padding: 1.6rem; }
+.size-m.tight .who { font-size: 2.2rem; margin-left: 1rem; }
+.size-m.tight .dart { width: 5.4rem; margin-left: 0.6rem; }
+.size-m.tight .dart:first-child { margin-left: 0; }
+
+/* Au-delà : nom et score seulement, la volée passe en bas de l'écran. */
+.size-s .card { padding: 1.4rem 1.6rem; border-radius: 2rem; }
+.size-s .head > .avatar { font-size: 3.2rem; }
+.size-s .who { margin-left: 0.9rem; font-size: 2.1rem; flex: 1; }
+.size-s .tag, .size-s .members { display: none; }
+.size-s .big { font-size: 7.6rem; }
+.size-s .foot { height: 2.6rem; justify-content: space-between; }
+.size-s .badge { font-size: 1.4rem; }
+.size-s .pip { width: 1.8rem; height: 0.9rem; margin-left: 0.5rem; }
+.size-s .detail { font-size: 1.6rem; }
+.size-s.dense .foot { display: none; }
+.size-s.dense .big { font-size: 6.4rem; }
+
+/* Killer : le numéro à toucher est l'information principale, chez tout le monde. */
+.killer .card .big { color: var(--texte); }
+.killer .big::before {
+  content: "N°";
+  margin-right: 0.35em;
+  font-size: 0.24em;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--texte-3);
+}
+.card.is-out > * { opacity: 0.55; }
+.card.is-out .foot { opacity: 1; }
+.killer.size-l .foot > * + * { margin-top: 1.4rem; }
+.lives { display: flex; align-items: center; font-weight: 700; font-size: 2.8rem; }
+.lives svg { width: 1em; height: 1em; margin-right: 0.35em; color: var(--erreur); }
+.size-m .lives { font-size: 2.6rem; }
+.size-s .lives { font-size: 2.2rem; }
+.killer.dense .foot { display: flex; }
+.killer.dense .big { font-size: 5rem; }
+
+/* Killer en équipe : une colonne par joueur, son numéro et ses vies. */
+.targets { flex: 1; min-height: 0; width: 100%; margin-top: 1.4rem; display: flex; }
+.target {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 0 0.6rem;
+}
+.target + .target { border-left: 0.2rem solid var(--filet); }
+.target .name { font-size: 2.2rem; font-weight: 600; color: var(--texte-2); }
+.target .big { font-size: 8.8rem; }
+.active .target .big { font-size: 8.8rem; }
+.target.is-out .name, .target.is-out .big { opacity: 0.45; text-decoration: line-through; }
+.target .big::before { display: none; }
+.size-m .targets { margin-top: 0.8rem; }
+.size-m .target .name { font-size: 1.8rem; }
+.size-m .target .big { font-size: 5.6rem; }
+.size-m .target .badge { font-size: 1.5rem; }
+
+/* -------------------------------------------------------------- CRICKET */
+
+.cricket {
+  display: grid;
+  grid-template-columns: 9rem repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.cricket.n1, .cricket.n2, .cricket.n3 { grid-template-columns: 11rem repeat(var(--cols), 32rem); justify-content: center; }
+.col { position: relative; min-width: 0; border-radius: 2rem; display: flex; flex-direction: column; }
+.col.active { background: var(--surface); }
+.col-head {
+  flex: none;
+  height: 13.6rem;
+  padding: 0 0.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.col .tag { height: 2.2rem; font-size: 1.4rem; line-height: 1; }
+.col-who { max-width: 100%; display: flex; align-items: center; font-size: 2.3rem; }
+.col-who .avatar { font-size: 3.2rem; margin-right: 0.8rem; }
+.col .members { font-size: 1.5rem; margin-top: 0.3rem; max-width: 100%; }
+.col .member { margin-left: 0.8rem; }
+.col .member .avatar { font-size: 2rem; margin-right: 0.4rem; }
+.col .score { margin-top: 0.4rem; font-size: 5.2rem; line-height: 1; font-weight: 700; letter-spacing: -0.02em; color: var(--texte-2); }
+.col.active .score { color: var(--texte); }
+.cell {
+  flex: 1;
+  min-height: 0;
+  margin: 0 1rem;
+  border-top: 0.1rem solid var(--filet);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Taille fixe : les anciens Chrome calculent mal un pourcentage ici. */
+.cell svg { width: 4.8rem; height: 4.8rem; display: block; color: var(--texte); }
+.cell svg.closed { color: var(--ok); }
+.cell .dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--filet); }
+.col-targets .cell { margin: 0; border-color: transparent; font-size: 3.6rem; font-weight: 700; }
+.col-targets .bull { font-size: 2.8rem; }
+.dead { opacity: 0.35; }
+.cricket.duo .col-head { height: 15.6rem; }
+.cricket.duo.tight .col-head { height: 13.6rem; }
+.cricket.tight .col-who { flex-direction: column; font-size: 1.9rem; }
+.cricket.tight .col-who .avatar { margin: 0 0 0.3rem; font-size: 2.8rem; }
+.cricket.tight .col .score { font-size: 4rem; }
+.cricket.tight .tag { font-size: 1.2rem; letter-spacing: 0.02em; height: 1.5rem; }
+.cricket.tight .members { display: none; }
+
+/* ------------------------------------------------------------- ANNONCES */
+
 .overlay {
   position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  background: rgba(17, 24, 39, 0.55);
-  animation: fadeIn 200ms ease-out;
-}
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-.overlay-card {
-  position: relative;
-  width: min(85vw, 120vh);
-  height: 70vh;
-  max-width: 94vw;
-  border-radius: 4vh;
-  overflow: hidden;
-  background: var(--overlay-color, var(--primary));
-  display: grid;
-  place-items: center;
-  animation: overlayPop 420ms cubic-bezier(.2,.8,.2,1);
-}
-@keyframes overlayPop {
-  0% { opacity: 0; transform: scale(0.8) translateY(3vh); }
-  100% { opacity: 1; transform: none; }
-}
-
-/*
-  Rayons et halo.
-
-  La modale n'était qu'un aplat orange qui tremble : lisible, mais sans relief,
-  alors que c'est le seul moment de la partie où l'écran a le droit d'en faire
-  trop. Les deux couches ci-dessous sont des dégradés fixes qu'on se contente de
-  tourner et de faire respirer — le compositeur s'en occupe seul, il n'y a aucun
-  repaint par frame, ce qui les rend jouables sur le Chromecast le plus modeste.
-*/
-.overlay-rays {
-  position: absolute;
-  /* Débordement volontaire : en tournant, un carré ajusté à la carte
-     laisserait apparaître ses coins vides. */
-  inset: -60%;
-  background: repeating-conic-gradient(
-    from 0deg,
-    rgba(255, 255, 255, 0.16) 0deg 6deg,
-    transparent 6deg 18deg
-  );
-  animation: rayspin 18s linear infinite;
-  pointer-events: none;
-}
-@keyframes rayspin {
-  to { transform: rotate(360deg); }
-}
-
-.overlay-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.42), transparent 62%);
-  animation: overlayBreath 2.4s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes overlayBreath {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.06); }
-}
-
-.overlay-inner {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  padding: 4vh;
-}
-
-/*
-  Entrée de l'icône, à la place de l'animation dessinée.
-
-  Elle arrive en tournant légèrement et en dépassant sa taille finale, puis se
-  pose — c'est ce que la couronne apportait, obtenu avec les deux seules
-  propriétés qu'un Chromecast compose sans effort. Un battement lent prend le
-  relais pour que la carte ne soit pas figée pendant ses trois secondes.
-*/
-.overlay-icon { font-size: 14vh; line-height: 1; }
-.overlay-icon .icon { width: 12vh; height: 12vh; color: #fff; }
-
-.overlay-icon.art-in { animation: artIn 620ms cubic-bezier(.2,.9,.25,1.35) both; }
-.overlay-icon.art-in .icon { animation: artBeat 2.2s ease-in-out 620ms infinite; }
-
-@keyframes artIn {
-  from { opacity: 0; transform: scale(0.35) rotate(-22deg); }
-  60%  { opacity: 1; transform: scale(1.12) rotate(4deg); }
-  to   { opacity: 1; transform: none; }
-}
-
-@keyframes artBeat {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.07); }
-}
-
-.overlay-title {
-  font-size: 4.6vh;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #fff;
-  margin-top: 1vh;
-}
-.overlay-name { font-size: 9vh; font-weight: 900; line-height: 1.05; color: #fff; }
-.overlay-sub { font-size: 2.6vh; color: rgba(255, 255, 255, 0.85); margin-top: 1vh; }
-
-/* ------------------------------------------------- HABILLAGES PAR ÉVÉNEMENT */
-
-/*
-  Sacre du roi : or profond plutôt que le jaune plat, texte gravé, et une
-  couronne qui domine. C'est l'écran le plus rare de la soirée, il a le droit
-  d'être le plus habillé.
-*/
-.overlay[data-flavor="king"] .overlay-card {
-  background: linear-gradient(160deg, #ffb300 0%, #ff8f00 45%, #e65100 100%);
-  box-shadow: 0 0 12vh rgba(255, 193, 7, 0.55);
-}
-.overlay[data-flavor="king"] .overlay-title {
-  font-size: 6vh;
-  color: #fff9e5;
-  text-shadow: 0 0.4vh 0 rgba(0, 0, 0, 0.25);
-}
-.overlay[data-flavor="king"] .overlay-name {
-  font-size: 11vh;
-  text-shadow: 0 0.5vh 1.2vh rgba(0, 0, 0, 0.3);
-}
-.overlay[data-flavor="king"] .overlay-icon .icon { width: 17vh; height: 17vh; }
-.overlay[data-flavor="king"] .overlay-rays { animation-duration: 11s; }
-
-/* Victoire ordinaire : même or, sans la surenchère du sacre. */
-.overlay[data-flavor="victory"] .overlay-card {
-  background: linear-gradient(160deg, #ffca28 0%, #ffa000 100%);
-}
-
-/*
-  Game over : l'exact inverse du sacre. Fond sombre au lieu du rouge vif —
-  le rouge plein donnait un panneau d'alerte, pas une sortie de jeu — halo
-  éteint, rayons quasi invisibles et nom barré comme sur la carte du joueur.
-*/
-.overlay[data-flavor="gameover"] .overlay-card {
-  background: linear-gradient(160deg, #2b0d14 0%, #7f0b23 60%, #b71c1c 100%);
-}
-.overlay[data-flavor="gameover"] .overlay-rays { opacity: 0.35; animation-duration: 30s; }
-.overlay[data-flavor="gameover"] .overlay-glow {
-  background: radial-gradient(circle at 50% 45%, rgba(255, 23, 68, 0.5), transparent 65%);
-}
-.overlay[data-flavor="gameover"] .overlay-title { color: #ff8a80; }
-.overlay[data-flavor="gameover"] .overlay-name {
-  text-decoration: line-through;
-  text-decoration-thickness: 0.6vh;
-  text-decoration-color: rgba(255, 82, 82, 0.85);
-}
-
-/* ------------------------------------------------------------- OLYMPIADE */
-
-/*
-  Classement d'une olympiade, diffusé pendant la soirée.
-
-  Même grammaire que le reste de la page : fonds plats, pas de flou, tailles en
-  vh pour rester lisibles de l'autre bout de la pièce. La grille est déclarée
-  une seule fois sur le conteneur et héritée par l'en-tête comme par les
-  lignes — deux grilles distinctes se désalignent dès qu'un nom d'équipe est
-  plus long que les autres.
-*/
-
-.olympiad {
-  height: 100%;
-  padding: var(--safe-y) var(--safe-x);
-  display: flex;
-  flex-direction: column;
-  gap: 2.4vh;
-}
-
-.oly-header {
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(6, 11, 9, 0.88);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 2vw;
-}
-
-.oly-title {
-  font-size: 5.4vh;
-  font-weight: 900;
-  line-height: 1.05;
-}
-
-.oly-date {
-  font-size: 2.4vh;
-  color: var(--muted);
-  margin-top: 0.6vh;
-}
-
-/* « samedi 15 août » arrive en minuscules du côté Java : seule la première
-   lettre est reprise, `capitalize` mettrait aussi « Août » en majuscule. */
-.oly-date::first-letter { text-transform: uppercase; }
-
-.oly-badge {
-  padding: 1.2vh 2vw;
-  border-radius: 99px;
-  background: rgba(255, 109, 0, 0.16);
-  border: 0.28vh solid var(--primary);
-  color: var(--primary);
-  font-size: 2.4vh;
-  font-weight: 900;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.oly-table {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  /* Centré verticalement : à trois équipes, un tableau collé en haut laisse la
-     moitié basse de la télé vide, et l'étirer donnerait des lignes hautes
-     comme des cartes. */
   justify-content: center;
-  gap: 1.1vh;
-  /* Rang, équipe, une colonne par épreuve, total. Le nombre d'épreuves vient
-     du message : la page n'en connaît aucune à l'avance. */
-  --oly-columns: 5;
 }
-
-.oly-row {
-  display: grid;
-  grid-template-columns: 6vh minmax(18vw, 1.6fr) repeat(var(--oly-columns), 1fr) 12vh;
-  align-items: center;
-  gap: 1vw;
-}
-
-.oly-head {
-  padding: 0 1.6vh;
-  color: var(--muted);
-  font-size: 2vh;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.oly-head .oly-cell,
-.oly-head .oly-total { text-align: center; }
-
-.oly-team {
-  background: var(--surface);
-  border-radius: 1.6vh;
-  padding: 1.6vh;
-  border-left: 1vh solid var(--team-color, var(--primary));
-}
-
-/* Le podium se voit sans lire les chiffres : la première ligne est teintée. */
-.oly-team.lead { background: rgba(255, 109, 0, 0.12); }
-
-.oly-rank {
-  font-size: 4.2vh;
-  font-weight: 900;
-  color: var(--primary);
+.overlay-card {
+  min-width: 64rem;
+  max-width: 110rem;
+  padding: 5.6rem 7.2rem;
+  border-radius: 4rem;
+  background: var(--surface-2);
   text-align: center;
 }
+.overlay-icon { height: 12rem; color: var(--laiton); }
+.overlay-icon svg { width: 12rem; height: 12rem; }
+.overlay-title { margin-top: 2rem; font-size: 3rem; font-weight: 700; color: var(--laiton); }
+.overlay-name { margin-top: 0.8rem; font-size: 8.4rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; }
+.overlay-sub { margin-top: 1.2rem; font-size: 2.8rem; color: var(--texte-2); }
+.overlay-sub:empty { display: none; }
+.overlay[data-flavor="victory"] .overlay-card { background: var(--marque); }
+.overlay[data-flavor="king"] .overlay-card { background: var(--laiton); color: var(--sur-laiton); }
+.overlay[data-flavor="king"] .overlay-icon,
+.overlay[data-flavor="king"] .overlay-title,
+.overlay[data-flavor="king"] .overlay-sub { color: var(--sur-laiton); }
+.overlay[data-flavor="gameover"] .overlay-card { background: var(--erreur-fond); }
+.overlay[data-flavor="gameover"] .overlay-icon,
+.overlay[data-flavor="gameover"] .overlay-title { color: var(--erreur); }
 
-.oly-name {
-  font-size: 3.4vh;
-  font-weight: 900;
-  line-height: 1.1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* ----------------------------------------------------------- MOUVEMENTS */
 
-.oly-members {
-  font-size: 1.9vh;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.oly-cell {
-  text-align: center;
-  font-size: 3vh;
-  font-weight: 900;
-}
-
-/* Épreuve non disputée : le tiret reste discret, il ne doit pas se lire comme
-   un zéro marqué. */
-.oly-cell.empty { color: var(--muted); opacity: 0.5; font-weight: 700; }
-
-.oly-value {
-  display: block;
-  font-size: 1.7vh;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.oly-total {
-  text-align: center;
-  font-size: 4.4vh;
-  font-weight: 900;
-  color: var(--primary);
-}
-
-.oly-empty {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  font-size: 3vh;
-  color: var(--muted);
-  text-align: center;
+.bump { animation: bump 260ms ease-out; }
+.pop { animation: pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.quake { animation: quake 420ms linear; }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.07); } 100% { transform: scale(1); } }
+@keyframes pop { from { transform: scale(0.88); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes quake {
+  0%, 100% { transform: translateX(0); }
+  15%, 55% { transform: translateX(-0.9rem); }
+  35%, 75% { transform: translateX(0.9rem); }
 }

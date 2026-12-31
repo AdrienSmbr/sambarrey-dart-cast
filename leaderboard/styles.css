@@ -1,521 +1,236 @@
 /*
-  Reprend la palette claire de l'app (Color.kt/Theme.kt, LightColorScheme) et
-  la mise en page de Podium.kt : carte champion en dégradé or, dauphins en
-  cartes réduites, reste du classement en lignes sobres. Pensé pour un
-  téléphone en portrait — contrairement au receiver Chromecast, cette page
-  n'a pas de contrainte de recul TV.
+  Classement web de Sambarrey Dart, pensé d'abord pour un téléphone tenu en main.
+  Mêmes couleurs que l'application ; clair ou sombre selon le réglage du téléphone.
 */
 
 :root {
-  --bg: #f0f2f5;
-  --surface: #ffffff;
-  --surface-2: #e2e7ed;
-  --text: #111827;
-  --muted: #4b5563;
-  --primary: #ff6d00;
-
-  --gold-tint: #f2b705;
-  --gold-deep: #8a6100;
-  --silver-tint: #9fa8b2;
-  --silver-deep: #5a626b;
-  --bronze-tint: #c1783c;
-  --bronze-deep: #74441e;
+  color-scheme: dark;
+  --marque: #0F3A2D; --ivoire: #F4F1EA; --laiton: #D9B36A;
+  --fond: #0A120F; --surface: #121C18; --surface-2: #1B2A24; --filet: #263830;
+  --texte: #F4F1EA; --texte-2: #A9B3AD; --texte-3: #8A968F;
+  --action: #D9B36A; --sur-action: #0A120F;
+  --voile: rgba(6, 11, 9, 0.72);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --fond: #F4F1EA; --surface: #FFFFFF; --surface-2: #EAE5DA; --filet: #DDD7CA;
+    --texte: #10201A; --texte-2: #46544D; --texte-3: #5E6B64;
+    --action: #0F3A2D; --sur-action: #F4F1EA;
+    --voile: rgba(16, 32, 26, 0.45);
+  }
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-html, body {
-  min-height: 100%;
-  background: var(--bg);
-  color: var(--text);
-  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+body {
+  min-height: 100vh;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Roboto", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
+body.locked { overflow: hidden; }
 
 .hidden { display: none !important; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 
 #app {
-  max-width: min(640px, 94vw);
+  max-width: 680px;
   margin: 0 auto;
-  padding: clamp(16px, 4vw, 24px) clamp(12px, 4vw, 16px) 48px;
+  padding: 20px 16px calc(40px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Au-delà du téléphone (tablette posée à plat, navigateur de bureau), la
-   colonne unique reste lisible mais gagne en confort plutôt que de rester
-   collée à la largeur d'un écran de poche. */
-@media (min-width: 720px) {
-  #app { max-width: 760px; }
+/* -------------------------------------------------------------- EN-TÊTE */
+
+.logo { display: block; flex: none; background: var(--marque); border-radius: 22.37%; }
+.topbar { display: flex; align-items: center; min-height: 36px; }
+.topbar .logo { width: 36px; height: 36px; margin-right: 10px; }
+.brand { font-size: 17px; font-weight: 300; letter-spacing: -0.02em; }
+.updated { margin-left: auto; padding-left: 12px; font-size: 13px; color: var(--texte-2); text-align: right; }
+h1 { margin: 20px 0 16px; font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; }
+
+.state { padding: 72px 16px; text-align: center; color: var(--texte-2); }
+.state .logo { width: 88px; height: 88px; margin: 0 auto 20px; }
+.button {
+  min-height: 50px;
+  margin-top: 20px;
+  padding: 0 28px;
+  border-radius: 16px;
+  background: var(--action);
+  color: var(--sur-action);
+  font-weight: 700;
 }
 
-.topbar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-/* Masthead sobre : un kicker fin au-dessus d'un titre plus affirmé, plutôt
-   qu'un simple <h1> — "de la prestance" sans ajouter d'image. */
-.kicker {
-  font-size: clamp(11px, 2.6vw, 13px);
-  font-weight: 800;
-  letter-spacing: 0.28em;
-  color: var(--primary);
-  margin-bottom: 2px;
-}
-.topbar h1 {
-  font-size: clamp(24px, 6vw, 36px);
-  font-weight: 900;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-}
-.updated { font-size: clamp(12px, 2.8vw, 14px); color: var(--muted); padding-bottom: 3px; }
+/* -------------------------------------------------------------- ONGLETS */
 
-.state {
-  text-align: center;
-  color: var(--muted);
-  padding: 60px 16px;
-  font-size: 15px;
-}
-
-/* Loader : même bullseye qui pulse que l'écran d'attente du receiver
-   Chromecast — cohérent avec le reste de l'identité, pas un simple spinner. */
-.loader-board {
-  position: relative;
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 20px;
+.tabs {
   display: grid;
-  place-items: center;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 16px;
+  background: var(--surface);
 }
-.loader-ring {
-  position: absolute;
-  inset: 0;
+.tab {
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 13px;
+  color: var(--texte-2);
+  font-size: 15px;
+  font-weight: 700;
+  transition: background-color 150ms, color 150ms;
+}
+.tab[aria-selected="true"] { background: var(--action); color: var(--sur-action); }
+
+/* --------------------------------------------------------------- PODIUM */
+
+.avatar {
+  flex: none;
+  width: 1em;
+  height: 1em;
   border-radius: 50%;
-  border: 3px solid color-mix(in srgb, var(--primary) 35%, transparent);
-  animation: loaderPulse 3.2s ease-in-out infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.loader-ring:nth-child(2) { inset: 22%; animation-delay: 0.4s; }
-.loader-bull { width: 18%; height: 18%; border-radius: 50%; background: var(--primary); }
-@keyframes loaderPulse {
-  0%, 100% { transform: scale(1); opacity: 0.55; }
-  50% { transform: scale(1.08); opacity: 1; }
+.avatar span { font-size: 0.44em; line-height: 1; font-weight: 700; }
+
+.podium { margin-top: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.step { min-width: 0; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 20px; }
+.step .avatar { font-size: 56px; }
+.step.first .avatar { font-size: 72px; }
+.step .name { margin-top: 10px; font-size: 17px; }
+.step.first .name { font-size: 21px; }
+.step .wins { font-size: 14px; color: var(--texte-2); }
+.step .games { font-size: 13px; color: var(--texte-3); }
+.block {
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--texte-3);
+  font-size: 48px;
+  line-height: 1;
+  font-weight: 700;
+}
+.step.first .block { height: 150px; background: var(--marque); color: var(--laiton); }
+.step.second .block { height: 108px; }
+.step.third .block { height: 80px; }
+
+.name { max-width: 100%; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.joke { margin: 18px 12px 0; text-align: center; font-size: 14px; color: var(--texte-2); }
+
+/* --------------------------------------------------------------- LISTES */
+
+.list { margin-top: 20px; border-radius: 20px; background: var(--surface); overflow: hidden; }
+.list:empty { display: none; }
+.row {
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.row + .row { border-top: 1px solid var(--filet); }
+.row .rank { flex: none; width: 24px; margin-right: 6px; font-weight: 700; color: var(--texte-3); }
+.row .avatar { font-size: 36px; margin-right: 12px; }
+.row .name { flex: 1; min-width: 0; font-weight: 600; }
+.row .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row .sub { font-size: 13px; color: var(--texte-2); }
+.row .points { flex: none; min-width: 62px; margin-left: 12px; text-align: right; font-weight: 700; }
+.row:focus-visible { outline-offset: -3px; border-radius: 20px; }
+@media (hover: hover) { .row:hover { background: var(--surface-2); } }
+
+.modes { flex: none; margin-left: 10px; display: grid; grid-template-columns: repeat(4, 50px); }
+.mode { display: flex; flex-direction: column; align-items: center; }
+.mode b { font-size: 16px; }
+.mode span { font-size: 12px; color: var(--texte-2); }
+@media (max-width: 420px) {
+  .row.by-mode { flex-wrap: wrap; }
+  .modes { width: 100%; margin: 10px 0 0; grid-template-columns: repeat(4, 1fr); }
 }
 
-/* Blague perso sous le podium — discrète, pas un vrai message d'état. */
-.joke {
-  text-align: center;
-  font-size: 13px;
-  font-style: italic;
-  color: var(--muted);
-  margin: -8px 0 20px;
-  padding: 0 12px;
-}
+.hint { margin-top: 16px; text-align: center; font-size: 14px; color: var(--texte-3); }
 
-/* --------------------------------------------------------------- ACCUEIL */
+/* ---------------------------------------------------------------- FICHE */
 
 .overlay {
   position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--text) 55%, transparent);
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 10;
   padding: 24px;
-}
-.welcome-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.welcome-card {
-  position: relative;
-  background: var(--surface);
-  border-radius: 20px;
-  padding: 32px 28px;
-  max-width: 360px;
-  text-align: center;
-  box-shadow: 0 20px 60px color-mix(in srgb, var(--text) 25%, transparent);
-}
-.welcome-card h2 { font-size: 22px; font-weight: 900; margin: 6px 0 10px; }
-.welcome-card p:not(.kicker) { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
-.welcome-close {
-  border: none;
-  border-radius: 999px;
-  padding: 12px 28px;
-  background: var(--primary);
-  color: #fff;
-  font-weight: 800;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.podium { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
-
-/* ------------------------------------------------------------- CHAMPION */
-
-.champion-frame {
-  border-radius: 22px;
-  padding: 2px;
-  background: linear-gradient(90deg, var(--gold-deep), var(--gold-tint), var(--gold-deep));
-}
-.champion-card {
-  border-radius: 20px;
-  background: var(--surface);
-  padding: 20px;
+  background: var(--voile);
   display: flex;
   align-items: center;
-  gap: 18px;
+  justify-content: center;
 }
-.champion-card .medal-avatar { --medal-tint: var(--gold-tint); }
-.champion-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.champion-kicker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: clamp(12px, 2.8vw, 14px);
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--gold-tint);
-}
-.medal-icon { width: 1.4em; height: 1.4em; flex: none; }
-.runner-kicker .medal-icon { width: 1.2em; height: 1.2em; }
-.champion-name {
-  font-size: clamp(24px, 7vw, 38px);
-  font-weight: 900;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--chip-color, var(--primary)) 14%, transparent);
-}
-.chip .value { font-weight: 800; font-size: clamp(14px, 3.4vw, 17px); }
-.chip .label { font-size: clamp(11px, 2.6vw, 13px); color: var(--muted); }
-
-/* ------------------------------------------------------------- DAUPHINS */
-
-.runners { display: flex; gap: 12px; }
-.runner-card {
-  flex: 1;
-  min-width: 0;
-  border-radius: 18px;
-  background: var(--surface-2);
-  padding: 12px 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.runner-card.silver .medal-avatar { --medal-tint: var(--silver-tint); }
-.runner-card.bronze .medal-avatar { --medal-tint: var(--bronze-tint); }
-.runner-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.runner-kicker {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: clamp(10px, 2.4vw, 12px);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-}
-.runner-card.silver .runner-kicker { color: var(--silver-tint); }
-.runner-card.bronze .runner-kicker { color: var(--bronze-tint); }
-.runner-name {
-  font-size: clamp(13px, 3.4vw, 16px);
-  font-weight: 800;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.runner-sub { font-size: clamp(11px, 2.6vw, 13px); color: var(--muted); }
-
-/* ------------------------------------------------------- AVATAR À MÉDAILLE */
-
-.medal-avatar {
-  --medal-tint: var(--primary);
-  position: relative;
-  flex: none;
-}
-.medal-ring {
-  border-radius: 50%;
-  border: 4px solid var(--medal-tint);
-  display: grid;
-  place-items: center;
-}
-.champion-card .medal-ring { width: clamp(76px, 20vw, 96px); height: clamp(76px, 20vw, 96px); }
-.runner-card .medal-ring { width: clamp(44px, 12vw, 52px); height: clamp(44px, 12vw, 52px); border-width: 3px; }
-
-.avatar {
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-weight: 800;
-}
-.champion-card .avatar { width: clamp(66px, 17vw, 84px); height: clamp(66px, 17vw, 84px); font-size: clamp(26px, 7vw, 34px); }
-.runner-card .avatar { width: clamp(38px, 10vw, 44px); height: clamp(38px, 10vw, 44px); font-size: clamp(15px, 4vw, 18px); }
-
-.medal-pill {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  background: var(--medal-tint);
-  color: #fff;
-  font-weight: 900;
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 2px solid var(--surface);
-}
-
-/* ------------------------------------------------------------------ RESTE */
-
-.rest { display: flex; flex-direction: column; gap: 8px; }
-.rest-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface-2) 50%, transparent);
-}
-.rest-position { width: 22px; font-weight: 700; color: var(--muted); text-align: center; flex: none; }
-.rest-avatar {
-  width: clamp(28px, 8vw, 34px);
-  height: clamp(28px, 8vw, 34px);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: clamp(12px, 3.2vw, 15px);
-  flex: none;
-}
-.rest-name {
-  flex: 1;
-  min-width: 0;
-  font-weight: 700;
-  font-size: clamp(14px, 3.6vw, 16px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rest-sub { font-size: clamp(12px, 2.8vw, 14px); color: var(--muted); flex: none; }
-
-/* --------------------------------------------------------------- ONGLETS */
-
-/* Reprend le TabRow Podium / Détail par mode de LeaderboardScreen.kt côté
-   app : deux vues du même classement plutôt qu'une page par onglet. */
-.tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  margin-bottom: 18px;
-}
-.tab {
-  flex: 1;
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-family: inherit;
-  font-weight: 800;
-  font-size: clamp(13px, 3.2vw, 15px);
-  padding: 10px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background-color 160ms, color 160ms;
-}
-.tab.active {
-  background: var(--surface);
-  color: var(--primary);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent);
-}
-
-/* ------------------------------------------------------- DÉTAIL PAR MODE */
-
-.mode-list { display: flex; flex-direction: column; gap: 8px; }
-.mode-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--muted) 15%, transparent);
-  flex-wrap: wrap;
-}
-.mode-row-avatar {
-  width: clamp(30px, 8vw, 36px);
-  height: clamp(30px, 8vw, 36px);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: clamp(13px, 3.2vw, 15px);
-  flex: none;
-}
-.mode-row-name {
-  font-weight: 800;
-  font-size: clamp(13px, 3.4vw, 15px);
-  min-width: 25%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mode-row-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex: 1;
-  justify-content: flex-end;
-}
-.mode-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--primary) 12%, transparent);
-}
-.mode-chip .value {
-  font-weight: 800;
-  font-size: clamp(12px, 3vw, 14px);
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-}
-.mode-chip .label { font-size: clamp(10px, 2.4vw, 11px); color: var(--muted); }
-
-/* ------------------------------------------------------------ FICHE JOUEUR */
-
-/* Toute ligne du classement s'ouvre : un retour au doigt suffit à le faire
-   comprendre, un libellé « voir la fiche » sur chaque ligne serait du bruit. */
-.openable { cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease; }
-.openable:hover,
-.openable:focus-visible {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 14%, transparent);
-  outline: none;
-}
-.openable:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-
-.board-hint {
-  margin-top: 18px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* Le fond ne défile plus derrière la fiche : au doigt, deux zones défilantes
-   superposées donnent l'impression que la page a décroché. */
-body.sheet-open { overflow: hidden; }
-
 .sheet {
-  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  padding: 20px 20px 0;
+  border-radius: 24px;
+  background: var(--fond);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  width: min(560px, 100%);
-  max-height: 90vh;
-  background: var(--surface);
-  border-radius: 22px;
-  padding: clamp(16px, 4vw, 24px);
-  box-shadow: 0 20px 60px color-mix(in srgb, var(--text) 30%, transparent);
 }
+/* Au téléphone, la fiche monte du bas de l'écran, sous le pouce. */
+@media (max-width: 600px) {
+  .sheet-overlay { padding: 0; align-items: flex-end; }
+  .sheet { border-radius: 24px 24px 0 0; }
+}
+.sheet-head { flex: none; display: flex; align-items: center; }
+.sheet-head .avatar { font-size: 56px; }
+.sheet-identity { flex: 1; min-width: 0; margin: 0 12px; }
+.sheet-identity h2 { font-size: 26px; line-height: 1.15; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-identity p { font-size: 14px; color: var(--texte-2); }
+.close { flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; }
+.close svg { width: 22px; height: 22px; }
 
-.sheet-head { display: flex; align-items: center; gap: 14px; }
-.sheet-avatar {
-  width: clamp(48px, 12vw, 60px);
-  height: clamp(48px, 12vw, 60px);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-weight: 900;
-  font-size: clamp(20px, 5vw, 26px);
-  flex: none;
-}
-.sheet-identity { flex: 1; min-width: 0; }
-.sheet-identity h2 {
-  font-size: clamp(20px, 5.4vw, 28px);
-  font-weight: 900;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sheet-subtitle { font-size: clamp(12px, 3vw, 14px); color: var(--muted); }
-.sheet-close {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-}
+.kpis { flex: none; margin: 18px 0 14px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.kpi + .kpi { border-left: 1px solid var(--filet); }
+.kpi b { display: block; font-size: 26px; line-height: 1.15; }
+.kpi span { font-size: 13px; color: var(--texte-2); }
 
-.sheet-kpis { display: flex; gap: 8px; }
-.kpi {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 6px;
-  border-radius: 12px;
-  background: var(--surface-2);
-}
-.kpi.primary { background: var(--primary); color: #fff; }
-.kpi .value { font-weight: 900; font-size: clamp(17px, 4.4vw, 22px); font-variant-numeric: tabular-nums; }
-.kpi .label { font-size: clamp(10px, 2.6vw, 12px); color: var(--muted); }
-.kpi.primary .label { color: color-mix(in srgb, #fff 80%, transparent); }
-
-.sheet-tabs { margin: 0; }
-
-/* Seul le corps défile : l'en-tête et les onglets restent atteignables même
-   sur la fiche la plus longue (l'onglet par mode fait trois tableaux). */
+.sheet .tabs { flex: none; grid-auto-columns: auto; }
+.sheet .tab { font-size: 14px; }
 .sheet-body {
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-right: 2px;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 14px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
+.card { padding: 16px 18px; border-radius: 20px; background: var(--surface); }
+.card + .card, .note + .card { margin-top: 12px; }
+.card h3 { margin-bottom: 8px; font-size: 18px; }
+.stat { display: flex; align-items: baseline; justify-content: space-between; padding: 5px 0; font-size: 15px; }
+.stat span { color: var(--texte-2); }
+.stat b { flex: none; margin-left: 12px; text-align: right; }
+.stat.key b { color: var(--action); font-size: 18px; }
+.rule { height: 1px; margin: 8px 0; background: var(--filet); }
+.note { padding: 14px 18px; border-radius: 20px; background: var(--surface-2); font-size: 14px; color: var(--texte-2); }
 
-.stat-card {
-  border-radius: 16px;
-  background: var(--surface-2);
-  padding: clamp(12px, 3.5vw, 18px);
-}
-.stat-card h3 {
-  font-size: clamp(15px, 3.8vw, 18px);
-  font-weight: 900;
-  color: var(--accent, var(--primary));
-  margin-bottom: 8px;
-}
-.stat-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 3px 0;
-}
-.stat-label { font-size: clamp(12px, 3.2vw, 14px); color: var(--muted); }
-.stat-value {
-  font-size: clamp(13px, 3.4vw, 15px);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.stat-row.highlighted .stat-value { color: var(--accent, var(--primary)); }
-.stat-separator {
-  height: 1px;
-  margin: 8px 0;
-  background: color-mix(in srgb, var(--muted) 22%, transparent);
-}
+/* Palmarès des chiffres : barre relative au chiffre le plus touché. */
+.number { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 34px; }
+.number b { font-size: 16px; }
+.number .track { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.number .bar { display: block; height: 100%; border-radius: 6px; background: var(--action); }
+.number .hits { text-align: right; font-size: 15px; color: var(--texte-2); }
+
+/* -------------------------------------------------------------- ACCUEIL */
+
+.welcome-card { max-width: 360px; padding: 32px 28px; border-radius: 28px; background: var(--fond); text-align: center; }
+.welcome-card .logo { width: 88px; height: 88px; margin: 0 auto 20px; }
+.welcome-card h2 { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; }
+.welcome-card p { margin-top: 8px; color: var(--texte-2); }
+.welcome-card .button { width: 100%; }
+#confetti { position: fixed; top: 0; left: 0; z-index: 11; width: 100%; height: 100%; pointer-events: none; }
+#confetti:not(.on) { display: none; }
