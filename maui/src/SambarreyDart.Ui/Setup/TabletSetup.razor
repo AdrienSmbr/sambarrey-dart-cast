@@ -1,0 +1,50 @@
+@using SambarreyDart.Presentation.Setup
+@* Tablette : tout sur une page, les réglages fins dans une fenêtre. *@
+<div class="page setup-page">
+    <header class="page-head">
+        <h1 class="title">Nouvelle partie</h1>
+        <CastButton />
+    </header>
+    <div class="setup-columns">
+        <main class="setup-main">
+            <div class="setup-label">
+                <span class="caps">Jeu</span>
+                <Segmented TValue="bool" Class="setup-duo" Label="Solo ou duo" Options="Modes" Value="Model.Setup.GameType.IsTeamMode()"
+                           ValueChanged="isDuo => Model.Update(setup => setup.SetDuo(isDuo))" />
+            </div>
+            <GameChoice Model="Model" />
+            <div class="setup-label">
+                <span class="caps">Joueurs</span>
+                @if (Model.Players.Count > 0)
+                {
+                    <SelectionCount Count="Model.Setup.SelectedIds.Count" />
+                }
+            </div>
+            <div class="setup-players-scroll">
+                <PlayerPicker Model="Model" />
+            </div>
+            @if (Model.Players.Count > 0 || !Model.IsLoaded)
+            {
+                <button type="button" class="button button-primary button-large setup-start" disabled="@(!Model.CanStart)"
+                        @onclick="Model.OpenConfiguration">Configurer et démarrer</button>
+            }
+        </main>
+        <aside class="setup-aside">
+            <div class="setup-label"><span class="caps">Parties en cours</span></div>
+            @if (Model.Matches.Count > 0)
+            {
+                <ResumeList Model="Model" />
+            }
+            else if (Model.IsLoaded)
+            {
+                <p class="card muted">Aucune partie à reprendre.</p>
+            }
+        </aside>
+    </div>
+</div>
+
+@code {
+    private static readonly (bool, string)[] Modes = [(false, "Solo"), (true, "Duo")];
+
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+}

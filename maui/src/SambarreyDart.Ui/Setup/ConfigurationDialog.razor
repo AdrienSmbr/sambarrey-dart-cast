@@ -1,0 +1,15 @@
+@using SambarreyDart.Presentation.Setup
+<Modal Title="@($"Paramètres de la partie : {Model.Setup.Label}")" Width="600" OnClose="Model.CloseDialog">
+    <ChildContent>
+        <VariantOptions Model="Model" />
+        <RuleOptions Model="Model" />
+    </ChildContent>
+    <Actions>
+        <button type="button" class="button" @onclick="Model.CloseDialog">Annuler</button>
+        <button type="button" class="button button-primary" disabled="@(!Model.CanStart)" @onclick="Model.StartAsync"><Icon Name="play" Size="18" /><span>Lancer le jeu</span></button>
+    </Actions>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+}

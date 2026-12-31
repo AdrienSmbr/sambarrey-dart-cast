@@ -1,0 +1,165 @@
+using System.Buffers;
+using System.Text;
+using System.Text.Json;
+using SambarreyDart.Cloud.Leaderboard;
+using SambarreyDart.Presentation.Settings;
+
+namespace SambarreyDart.Presentation.Leaderboard;
+
+/// <summary>Totaux d'un joueur dans l'ancien classement en ligne.</summary>
+/// <param name="ColorHex">Couleur telle que publiée (<c>#RRGGBB</c>).</param>
+/// <param name="X01Ppr">Moyenne par volée au 301/501 ; <c>null</c> si le joueur n'y a jamais joué.</param>
+public sealed record ArchivedPlayer(
+    string Name, string ColorHex, long Wins, long Games, long Seconds, long Thirds, long PodiumPoints, double? X01Ppr);
+
+/// <summary>
+/// Copie locale des totaux de l'ancien classement en ligne, prise au premier lancement.
+///
+/// Ces totaux ne se recalculent pas (les parties qui les ont produits ne sont pas là) : ils sont gardés à
+/// part de la base, et s'effacent devant elle dès que les vraies parties ont été importées.
+/// </summary>
+public sealed class ArchivedLeaderboard(IKeyValueStore store)
+{
+    private const string SnapshotKey = "archived_leaderboard";
+    private const string SupersededKey = "archived_leaderboard_superseded";
+
+    private readonly object _gate = new();
+    private Snapshot? _snapshot;
+
+    /// <summary>Levé après <see cref="Store"/> et <see cref="MarkSuperseded"/>, sur le thread de l'appelant.</summary>
+    public event Action? Changed;
+
+    /// <summary>Les joueurs, dans l'ordre du classement publié. Vide si rien n'a été récupéré.</summary>
+    public IReadOnlyList<ArchivedPlayer> Players => Current.Players;
+
+    /// <summary>Date de la dernière publication de l'ancien classement.</summary>
+    public DateTimeOffset? UpdatedAt => Current.UpdatedAt;
+
+    /// <summary>Vrai s'il y a des totaux à montrer et qu'aucune vraie partie n'est venue les remplacer.</summary>
+    public bool IsVisible => Players.Count > 0 && !store.GetBool(SupersededKey, false);
+
+    /// <summary>Lu au premier besoin : construire le service ne coûte rien au démarrage.</summary>
+    private Snapshot Current
+    {
+        get
+        {
+            lock (_gate) return _snapshot ??= Read(store.GetString(SnapshotKey));
+        }
+    }
+
+    /// <summary>Remplace la copie. Un classement sans joueur est ignoré : il effacerait une copie utile.</summary>
+    public void Store(RemoteLeaderboard leaderboard)
+    {
+        var players = new List<ArchivedPlayer>(leaderboard.Players.Count);
+        foreach (var fields in leaderboard.Players)
+        {
+            if (Text(fields, "name") is not { } name || string.IsNullOrWhiteSpace(name)) continue;
+            var ppr = Number(fields, "x01PPR");
+            players.Add(new ArchivedPlayer(
+                name.Trim(),
+                Text(fields, "avatarColorHex") ?? "",
+                (long)Number(fields, "totalWins"),
+                (long)Number(fields, "gamesPlayed"),
+                (long)Number(fields, "secondPlaces"),
+                (long)Number(fields, "thirdPlaces"),
+                (long)Number(fields, "podiumPoints"),
+                ppr > 0 ? ppr : null));
+        }
+        if (players.Count == 0) return;
+
+        var snapshot = new Snapshot(leaderboard.UpdatedAt, players);
+        lock (_gate)
+        {
+            store.SetString(SnapshotKey, Write(snapshot));
+            _snapshot = snapshot;
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>De vraies parties ont été importées : l'archive ferait double compte, elle n'est plus montrée.</summary>
+    public void MarkSuperseded()
+    {
+        if (store.GetBool(SupersededKey, false)) return;
+        store.SetBool(SupersededKey, true);
+        Changed?.Invoke();
+    }
+
+    private static string? Text(IReadOnlyDictionary<string, object?> fields, string key) =>
+        fields.TryGetValue(key, out var value) ? value as string : null;
+
+    private static double Number(IReadOnlyDictionary<string, object?> fields, string key) =>
+        fields.TryGetValue(key, out var value)
+            ? value switch
+            {
+                long number => number,
+                int number => number,
+                double number when double.IsFinite(number) => number,
+                _ => 0,
+            }
+            : 0;
+
+    private static string Write(Snapshot snapshot)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            if (snapshot.UpdatedAt is { } date) writer.WriteNumber("updatedAt", date.ToUnixTimeMilliseconds());
+            writer.WriteStartArray("players");
+            foreach (var player in snapshot.Players)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("name", player.Name);
+                writer.WriteString("color", player.ColorHex);
+                writer.WriteNumber("wins", player.Wins);
+                writer.WriteNumber("games", player.Games);
+                writer.WriteNumber("seconds", player.Seconds);
+                writer.WriteNumber("thirds", player.Thirds);
+                writer.WriteNumber("podiumPoints", player.PodiumPoints);
+                if (player.X01Ppr is { } ppr) writer.WriteNumber("x01Ppr", ppr);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    /// <summary>Une copie absente ou abîmée vaut une copie vide : elle ne doit jamais empêcher l'app de s'ouvrir.</summary>
+    private static Snapshot Read(string? json)
+    {
+        if (string.IsNullOrEmpty(json)) return Snapshot.Empty;
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            var players = new List<ArchivedPlayer>();
+            foreach (var player in root.GetProperty("players").EnumerateArray())
+            {
+                players.Add(new ArchivedPlayer(
+                    player.GetProperty("name").GetString() ?? "",
+                    player.GetProperty("color").GetString() ?? "",
+                    player.GetProperty("wins").GetInt64(),
+                    player.GetProperty("games").GetInt64(),
+                    player.GetProperty("seconds").GetInt64(),
+                    player.GetProperty("thirds").GetInt64(),
+                    player.GetProperty("podiumPoints").GetInt64(),
+                    player.TryGetProperty("x01Ppr", out var ppr) ? ppr.GetDouble() : null));
+            }
+            DateTimeOffset? updatedAt = root.TryGetProperty("updatedAt", out var date)
+                ? DateTimeOffset.FromUnixTimeMilliseconds(date.GetInt64())
+                : null;
+            return new Snapshot(updatedAt, players);
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException
+                                          or FormatException or ArgumentOutOfRangeException)
+        {
+            return Snapshot.Empty;
+        }
+    }
+
+    private sealed record Snapshot(DateTimeOffset? UpdatedAt, IReadOnlyList<ArchivedPlayer> Players)
+    {
+        public static readonly Snapshot Empty = new(null, []);
+    }
+}
