@@ -1,0 +1,86 @@
+@using SambarreyDart.Presentation.Audio
+@using SambarreyDart.Ui.History
+@using SambarreyDart.Ui.Leaderboard
+@using SambarreyDart.Ui.Players
+@using SambarreyDart.Ui.Scoreboard
+@using SambarreyDart.Ui.Settings
+@using SambarreyDart.Ui.Setup
+@using SambarreyDart.Ui.Training
+@implements IDisposable
+@inject Navigator Navigator
+@inject IAppPreferences Preferences
+@inject GameAudioPreferencesBinding AudioBinding
+@* Racine de l'app : thème, écran courant, barre du bas, dialogues. *@
+<div class="app" data-theme="@Theme">
+    <ErrorBoundary @ref="_errors">
+        <ChildContent>
+            <CascadingValue Value="Navigator.Current.Parameters" IsFixed="true" @key="Navigator.Current.Key">
+                @switch (Navigator.Current.Route)
+                {
+                    case Routes.Players: <PlayersPage />; break;
+                    case Routes.History: <HistoryPage />; break;
+                    case Routes.Leaderboard: <LeaderboardPage />; break;
+                    case Routes.Training: <TrainingPage />; break;
+                    case Routes.TrainingSession: <TrainingSessionPage />; break;
+                    case Routes.Settings: <SettingsPage />; break;
+                    case Routes.DevLab: <DevLabPage />; break;
+                    case Routes.Scoreboard: <ScoreboardPage />; break;
+                    default: <SetupPage />; break;
+                }
+            </CascadingValue>
+        </ChildContent>
+        <ErrorContent Context="error">
+            <div class="page crash">
+                <h1 class="title">Un problème est survenu</h1>
+                <p>Rien n'est perdu : chaque lancer est enregistré dès qu'il est saisi.</p>
+                <button type="button" class="button button-primary" @onclick="RecoverAsync">Revenir à l'accueil</button>
+                <pre class="crash-detail">@error.Message</pre>
+            </div>
+        </ErrorContent>
+    </ErrorBoundary>
+    @if (Navigator.IsTabVisible)
+    {
+        <BottomBar />
+    }
+    <DialogHost />
+</div>
+
+@code {
+    private ErrorBoundary? _errors;
+
+    /// <summary>« system » est résolu en CSS (prefers-color-scheme) ; sans réponse, le thème est sombre.</summary>
+    private string Theme => Preferences.ThemeMode switch
+    {
+        AppThemeMode.Light => "light",
+        AppThemeMode.Dark => "dark",
+        _ => "system",
+    };
+
+    protected override void OnInitialized()
+    {
+        // Le tenir ici suffit : il applique les réglages de son tant que l'app vit.
+        _ = AudioBinding;
+        Navigator.Changed += Refresh;
+        Preferences.PropertyChanged += OnPreferenceChanged;
+    }
+
+    private async Task RecoverAsync()
+    {
+        await Navigator.GoBackAsync();
+        await Navigator.GoToAsync(Routes.Setup);
+        _errors?.Recover();
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnPreferenceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IAppPreferences.ThemeMode)) Refresh();
+    }
+
+    public void Dispose()
+    {
+        Navigator.Changed -= Refresh;
+        Preferences.PropertyChanged -= OnPreferenceChanged;
+    }
+}

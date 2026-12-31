@@ -1,0 +1,73 @@
+@implements IDisposable
+@inject DialogService Dialogs
+@* Affiche les dialogues simples et les messages brefs demandés par IDialogService. *@
+@if (Dialogs.Current is { } request)
+{
+    <Modal @key="request" Title="@request.Title" Width="440" OnClose="() => Dialogs.Close(null)">
+        <ChildContent>
+            @if (request.Message is not null)
+            {
+                <p class="dialog-message">@request.Message</p>
+            }
+            @if (request.Kind == DialogService.DialogKind.Prompt)
+            {
+                <input class="field" type="text" placeholder="@request.Placeholder" @bind="request.Text" @bind:event="oninput" />
+            }
+            @for (var i = 0; i < request.Options.Count; i++)
+            {
+                var index = i;
+                <button type="button" class="button dialog-option" @onclick="() => Dialogs.Close(index)">@request.Options[index]</button>
+            }
+        </ChildContent>
+        <Actions>
+            @if (request.Cancel is not null)
+            {
+                <button type="button" class="button" @onclick="() => Dialogs.Close(null)">@request.Cancel</button>
+            }
+            @if (request.Kind != DialogService.DialogKind.Choose)
+            {
+                <button type="button" class="button @(request.IsDestructive ? "button-danger" : "button-primary")"
+                        @onclick="() => Accept(request)">@request.Accept</button>
+            }
+        </Actions>
+    </Modal>
+}
+@if (_toast is not null)
+{
+    <div class="toast" role="status">@_toast</div>
+}
+
+@code {
+    private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(3);
+
+    private string? _toast;
+    private int _toastVersion;
+
+    protected override void OnInitialized()
+    {
+        Dialogs.Changed += Refresh;
+        Dialogs.ToastRequested += ShowToast;
+    }
+
+    private void Accept(DialogService.Request request) =>
+        Dialogs.Close(request.Kind == DialogService.DialogKind.Prompt ? request.Text : true);
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private void ShowToast(string message) => _ = InvokeAsync(async () =>
+    {
+        var version = ++_toastVersion;
+        _toast = message;
+        StateHasChanged();
+        await Task.Delay(ToastDuration);
+        if (version != _toastVersion) return;
+        _toast = null;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Dialogs.Changed -= Refresh;
+        Dialogs.ToastRequested -= ShowToast;
+    }
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- Tous les écrans, en composants Blazor, sans dépendance à MAUI : l'app les affiche dans son
+       BlazorWebView, et tools/SambarreyDart.DevHost dans un navigateur pour les mettre au point. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SambarreyDart.Ui</RootNamespace>
+    <!-- Pas de styles isolés par composant : une feuille par écran, dans wwwroot/css. -->
+    <ScopedCssEnabled>false</ScopedCssEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SambarreyDart.Presentation\SambarreyDart.Presentation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,25 @@
+@inject Navigator Navigator
+@* Barre flottante du bas, sur les écrans principaux. *@
+<nav class="bottom-bar" aria-label="Navigation">
+    @foreach (var (route, icon, label) in Items)
+    {
+        var active = route == Navigator.CurrentTab;
+        <button type="button" class="tab @(active ? "tab-on" : null)" aria-current="@(active ? "page" : null)"
+                @onclick="() => Navigator.GoToAsync(route)">
+            <Icon Name="@icon" />
+            <span class="tab-label">@label</span>
+        </button>
+    }
+</nav>
+
+@code {
+    private static readonly (string Route, string Icon, string Label)[] Items =
+    [
+        (Routes.Setup, "target", "Partie"),
+        (Routes.Players, "people", "Joueurs"),
+        (Routes.History, "clock", "Parties"),
+        (Routes.Leaderboard, "podium", "Classement"),
+        (Routes.Training, "aim", "Entraînement"),
+        (Routes.Settings, "sliders", "Réglages"),
+    ];
+}

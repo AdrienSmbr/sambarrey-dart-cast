@@ -1,0 +1,65 @@
+@* Pavé de saisie unique : 301/501, Cricket, Killer et entraînement. La disposition ne change jamais. *@
+<div class="keypad @(Wide ? "keypad-wide" : null)">
+    <Segmented TValue="int" Options="Multipliers" @bind-Value="_multiplier" Label="Multiplicateur" Large="true" />
+    <div class="keypad-grid">
+        @for (var i = 20; i >= 1; i--)
+        {
+            var number = i;
+            <button @key="number" type="button" class="key" @onclick="() => SubmitAsync(number, _multiplier)">@number</button>
+        }
+    </div>
+    <div class="keypad-last @(Wide ? "keypad-last-wide" : null)">
+        <button type="button" class="key key-bull" @onclick="() => SubmitAsync(25, NumpadLabel.BullMultiplier(_multiplier))">Bull</button>
+        <button type="button" class="key key-miss" @onclick="() => SubmitAsync(0, 1)">Raté</button>
+        @if (OnTripleMiss.HasDelegate)
+        {
+            <button type="button" class="key key-miss" @onclick="MissTurnAsync">@TripleMissText</button>
+        }
+        @if (Wide)
+        {
+            <button type="button" class="key key-undo" @onclick="UndoAsync"><Icon Name="undo" Size="18" /><span>Annuler</span></button>
+        }
+    </div>
+    @if (!Wide)
+    {
+        <button type="button" class="key key-undo key-undo-row" @onclick="UndoAsync"><Icon Name="undo" Size="18" /><span>Annuler le dernier lancer</span></button>
+    }
+</div>
+
+@code {
+    private static readonly (int, string)[] Multipliers = [(1, "Simple"), (2, "Double"), (3, "Triple")];
+
+    [Parameter, EditorRequired] public EventCallback<(int BaseValue, int Multiplier)> OnThrow { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnUndo { get; set; }
+
+    /// <summary>Solde la volée en ratés. Sans gestionnaire, la touche n'apparaît pas.</summary>
+    [Parameter] public EventCallback OnTripleMiss { get; set; }
+
+    /// <summary>Fléchettes qu'il reste à saisir dans la volée, entre 1 et 3.</summary>
+    [Parameter] public int DartsRemaining { get; set; } = NumpadLabel.DartsPerTurn;
+
+    /// <summary>Pavé seul, en pleine largeur (télé connectée ou téléphone) : Annuler rejoint la dernière rangée.</summary>
+    [Parameter] public bool Wide { get; set; }
+
+    private int _multiplier = 1;
+
+    private string TripleMissText => DartsRemaining switch { >= 3 => "3 merde", 2 => "2 ratés", _ => "1 raté" };
+
+    private Task SubmitAsync(int baseValue, int multiplier)
+    {
+        _multiplier = 1;
+        return OnThrow.InvokeAsync((baseValue, multiplier));
+    }
+
+    private Task MissTurnAsync()
+    {
+        _multiplier = 1;
+        return OnTripleMiss.InvokeAsync();
+    }
+
+    private Task UndoAsync()
+    {
+        _multiplier = 1;
+        return OnUndo.InvokeAsync();
+    }
+}
