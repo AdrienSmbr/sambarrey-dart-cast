@@ -1,3 +1,5 @@
+@implements IDisposable
+@inject Navigator Navigator
 @* Fenêtre au-dessus de l'écran. À n'inclure dans la page que lorsqu'elle est ouverte. *@
 <div class="modal-back" @onclick="OnClose">
     <div class="modal @Class" role="dialog" aria-modal="true" aria-label="@Title" style="@(Width is null ? null : $"width:{Width}px")"
@@ -21,6 +23,8 @@
 </div>
 
 @code {
+    private IDisposable? _window;
+
     [Parameter] public string? Title { get; set; }
 
     /// <summary>Largeur en pixels ; 480 par défaut. L'écran la borne toujours.</summary>
@@ -34,4 +38,8 @@
 
     /// <summary>Demande de fermeture (croix ou appui à côté). Sans lui, la fenêtre exige une réponse.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized() => _window = Navigator.OpenWindow(() => _ = InvokeAsync(OnClose.InvokeAsync));
+
+    public void Dispose() => _window?.Dispose();
 }

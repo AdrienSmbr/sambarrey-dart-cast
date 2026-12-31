@@ -6,6 +6,7 @@
 @inject IGameAudioController Audio
 @inject IFileExchange Files
 @inject INavigationService Navigation
+@inject Navigator Navigator
 @inject DeviceContext Device
 @* Réglages : les rubriques à gauche, le contenu de celle qui est choisie à droite. Sur téléphone, l'une puis l'autre. *@
 @{
@@ -225,8 +226,18 @@
     private int _volume;
     private int _committedVolume;
 
+    /// <summary>Bouton retour de l'appareil : sur téléphone, une rubrique ouverte revient à la liste.</summary>
+    private bool OnBack()
+    {
+        if (Device.IsTablet || _section is null) return false;
+        _section = null;
+        StateHasChanged();
+        return true;
+    }
+
     protected override Task OnInitializedAsync()
     {
+        Navigator.HandleBack(OnBack);
         _volume = _committedVolume = (int)Math.Round(Preferences.EffectsVolume * 100);
         Vm.PropertyChanged += OnChanged;
         Preferences.PropertyChanged += OnChanged;

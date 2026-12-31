@@ -78,7 +78,11 @@
     {
         if (Parameters is not null) Vm.ApplyParameters(Parameters);
         Vm.PropertyChanged += OnChanged;
-        Navigator.HandleBack(Vm.QuitAsync);
+        Navigator.HandleBack(() =>
+        {
+            _ = InvokeAsync(Vm.QuitAsync);
+            return true;
+        });
         return Vm.OnAppearingAsync();
     }
 

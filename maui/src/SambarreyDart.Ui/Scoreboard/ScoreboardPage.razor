@@ -98,7 +98,7 @@
         ViewModel.Changed += Refresh;
         Cast.Changed += Refresh;
         Preferences.PropertyChanged += OnPreferenceChanged;
-        Navigator.HandleBack(OnBackAsync);
+        Navigator.HandleBack(OnBack);
         if (Parameters.TryGetValue(Routes.Parameters.MatchId, out var id)) await ViewModel.LoadAsync((long)id);
     }
 
@@ -118,12 +118,16 @@
         StateHasChanged();
     }
 
-    /// <summary>Bouton retour de l'appareil : ferme la fenêtre ouverte, sinon demande comment quitter.</summary>
-    private Task OnBackAsync()
+    /// <summary>Bouton retour de l'appareil : demande comment quitter, sauf si la partie est finie.</summary>
+    private bool OnBack()
     {
-        if (_board.Victory is not null) return LeaveAsync();
-        Open(_dialog == Dialog.None ? Dialog.Quit : Dialog.None);
-        return Task.CompletedTask;
+        _ = InvokeAsync(() =>
+        {
+            if (_board.Victory is not null) return LeaveAsync();
+            Open(Dialog.Quit);
+            return Task.CompletedTask;
+        });
+        return true;
     }
 
     private void SwitchBoard()

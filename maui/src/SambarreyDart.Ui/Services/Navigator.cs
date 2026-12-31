@@ -19,7 +19,8 @@ public sealed class Navigator : INavigationService
 
     private readonly List<Entry> _stack = [new Entry(0, Routes.Setup, NoParameters)];
     private int _nextKey = 1;
-    private Func<Task>? _backHandler;
+    private readonly List<OpenedWindow> _windows = [];
+    private Func<bool>? _backHandler;
 
     /// <summary>Levé après chaque changement d'écran.</summary>
     public event Action? Changed;
@@ -59,20 +60,52 @@ public sealed class Navigator : INavigationService
     /// <summary>Rouvre l'accueil à neuf, même s'il est déjà affiché : la sortie de secours après une panne.</summary>
     public void GoHome()
     {
+        _windows.Clear();
         _stack.Clear();
         _stack.Add(new Entry(_nextKey++, Routes.Setup, NoParameters));
         OnChanged();
     }
 
-    /// <summary>L'écran courant décide lui-même de ce que fait le bouton retour de l'appareil, jusqu'au prochain changement.</summary>
-    public void HandleBack(Func<Task> handler) => _backHandler = handler;
+    /// <summary>
+    /// L'écran courant répond au bouton retour de l'appareil, jusqu'au prochain changement d'écran. Il rend faux
+    /// s'il n'a rien à en faire.
+    /// </summary>
+    public void HandleBack(Func<bool> handler) => _backHandler = handler;
 
-    /// <summary>Bouton retour de l'appareil : comme la flèche de l'écran, confirmation comprise.</summary>
-    public Task RequestBackAsync() => _backHandler?.Invoke() ?? GoBackAsync();
+    /// <summary>Une fenêtre s'ouvre : le bouton retour la ferme avant tout le reste. À libérer quand elle disparaît.</summary>
+    public IDisposable OpenWindow(Action close)
+    {
+        var window = new OpenedWindow(this, close);
+        _windows.Add(window);
+        return window;
+    }
+
+    /// <summary>Bouton retour de l'appareil : ferme la fenêtre du dessus, sinon fait comme la flèche de l'écran.</summary>
+    /// <returns>Faux sur un onglet sans rien d'ouvert : c'est l'app que l'on quitte.</returns>
+    public bool RequestBack()
+    {
+        if (_windows.Count > 0)
+        {
+            _windows[^1].Close();
+            return true;
+        }
+
+        if (_backHandler?.Invoke() == true) return true;
+        if (IsTabVisible) return false;
+        _ = GoBackAsync();
+        return true;
+    }
 
     private void OnChanged()
     {
         _backHandler = null;
         Changed?.Invoke();
+    }
+
+    private sealed class OpenedWindow(Navigator navigator, Action close) : IDisposable
+    {
+        public void Close() => close();
+
+        public void Dispose() => navigator._windows.Remove(this);
     }
 }

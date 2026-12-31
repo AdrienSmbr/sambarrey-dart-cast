@@ -28,10 +28,10 @@ public sealed class NavigatorTests
         _navigator.HandleBack(() =>
         {
             asked++;
-            return Task.CompletedTask;
+            return true;
         });
 
-        await _navigator.RequestBackAsync();
+        Assert.True(_navigator.RequestBack());
 
         Assert.Equal(1, asked);
         Assert.Equal(Routes.Scoreboard, _navigator.Current.Route);
@@ -45,7 +45,7 @@ public sealed class NavigatorTests
         await _navigator.GoToAsync(Routes.Settings);
         await _navigator.GoToAsync(Routes.DevLab);
 
-        await _navigator.RequestBackAsync();
+        Assert.True(_navigator.RequestBack());
 
         Assert.Equal(Routes.Settings, _navigator.Current.Route);
     }
@@ -62,5 +62,21 @@ public sealed class NavigatorTests
         navigator.GoHome();
         Assert.Equal(Routes.Setup, navigator.Current.Route);
         Assert.True(navigator.IsTabVisible);
+    }
+
+    [Fact]
+    public void Le_retour_ferme_les_fenetres_une_a_une_puis_quitte_l_app()
+    {
+        var closed = new List<string>();
+        var below = _navigator.OpenWindow(() => closed.Add("dessous"));
+        var above = _navigator.OpenWindow(() => closed.Add("dessus"));
+
+        Assert.True(_navigator.RequestBack());
+        above.Dispose();
+        Assert.True(_navigator.RequestBack());
+        below.Dispose();
+
+        Assert.Equal(["dessus", "dessous"], closed);
+        Assert.False(_navigator.RequestBack());
     }
 }

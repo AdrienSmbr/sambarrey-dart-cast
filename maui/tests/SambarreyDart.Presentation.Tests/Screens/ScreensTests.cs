@@ -16,10 +16,10 @@ using SambarreyDart.Ui.Services;
 namespace SambarreyDart.Presentation.Tests.Screens;
 
 /// <summary>
-/// Deux joueurs du même nom, sur les vrais écrans. Blazor refuse deux lignes de même clé, et l'app entière
+/// L'app entière, avec ses vrais écrans et deux joueurs du même nom. Blazor refuse deux lignes de même clé, et l'app
 /// restait figée : une liste ne doit jamais prendre un nom pour clé.
 /// </summary>
-public sealed class HomonymsTests : BunitContext
+public sealed class ScreensTests : BunitContext
 {
     private static readonly string[] Tabs =
         [Routes.Setup, Routes.Players, Routes.History, Routes.Leaderboard, Routes.Training, Routes.Settings];
@@ -83,6 +83,28 @@ public sealed class HomonymsTests : BunitContext
 
         app.WaitForAssertion(() => Assert.NotEmpty(app.FindAll(".key")));
         AssertAlive(app);
+
+        // Le bouton retour d'Android ouvre la question, puis la referme : jamais de sortie d'un coup.
+        Assert.True(await app.InvokeAsync(Navigator.RequestBack));
+        app.WaitForAssertion(() => Assert.Contains("Quitter la partie", app.Find(".modal").TextContent));
+        Assert.True(await app.InvokeAsync(Navigator.RequestBack));
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll(".modal")));
+        Assert.Equal(Routes.Scoreboard, Navigator.Current.Route);
+    }
+
+    [Fact]
+    public async Task Le_bouton_retour_ferme_une_fenetre_ouverte_sur_un_onglet()
+    {
+        var app = Start();
+        await app.InvokeAsync(() => Navigator.GoToAsync(Routes.Leaderboard));
+        app.WaitForAssertion(() => Assert.NotEmpty(app.FindAll("[aria-label*='QR code']")));
+        await app.Find("[aria-label*='QR code']").ClickAsync(new());
+        Assert.NotEmpty(app.FindAll(".modal"));
+
+        Assert.True(await app.InvokeAsync(Navigator.RequestBack));
+
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll(".modal")));
+        Assert.False(await app.InvokeAsync(Navigator.RequestBack));
     }
 
     private sealed class NoSound : ISoundPlayer
