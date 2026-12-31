@@ -1,0 +1,46 @@
+@implements IDisposable
+@* Nouveau tueur ou élimination, en plein écran. Se ferme seul, ou d'un appui. *@
+<div class="sb-alert-back sb-appear" role="alert" @onclick="CloseAsync">
+    <div class="sb-alert @(IsKiller ? "sb-alert-killer" : "sb-alert-out")">
+        <Icon Name="@(IsKiller ? "aim" : "skull")" Size="96" Stroke="1.4" />
+        <span class="sb-alert-title">@(IsKiller ? "NOUVEAU KILLER !" : "ÉLIMINATION !")</span>
+        <span class="sb-alert-name">@Alert.PlayerName</span>
+    </div>
+</div>
+
+@code {
+    private static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(2800);
+
+    private readonly CancellationTokenSource _closing = new();
+
+    [Parameter, EditorRequired] public KillerAlert Alert { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback OnDismiss { get; set; }
+
+    private bool IsKiller => Alert is KillerAlert.BecameKiller;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Task.Delay(Duration, _closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await OnDismiss.InvokeAsync();
+    }
+
+    private Task CloseAsync()
+    {
+        _closing.Cancel();
+        return OnDismiss.InvokeAsync();
+    }
+
+    public void Dispose()
+    {
+        _closing.Cancel();
+        _closing.Dispose();
+    }
+}

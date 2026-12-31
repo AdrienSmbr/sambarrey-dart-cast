@@ -1,0 +1,32 @@
+@inherits ValueView<KillerDrawView>
+@* Avant un Killer, chacun tire son chiffre : saisi à la main, ou au hasard. *@
+<div class="sb-draw">
+    <h2 class="sb-draw-title">Phase 1 : tirage du chiffre cible</h2>
+    <div class="sb-draw-who">
+        <Avatar Name="@Value.Name" ColorHex="@Value.ColorHex" Size="48" />
+        <span class="sb-draw-name ellipsis">Au tour de @Value.Name</span>
+        <button type="button" class="button sb-draw-random" @onclick="PickRandomAsync"><Icon Name="shuffle" Size="20" /><span>Au hasard</span></button>
+    </div>
+    <p class="sb-draw-help">Lancez 1 fléchette (main opposée) et touchez votre chiffre cible :</p>
+    <div class="sb-draw-grid">
+        @foreach (var cell in Value.Cells)
+        {
+            <button @key="cell.Number" type="button" class="key sb-draw-cell" disabled="@(cell.Owner is not null)" @onclick="() => PickAsync(cell.Number)">
+                <span>@cell.Number</span>
+                @if (cell.Owner is not null)
+                {
+                    <span class="sb-draw-owner"><Avatar Name="@cell.Owner" ColorHex="@cell.OwnerColorHex" Size="22" /></span>
+                }
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EventCallback<(long PlayerId, int Number)> OnPick { get; set; }
+
+    private Task PickAsync(int number) => OnPick.InvokeAsync((Value.PlayerId, number));
+
+    private Task PickRandomAsync() =>
+        Value.PickFreeNumber(Random.Shared) is { } number ? PickAsync(number) : Task.CompletedTask;
+}

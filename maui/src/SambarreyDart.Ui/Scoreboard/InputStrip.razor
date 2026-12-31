@@ -1,0 +1,17 @@
+@inherits ValueView<StripView>
+@* Pavé seul : le seul repère utile à celui qui lance, le reste est sur la télé. *@
+<div class="sb-strip">
+    <TurnLabel Value="Value.Turn" />
+    <span class="sb-strip-headline @(Value.Headline.Length > 5 ? "sb-strip-headline-long" : null)">@Value.Headline</span>
+    <DartSlots Value="Value.Darts" />
+    <div class="sb-strip-end">
+        @if (Value.Bust is not null)
+        {
+            <BustNotice Message="@Value.Bust" />
+        }
+        else if (Value.Checkout is not null)
+        {
+            <CheckoutLine Value="Value.Checkout" Max="2" />
+        }
+    </div>
+</div>

@@ -1,0 +1,20 @@
+@using SambarreyDart.Presentation.Audio
+@inject IAppPreferences Preferences
+@* Réglages du son pendant la partie : les mêmes que dans les Réglages. *@
+<Modal Title="Sons et voix" Width="440" OnClose="OnClose">
+    <Toggle Label="Bruitages" Value="Preferences.SoundEffectsEnabled" ValueChanged="on => Preferences.SoundEffectsEnabled = on" />
+    <Toggle Label="Annonce des chiffres" Value="Preferences.SpokenNumbersEnabled" ValueChanged="on => Preferences.SpokenNumbersEnabled = on" />
+    @if (Preferences.SpokenNumbersEnabled)
+    {
+        <Segmented TValue="SpokenNumberLanguage" Label="Langue de l'annonce" Options="Languages"
+                   Value="Preferences.SpokenNumbersLanguage" ValueChanged="language => Preferences.SpokenNumbersLanguage = language" />
+    }
+    <Toggle Label="Vannes du commentateur" Value="Preferences.VoiceAnnouncementsEnabled" ValueChanged="on => Preferences.VoiceAnnouncementsEnabled = on" />
+</Modal>
+
+@code {
+    private static readonly (SpokenNumberLanguage, string)[] Languages =
+        [(SpokenNumberLanguage.French, "FR"), (SpokenNumberLanguage.English, "EN")];
+
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+}

@@ -1,1 +1,163 @@
-<div class="page"><h1 class="title">Scoreboard</h1></div>
+@implements IHandleEvent
+@implements IDisposable
+@inject ScoreboardViewModel ViewModel
+@inject ICastScoreboard Cast
+@inject DeviceContext Device
+@inject INavigationService Navigation
+@inject IAppPreferences Preferences
+@* Partie en cours : tableau et pavé, ou pavé seul quand la télé affiche les scores et toujours sur téléphone. *@
+<div class="sb">
+    <ScoreboardTopBar Title="@_board.Title" Subtitle="@_board.Subtitle" BoardSwitch="@BoardSwitch" HasSound="HasSound"
+                      OnBack="@(() => Open(Dialog.Quit))" OnSound="@(() => Open(Dialog.Sound))" OnSwitchBoard="SwitchBoard" />
+    @if (Device.IsPhone && !Cast.IsConnected && _board.Strip is not null)
+    {
+        <div class="sb-offline">Télé déconnectée : les lancers sont enregistrés, mais plus rien ne s'affiche.</div>
+    }
+    @if (_board.Draw is not null)
+    {
+        <KillerDraw Value="_board.Draw" OnPick="AssignAsync" />
+    }
+    else if (_board.Strip is not null)
+    {
+        <div class="sb-remote @Shake">
+            <InputStrip Value="_board.Strip" />
+            <div class="sb-remote-keypad">
+                <Keypad Wide="true" DartsRemaining="_board.DartsRemaining" OnThrow="ThrowAsync" OnTripleMiss="ViewModel.RegisterTripleMissAsync"
+                        OnUndo="ViewModel.UndoLastThrowAsync" />
+            </div>
+        </div>
+    }
+    else if (ViewModel.State.IsLoaded)
+    {
+        <div class="sb-main @Shake">
+            <section class="sb-board" aria-label="Scores">
+                @if (_board.Active is not null)
+                {
+                    <X01Board Active="_board.Active" Rows="_board.Rows" Animated="Preferences.CardAnimationsEnabled" />
+                }
+                else if (_board.Columns.Count > 0)
+                {
+                    <CricketBoard Columns="_board.Columns" />
+                }
+                else
+                {
+                    <KillerBoard Cards="_board.KillerCards" Teams="_board.KillerTeams" />
+                }
+                @if (_board.TurnBar is not null)
+                {
+                    <TurnBar Value="_board.TurnBar" />
+                }
+            </section>
+            <section class="sb-pad" aria-label="Pavé de saisie">
+                <Keypad DartsRemaining="_board.DartsRemaining" OnThrow="ThrowAsync" OnTripleMiss="ViewModel.RegisterTripleMissAsync"
+                        OnUndo="ViewModel.UndoLastThrowAsync" />
+            </section>
+        </div>
+    }
+</div>
+@if (_alert is not null)
+{
+    <KillerAlertOverlay @key="_alert" Alert="_alert" OnDismiss="ViewModel.DismissKillerAlert" />
+}
+@if (_board.Victory is not null)
+{
+    <VictoryDialog Value="_board.Victory" Animated="Preferences.DialogAnimationsEnabled" OnNewGame="LeaveAsync" OnUndo="ViewModel.UndoLastThrowAsync" />
+}
+@switch (_dialog)
+{
+    case Dialog.Quit:
+        <QuitDialog OnResume="@(() => Open(Dialog.None))" OnQuit="LeaveAsync" OnDelete="DeleteAsync" />
+        break;
+    case Dialog.Sound:
+        <SoundDialog OnClose="@(() => Open(Dialog.None))" />
+        break;
+}
+
+@code {
+    private enum Dialog { None, Quit, Sound }
+
+    private ScoreboardBoard _board = ScoreboardBoard.Empty;
+    private KillerAlert? _alert;
+    private Dialog _dialog;
+    private bool _wantsBoard;
+    private bool _leaving;
+
+    [CascadingParameter] public IReadOnlyDictionary<string, object> Parameters { get; set; } = null!;
+
+    /// <summary>Le téléphone n'affiche jamais le tableau, même sans télé : il n'en a ni la place ni le rôle.</summary>
+    private bool KeypadOnly => Device.IsPhone || (Cast.IsConnected && !_wantsBoard);
+
+    private string? BoardSwitch => Device.IsPhone || !Cast.IsConnected || _board.Draw is not null ? null : _wantsBoard ? "Pavé seul" : "Voir les scores";
+
+    private bool HasSound => Preferences.SoundEffectsEnabled || Preferences.VoiceAnnouncementsEnabled || Preferences.SpokenNumbersEnabled;
+
+    private string? Shake => _alert is null ? null : "sb-shake";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.Changed += Refresh;
+        Cast.Changed += Refresh;
+        Preferences.PropertyChanged += OnPreferenceChanged;
+        if (Parameters.TryGetValue(Routes.Parameters.MatchId, out var id)) await ViewModel.LoadAsync((long)id);
+    }
+
+    /// <summary>
+    /// Un appui ne redessine pas la page d'office, au contraire du comportement standard : le ViewModel signale
+    /// quand l'état a changé, et un lancer ne coûte ainsi qu'un seul rendu.
+    /// </summary>
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg) => callback.InvokeAsync(arg);
+
+    private Task ThrowAsync((int BaseValue, int Multiplier) dart) => ViewModel.RegisterThrowAsync(dart.BaseValue, dart.Multiplier);
+
+    private Task AssignAsync((long PlayerId, int Number) pick) => ViewModel.AssignKillerTargetNumberAsync(pick.PlayerId, pick.Number);
+
+    private void Open(Dialog dialog)
+    {
+        _dialog = dialog;
+        StateHasChanged();
+    }
+
+    private void SwitchBoard()
+    {
+        _wantsBoard = !_wantsBoard;
+        Update();
+    }
+
+    private Task LeaveAsync()
+    {
+        if (_leaving) return Task.CompletedTask;
+        _leaving = true;
+        return Navigation.GoToAsync(Routes.Setup);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_leaving) return;
+        _leaving = true;
+        await ViewModel.DeleteMatchAsync();
+        await Navigation.GoToAsync(Routes.Setup);
+    }
+
+    private void Refresh() => _ = InvokeAsync(Update);
+
+    private void Update()
+    {
+        var state = ViewModel.State;
+        _board = ScoreboardBoard.From(state, KeypadOnly, Cast.IsConnected);
+        _alert = Preferences.DialogAnimationsEnabled ? state.KillerAlert : null;
+        StateHasChanged();
+
+        // Annonces coupées : l'alerte est quand même consommée, pour ne pas ressortir plus tard.
+        if (_alert is null && state.KillerAlert is not null) ViewModel.DismissKillerAlert();
+    }
+
+    private void OnPreferenceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Refresh();
+
+    public void Dispose()
+    {
+        ViewModel.Changed -= Refresh;
+        Cast.Changed -= Refresh;
+        Preferences.PropertyChanged -= OnPreferenceChanged;
+        ViewModel.Close();
+    }
+}

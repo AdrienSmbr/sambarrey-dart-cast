@@ -1,0 +1,13 @@
+@inherits ValueView<TurnView>
+@* « Au tour de » : pastille, nom, coéquipiers en duo. *@
+<div class="sb-turn">
+    <Avatar Name="@Value.Badge" ColorHex="@Value.ColorHex" Size="48" />
+    <div class="sb-turn-text">
+        <span class="sb-turn-prefix">@Value.Prefix</span>
+        <span class="sb-turn-name ellipsis">@Value.Name</span>
+        @if (Value.Members is not null)
+        {
+            <span class="sb-turn-members ellipsis">@Value.Members</span>
+        }
+    </div>
+</div>
