@@ -561,7 +561,7 @@ internal sealed class FakeChromecast : IAsyncDisposable
             await _writeLock.WaitAsync();
             try
             {
-                await CastFraming.WriteAsync(_stream, CastMessage.Text(sourceId, destinationId, @namespace, payload), CancellationToken.None);
+                await _stream.WriteAsync(CastFraming.Frame(CastMessage.Text(sourceId, destinationId, @namespace, payload)));
             }
             finally
             {

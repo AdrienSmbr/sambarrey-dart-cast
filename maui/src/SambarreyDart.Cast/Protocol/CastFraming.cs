@@ -33,17 +33,6 @@ internal static class CastFraming
     }
 
     /// <summary>
-    /// Écrit une trame d'un seul tenant : une écriture par message, pour qu'aucun
-    /// autre envoi ne puisse s'intercaler entre l'en-tête et le corps.
-    /// </summary>
-    public static async Task WriteAsync(Stream stream, CastMessage message, CancellationToken cancellationToken)
-    {
-        var frame = Frame(message);
-        await stream.WriteAsync(frame, cancellationToken).ConfigureAwait(false);
-        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
     /// Lit la trame suivante. Renvoie <c>null</c> si le flux se termine proprement
     /// entre deux trames ; lève une exception s'il se termine au milieu d'une trame.
     /// </summary>

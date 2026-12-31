@@ -462,6 +462,28 @@ public class DrillStateTests
     }
 
     [Fact]
+    public void Annuler_garde_les_finitions_déjà_tirées_et_leur_résultat()
+    {
+        var targets = new Queue<int>([40, 32, 50, 60, 70, 80]);
+        var state = new DrillState(TrainingKind.Checkout, () => targets.Dequeue());
+        state.RegisterThrow(20, 2);
+        state.RegisterThrow(16, 2);
+        state.RegisterThrow(10, 1);
+
+        state.Undo();
+
+        Assert.Equal(2, state.Hits);
+        Assert.Equal(2, state.Attempts);
+        Assert.Equal("50", state.TargetLabel);
+
+        // Rouvrir une tentative finie ne change pas non plus celle qui la suit.
+        state.Undo();
+        Assert.Equal("32", state.TargetLabel);
+        state.RegisterThrow(16, 2);
+        Assert.Equal("50", state.TargetLabel);
+    }
+
+    [Fact]
     public void Annuler_sur_une_séance_vide_ne_fait_rien()
     {
         var state = Drill(TrainingKind.Scoring20);

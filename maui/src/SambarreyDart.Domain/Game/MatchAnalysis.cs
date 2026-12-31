@@ -85,7 +85,8 @@ public static class MatchAnalysis
                 var zeros = playerThrows.Count(t => t.BaseValue == 0);
                 var isWinner = winnerId == playerId;
 
-                var lastValidDart = isWinner && isX01 ? validThrows.MaxBy(t => t.DartIndex) : null;
+                // Les fléchettes sont numérotées de 1 à 3 dans chaque volée : la dernière se cherche d'abord par sa volée.
+                var lastValidDart = isWinner && isX01 ? validThrows.MaxBy(t => (t.TurnIndex, t.DartIndex)) : null;
 
                 return new MatchPlayerStats
                 {
@@ -123,7 +124,8 @@ public static class MatchAnalysis
         // Le score restant se reconstitue volée après volée : il faut donc les
         // parcourir dans l'ordre réel des lancers, pas dans celui de la base.
         var grouped = throws
-            .OrderBy(t => t.DartIndex)
+            .OrderBy(t => t.TurnIndex)
+            .ThenBy(t => t.DartIndex)
             .GroupBy(t => (t.PlayerId, t.TurnIndex));
 
         var remainingByPlayer = new Dictionary<long, int>(playersById.Count);

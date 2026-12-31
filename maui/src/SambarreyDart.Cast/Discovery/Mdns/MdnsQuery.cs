@@ -14,7 +14,7 @@ internal static class MdnsQuery
     private const ushort UnicastResponse = 0x8000;
 
     /// <summary>Construit une question PTR pour <paramref name="serviceName"/> (par exemple <c>_googlecast._tcp.local</c>).</summary>
-    public static byte[] Build(string serviceName, bool unicastResponse = true)
+    public static byte[] Build(string serviceName)
     {
         var labels = serviceName.Split('.', StringSplitOptions.RemoveEmptyEntries);
         var size = 12 + 1 + 4;
@@ -35,7 +35,7 @@ internal static class MdnsQuery
         packet[position++] = 0;
         packet[position++] = 0;
         packet[position++] = (byte)DnsRecordType.Ptr;
-        var questionClass = (ushort)(ClassInternet | (unicastResponse ? UnicastResponse : 0));
+        var questionClass = (ushort)(ClassInternet | UnicastResponse);
         packet[position++] = (byte)(questionClass >> 8);
         packet[position] = (byte)questionClass;
         return packet;

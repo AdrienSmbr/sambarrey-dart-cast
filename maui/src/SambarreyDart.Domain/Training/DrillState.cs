@@ -53,7 +53,6 @@ public sealed class DrillState
     }
 
     private readonly Func<int> _nextCheckoutTarget;
-    private readonly int _initialCheckout;
     private readonly List<DrillThrow> _throws = [];
 
     /// <summary>Volées jouées en entier, pour les exercices qui comptent en volées.</summary>
@@ -71,8 +70,11 @@ public sealed class DrillState
     private int _bobsScore = Bobs27.StartingScore;
     private bool _bobsBust;
 
+    /// <summary>Finitions déjà tirées, une par tentative : le rejeu d'une annulation doit retomber sur
+    /// les mêmes, sinon les fléchettes gardées seraient jugées sur d'autres scores.</summary>
+    private readonly List<int> _checkoutTargets = [];
+
     /// <summary>Score restant à finir, pour l'exercice de finitions.</summary>
-    private int _checkoutTarget;
     private int _checkoutRemaining;
     private int _checkoutsDone;
     private int _checkoutsAttempted;
@@ -92,9 +94,8 @@ public sealed class DrillState
 
         Kind = kind;
         _nextCheckoutTarget = nextCheckoutTarget;
-        _initialCheckout = nextCheckoutTarget();
-        _checkoutTarget = _initialCheckout;
-        _checkoutRemaining = _initialCheckout;
+        _checkoutTargets.Add(nextCheckoutTarget());
+        _checkoutRemaining = _checkoutTargets[0];
         _roundsPlanned = kind switch
         {
             TrainingKind.SkillTest => SkillTestScoringRounds,
@@ -239,8 +240,7 @@ public sealed class DrillState
         _hitsOnTarget = 0;
         _bobsScore = Bobs27.StartingScore;
         _bobsBust = false;
-        _checkoutTarget = _initialCheckout;
-        _checkoutRemaining = _initialCheckout;
+        _checkoutRemaining = _checkoutTargets[0];
         _checkoutsDone = 0;
         _checkoutsAttempted = 0;
     }
@@ -284,36 +284,18 @@ public sealed class DrillState
         var finishes = points == _checkoutRemaining && multiplier == 2;
         var busts = points > _checkoutRemaining || (points == _checkoutRemaining && multiplier != 2);
 
-        if (finishes)
-        {
-            _checkoutsDone++;
-            _checkoutsAttempted++;
-            _dartsOnTarget = 0;
-            NextCheckout();
-        }
-        else if (busts)
-        {
-            _checkoutsAttempted++;
-            _dartsOnTarget = 0;
-            NextCheckout();
-        }
-        else
+        if (finishes) _checkoutsDone++;
+        if (!finishes && !busts)
         {
             _checkoutRemaining -= points;
             _dartsOnTarget++;
-            if (_dartsOnTarget >= DartsPerTurn)
-            {
-                _checkoutsAttempted++;
-                _dartsOnTarget = 0;
-                NextCheckout();
-            }
+            if (_dartsOnTarget < DartsPerTurn) return;
         }
-    }
 
-    private void NextCheckout()
-    {
-        _checkoutTarget = _nextCheckoutTarget();
-        _checkoutRemaining = _checkoutTarget;
+        _checkoutsAttempted++;
+        _dartsOnTarget = 0;
+        if (_checkoutTargets.Count == _checkoutsAttempted) _checkoutTargets.Add(_nextCheckoutTarget());
+        _checkoutRemaining = _checkoutTargets[_checkoutsAttempted];
     }
 
     // ------------------------------------------------------------- AFFICHAGE

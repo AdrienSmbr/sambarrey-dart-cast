@@ -17,7 +17,4 @@ internal static class CastNamespaces
 
     /// <summary>Identifiant de la plateforme du Chromecast, par opposition à une application lancée dessus.</summary>
     public const string PlatformId = "receiver-0";
-
-    /// <summary>Destinataire des messages diffusés à tous les émetteurs.</summary>
-    public const string Broadcast = "*";
 }

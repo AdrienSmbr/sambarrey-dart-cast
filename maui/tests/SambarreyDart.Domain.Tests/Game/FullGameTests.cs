@@ -49,7 +49,7 @@ public class FullGameTests
         Assert.Equal(8, beforeLastDart.X01Players[1].RemainingScore);
         Assert.Equal(32, beforeLastDart.X01Players[1].ScoreAtTurnStart);
         Assert.Equal(["16", "8"], beforeLastDart.CurrentTurnDarts.Select(d => d.Text));
-        Assert.Equal("D4", CheckoutHelper.GetCheckout(8, dartsRemaining: 1));
+        Assert.Equal("D4", CheckoutHelper.GetCheckoutOptions(8, dartsRemaining: 1)[0]);
 
         var final = GameReplay.Replay(config, players, throws);
         Assert.Equal(2L, final.WinnerId);
@@ -247,7 +247,7 @@ public class FullGameTests
         var beforeFinish = GameReplay.Replay(config, roster, throws[..12], teamByPlayerId: teams);
         Assert.Equal([141, 270, 141, 270], beforeFinish.X01Players.Select(p => p.RemainingScore));
         Assert.Equal(2, beforeFinish.TurnIndex);
-        Assert.Equal("T20 T19 D12", CheckoutHelper.GetCheckout(141));
+        Assert.Equal("T20 T19 D12", CheckoutHelper.GetCheckoutOptions(141)[0]);
 
         var final = GameReplay.Replay(config, roster, throws, teamByPlayerId: teams);
         Assert.Equal(1L, final.WinnerId);

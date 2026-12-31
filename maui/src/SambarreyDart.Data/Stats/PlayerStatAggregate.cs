@@ -149,9 +149,6 @@ public sealed record PlayerStatAggregate
     public float X01ZeroRatio =>
         X01TotalThrows > 0 ? ((float)X01ZeroThrows / (float)X01TotalThrows) * 100f : 0f;
 
-    /// <summary>Total des volées stériles, tous modes confondus.</summary>
-    public int TotalEmptyTurns => X01EmptyTurns + CricketEmptyTurns + KillerEmptyTurns;
-
     /// <summary>
     /// Éliminations rapportées aux fois où on s'est fait sortir.
     ///

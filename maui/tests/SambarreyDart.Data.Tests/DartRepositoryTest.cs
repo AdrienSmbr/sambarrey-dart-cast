@@ -374,6 +374,61 @@ public class DartRepositoryTest : DatabaseTest
         Assert.False(changes[3].Touches(DartTables.Players, DartTables.Olympiads));
     }
 
+    /// <summary>Le classement relit tous les lancers : la fléchette saisie pendant ce temps ne doit pas
+    /// faire attendre le thread UI, où les abonnés sont prévenus.</summary>
+    [Fact]
+    public async Task Les_abonnes_sont_prevenus_sans_attendre_une_lecture_longue()
+    {
+        using var readStarted = new ManualResetEventSlim();
+        using var readMayEnd = new ManualResetEventSlim();
+        var context = new QueueingContext();
+        var notified = false;
+        Repository.Changed += (_, _) => notified = true;
+
+        var write = context.Run(() => Repository.InsertPlayerAsync("Zoé", "#FFFF6D00"));
+        var continuation = await context.NextAsync();
+        var read = Repository.ReadAsync(_ =>
+        {
+            readStarted.Set();
+            return readMayEnd.Wait(TimeSpan.FromSeconds(30));
+        });
+        Assert.True(readStarted.Wait(TimeSpan.FromSeconds(30)));
+
+        var uiThread = Task.Run(continuation);
+        var wasQuick = await Task.WhenAny(uiThread, Task.Delay(TimeSpan.FromSeconds(5))) == uiThread;
+        readMayEnd.Set();
+        await Task.WhenAll(read, write, uiThread);
+
+        Assert.True(wasQuick);
+        Assert.True(notified);
+    }
+
+    /// <summary>Un thread UI qu'on fait avancer à la main.</summary>
+    private sealed class QueueingContext : SynchronizationContext
+    {
+        private readonly System.Threading.Channels.Channel<Action> _posted =
+            System.Threading.Channels.Channel.CreateUnbounded<Action>();
+
+        public override void Post(SendOrPostCallback callback, object? state) =>
+            _posted.Writer.TryWrite(() => callback(state));
+
+        public ValueTask<Action> NextAsync() => _posted.Reader.ReadAsync();
+
+        public T Run<T>(Func<T> action)
+        {
+            var previous = Current;
+            SetSynchronizationContext(this);
+            try
+            {
+                return action();
+            }
+            finally
+            {
+                SetSynchronizationContext(previous);
+            }
+        }
+    }
+
     [Fact]
     public async Task Une_lecture_ne_previent_personne()
     {

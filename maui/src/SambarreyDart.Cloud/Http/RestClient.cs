@@ -46,12 +46,12 @@ internal static class RestClient
     /// </summary>
     public static string DescribeError(HttpReply reply)
     {
-        var message = ErrorMessage(reply.Body);
+        var message = ErrorField(reply.Body, "message");
         return message is null ? $"HTTP {reply.StatusCode}" : $"HTTP {reply.StatusCode} : {message}";
     }
 
-    /// <summary>Le champ <c>error.message</c> d'une réponse d'erreur Google, s'il existe.</summary>
-    public static string? ErrorMessage(string body)
+    /// <summary>Un champ texte de <c>error</c> dans une réponse d'erreur Google (<c>message</c>, <c>status</c>), s'il existe.</summary>
+    public static string? ErrorField(string body, string name)
     {
         if (string.IsNullOrWhiteSpace(body))
         {
@@ -64,10 +64,10 @@ internal static class RestClient
             if (document.RootElement.ValueKind == JsonValueKind.Object
                 && document.RootElement.TryGetProperty("error", out var error)
                 && error.ValueKind == JsonValueKind.Object
-                && error.TryGetProperty("message", out var message)
-                && message.ValueKind == JsonValueKind.String)
+                && error.TryGetProperty(name, out var value)
+                && value.ValueKind == JsonValueKind.String)
             {
-                return message.GetString();
+                return value.GetString();
             }
         }
         catch (JsonException)

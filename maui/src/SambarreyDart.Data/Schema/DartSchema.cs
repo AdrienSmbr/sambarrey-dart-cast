@@ -13,24 +13,6 @@ internal static class DartSchema
 {
     public const int Version = 9;
 
-    /// <summary>Les tables de données, parents avant enfants (ordre sûr pour insérer).</summary>
-    public static readonly IReadOnlyList<string> Tables =
-    [
-        "players",
-        "matches",
-        "match_players",
-        "throws",
-        "olympiads",
-        "olympiad_teams",
-        "olympiad_team_members",
-        "olympiad_scores",
-        "olympiad_darts_matches",
-        "olympiad_matches",
-        "olympiad_match_sets",
-        "olympiad_match_players",
-        "training_sessions",
-    ];
-
     /// <summary>Création à neuf, directement en version 9.</summary>
     private static readonly string[] CreateStatements =
     [

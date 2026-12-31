@@ -15,13 +15,11 @@ internal static class CastPayloads
     public const string TypeConnect = "CONNECT";
     public const string TypeClose = "CLOSE";
     public const string TypePing = "PING";
-    public const string TypePong = "PONG";
     public const string TypeGetStatus = "GET_STATUS";
     public const string TypeLaunch = "LAUNCH";
     public const string TypeStop = "STOP";
     public const string TypeReceiverStatus = "RECEIVER_STATUS";
     public const string TypeLaunchError = "LAUNCH_ERROR";
-    public const string TypeInvalidRequest = "INVALID_REQUEST";
 
     /// <summary>Raison d'un LAUNCH_ERROR passager : le lancement mérite d'être retenté une fois.</summary>
     public const string ReasonCancelled = "CANCELLED";

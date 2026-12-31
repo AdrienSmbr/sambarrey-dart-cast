@@ -16,17 +16,32 @@ internal static partial class SqlScript
     [GeneratedRegex(@"[\s(]+")]
     private static partial Regex WordSeparator();
 
-    /// <summary>Découpe le fichier en instructions, en ignorant commentaires et lignes vides.</summary>
+    /// <summary>
+    /// Découpe le fichier en instructions, en ignorant commentaires et lignes vides.
+    ///
+    /// Un texte peut contenir un retour à la ligne : tant que ses guillemets ne sont pas refermés, la
+    /// ligne suivante en fait partie telle quelle, même vide, commençant par « -- » ou finissant par « ; ».
+    /// </summary>
     public static List<string> ReadStatements(TextReader reader)
     {
         var statements = new List<string>();
         var current = new System.Text.StringBuilder();
+        var isInText = false;
 
         while (reader.ReadLine() is { } rawLine)
         {
-            var line = rawLine.Trim();
-            if (line.Length == 0 || line.StartsWith("--", StringComparison.Ordinal)) continue;
+            var line = isInText ? rawLine : rawLine.TrimStart();
+            if (!isInText && (line.Length == 0 || line.StartsWith("--", StringComparison.Ordinal))) continue;
 
+            // Un guillemet doublé (une apostrophe) ne change pas la parité.
+            isInText ^= line.AsSpan().Count('\'') % 2 == 1;
+            if (isInText)
+            {
+                current.Append(line).Append('\n');
+                continue;
+            }
+
+            line = line.TrimEnd();
             current.Append(line);
             if (line.EndsWith(';'))
             {

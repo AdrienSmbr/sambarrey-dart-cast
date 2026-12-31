@@ -32,26 +32,8 @@ public static class CheckoutHelper
             : $"{Base}";
     }
 
-    /// <summary>Suggestion de finition, ou null si le score n'est pas finissable.</summary>
-    /// <param name="score">Score restant.</param>
-    /// <param name="dartsRemaining">Fléchettes restantes dans la volée (1 à 3).</param>
-    /// <param name="doubleOut">Impose de terminer sur un double.</param>
-    public static string? GetCheckout(int score, int dartsRemaining = 3, bool doubleOut = true)
-    {
-        if (score is < 2 or > MaxCheckout) return null;
-        if (dartsRemaining is < 1 or > 3) return null;
-
-        return Routes.GetOrAdd((score, dartsRemaining, doubleOut), static key =>
-        {
-            var route = Solve(key.Score, key.Darts, key.DoubleOut);
-            return route is null ? null : Describe(route);
-        });
-    }
-
     /// <summary>Réponses déjà trouvées : un score infinissable oblige à essayer toutes les combinaisons,
     /// et l'écran repose la même question à chaque affichage.</summary>
-    private static readonly ConcurrentDictionary<(int Score, int Darts, bool DoubleOut), string?> Routes = new();
-
     private static readonly ConcurrentDictionary<(int Score, int Darts, bool DoubleOut, int Max), IReadOnlyList<string>> Options = new();
 
     /// <summary>

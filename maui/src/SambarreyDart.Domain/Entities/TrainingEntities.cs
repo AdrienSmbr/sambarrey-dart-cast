@@ -88,8 +88,5 @@ public sealed record TrainingSessionEntity
     /// <summary>Moyenne à trois fléchettes de la séance, la mesure de référence.</summary>
     public double ThreeDartAverage => DartsThrown > 0 ? PointsScored * 3.0 / DartsThrown : 0.0;
 
-    /// <summary>Part des cibles touchées, en pourcentage.</summary>
-    public double HitRatio => Attempts > 0 ? Hits * 100.0 / Attempts : 0.0;
-
     public bool IsFinished => EndedAt != null;
 }

@@ -117,6 +117,24 @@ public class DatabaseTransferTest : DatabaseTest
         Assert.Equal(45.0, session.ThreeDartAverage, 3);
     }
 
+    [Fact]
+    public async Task Un_texte_sur_plusieurs_lignes_revient_intact()
+    {
+        const string announcement = "Au tour de l'as ;\n-- le vrai\n\nC'est à toi ;";
+        await Repository.InsertPlayerAsync("Zoé", "#FFFF6D00", announcement);
+        await Repository.InsertPlayerAsync("Barnabé", "#FFFF6D00");
+
+        using var file = new MemoryStream();
+        await new DatabaseTransfer(Repository).ExportAsync(file);
+        file.Position = 0;
+        var import = await new DatabaseTransfer(_restoredRepository).ImportAsync(file, replaceExisting: true);
+
+        Assert.IsType<TransferResult.Success>(import);
+        Assert.Equal(
+            [("Barnabé", null), ("Zoé", announcement)],
+            (await _restoredRepository.GetAllPlayersAsync()).Select(player => (player.Name, player.TurnAnnouncement)));
+    }
+
     /// <summary>Chaque table de la base est exportée : en ajouter une sans l'exporter doit se voir.</summary>
     [Fact]
     public void Toutes_les_tables_de_la_base_sont_dans_la_liste_exportee()

@@ -27,6 +27,9 @@ internal sealed class MdnsCastDeviceResolver
     {
         foreach (var record in message.Records)
         {
+            // Durée de vie nulle : l'appareil annonce qu'il quitte le réseau (RFC 6762, 10.1).
+            if (record.Ttl == 0) continue;
+
             var name = Normalize(record.Name);
             switch (record.Type)
             {
@@ -55,8 +58,9 @@ internal sealed class MdnsCastDeviceResolver
     /// Les appareils connus à cet instant, dans l'ordre de leur découverte.
     /// </summary>
     /// <param name="includePartial">
-    /// Inclure aussi les appareils dont le TXT n'est pas arrivé : ils n'ont alors
-    /// pour nom que celui de leur instance. Utile en toute fin de recherche.
+    /// Inclure aussi les appareils dont le TXT ou le SRV n'est pas arrivé : ils n'ont
+    /// alors que le nom de leur instance, ou le port habituel. Utile en toute fin de
+    /// recherche ; plus tôt, un groupe serait retenu avec un mauvais port.
     /// </param>
     public IReadOnlyList<CastDevice> Resolve(bool includePartial = false)
     {
@@ -64,7 +68,9 @@ internal sealed class MdnsCastDeviceResolver
         foreach (var key in _order)
         {
             var instance = _instances[key];
-            if (instance.Text is null && (!includePartial || instance.Host is null)) continue;
+            var isComplete = instance.Text is not null && instance.Host is not null;
+            var isUsable = instance.Text is not null || instance.Host is not null;
+            if (includePartial ? !isUsable : !isComplete) continue;
 
             // L'adresse annoncée d'abord ; à défaut, celle d'où vient la réponse.
             IPAddress? address = null;

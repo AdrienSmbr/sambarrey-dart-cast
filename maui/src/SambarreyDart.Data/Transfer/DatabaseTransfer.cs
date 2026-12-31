@@ -160,36 +160,34 @@ public sealed class DatabaseTransfer
     /// </summary>
     /// <param name="input">Le fichier à fusionner, que l'appelant garde ouvert.</param>
     /// <param name="progress">Avancement de 0 à 1, signalé depuis un thread de travail.</param>
-    public async Task<MergeResult> MergeAsync(Stream input, IProgress<double>? progress = null)
-    {
-        var workFolder = Path.Combine(Path.GetTempPath(), "sambarrey_dart_fusion_" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            var copy = Path.Combine(workFolder, "source");
-            await Task.Run(() =>
+    public Task<MergeResult> MergeAsync(Stream input, IProgress<double>? progress = null) =>
+        MergeAsync(
+            copy =>
             {
-                Directory.CreateDirectory(workFolder);
                 using var file = File.Create(copy);
                 input.CopyTo(file);
-            });
-            return await MergeCopyAsync(copy, progress);
-        }
-        catch (Exception error)
-        {
-            return MergeResult.Failure(MessageOf(error));
-        }
-        finally
-        {
-            TryDeleteFolder(workFolder);
-        }
-    }
+            },
+            progress);
 
     /// <summary>
     /// Comme <see cref="MergeAsync(Stream)"/>, depuis un fichier. Le fichier n'est jamais modifié : on
     /// travaille sur une copie. Pour une base SQLite, ses fichiers compagnons <c>-wal</c> et
     /// <c>-shm</c> sont pris avec elle s'ils sont à côté (les dernières parties peuvent n'être que là).
     /// </summary>
-    public async Task<MergeResult> MergeAsync(string path, IProgress<double>? progress = null)
+    public Task<MergeResult> MergeAsync(string path, IProgress<double>? progress = null) =>
+        MergeAsync(
+            copy =>
+            {
+                File.Copy(path, copy);
+                foreach (var suffix in new[] { "-wal", "-shm" })
+                {
+                    if (File.Exists(path + suffix)) File.Copy(path + suffix, copy + suffix);
+                }
+            },
+            progress);
+
+    /// <summary>Fusionne la copie que <paramref name="copyTo"/> dépose au chemin donné, dans un dossier jetable.</summary>
+    private async Task<MergeResult> MergeAsync(Action<string> copyTo, IProgress<double>? progress)
     {
         var workFolder = Path.Combine(Path.GetTempPath(), "sambarrey_dart_fusion_" + Guid.NewGuid().ToString("N"));
         try
@@ -198,11 +196,7 @@ public sealed class DatabaseTransfer
             await Task.Run(() =>
             {
                 Directory.CreateDirectory(workFolder);
-                File.Copy(path, copy);
-                foreach (var suffix in new[] { "-wal", "-shm" })
-                {
-                    if (File.Exists(path + suffix)) File.Copy(path + suffix, copy + suffix);
-                }
+                copyTo(copy);
             });
             return await MergeCopyAsync(copy, progress);
         }

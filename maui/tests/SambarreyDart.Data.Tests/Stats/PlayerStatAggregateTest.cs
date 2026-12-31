@@ -21,18 +21,9 @@ public class PlayerStatAggregateTest
         Assert.Equal(0f, stats.FavoriteNumberRatio);
         Assert.Equal(0f, stats.KillerAccuracy);
         Assert.Equal(0f, stats.CricketAccuracy);
-        Assert.Equal(0, stats.TotalEmptyTurns);
         Assert.Equal(0, stats.PodiumFinishes);
         Assert.Equal(0, stats.PodiumPoints);
         Assert.Equal(0, stats.KillerUsefulThrows);
-    }
-
-    [Fact]
-    public void Les_volees_a_vide_s_additionnent_tous_modes_confondus()
-    {
-        var stats = new PlayerStatAggregate { X01EmptyTurns = 2, CricketEmptyTurns = 3, KillerEmptyTurns = 4 };
-
-        Assert.Equal(9, stats.TotalEmptyTurns);
     }
 
     [Fact]

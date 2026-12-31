@@ -195,7 +195,6 @@ public class StatDaoTest : StatsDatabaseTest
 
         var stats = StatsOf("Adrien");
         Assert.Equal(0, stats.X01EmptyTurns);
-        Assert.Equal(0, stats.TotalEmptyTurns);
         Assert.Equal(2, stats.X01ZeroThrows);
     }
 

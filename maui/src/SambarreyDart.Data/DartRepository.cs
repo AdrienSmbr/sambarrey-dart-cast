@@ -77,7 +77,8 @@ public sealed partial class DartRepository : IDataChangeNotifier
 
         // Pas de ConfigureAwait(false) au-dessus : appelé depuis le thread UI, on y revient ici, et
         // les abonnés (des ViewModels) sont prévenus là où ils peuvent toucher à leurs propriétés.
-        NotifyChanged(tables);
+        // Surtout ne pas reprendre le verrou ici : une lecture longue figerait l'écran.
+        Changed?.Invoke(this, new DataChangedEventArgs(tables));
         return result;
     }
 
@@ -88,14 +89,6 @@ public sealed partial class DartRepository : IDataChangeNotifier
             work(connection);
             return true;
         });
-
-    /// <summary>Prévient les abonnés que <paramref name="tables"/> ont changé.</summary>
-    internal void NotifyChanged(IReadOnlyCollection<string> tables)
-    {
-        if (tables.Count == 0) return;
-        ForgetStatistics();
-        Changed?.Invoke(this, new DataChangedEventArgs(tables));
-    }
 
     // ------------------------------------------------------------- JOUEURS
 

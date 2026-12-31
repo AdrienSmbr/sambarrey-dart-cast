@@ -51,7 +51,7 @@ public class CastFramingTests
         using var stream = new MemoryStream();
         var message = CastMessage.Text("sender-0", "transport-9", CastDefaults.Namespace, "{\"type\":\"state\"}");
 
-        await CastFraming.WriteAsync(stream, message, CancellationToken.None);
+        stream.Write(CastFraming.Frame(message));
         stream.Position = 0;
         var read = await CastFraming.ReadAsync(stream, CancellationToken.None);
 

@@ -16,7 +16,7 @@ public class MatchAnalysisTests
             MatchId = 1,
             PlayerId = playerId,
             TurnIndex = turnIndex,
-            DartIndex = turnIndex * 3 + i + 1,
+            DartIndex = i + 1,
             BaseValue = dart.Base,
             Multiplier = dart.Multiplier,
             IsBust = isBust,
@@ -94,6 +94,17 @@ public class MatchAnalysisTests
         Assert.Equal(1L, stats[0].PlayerId);
         Assert.Equal("D16", stats[0].CheckoutDart);
         Assert.Null(stats[^1].CheckoutDart);
+    }
+
+    [Fact]
+    public void La_finition_est_la_derniere_flechette_de_la_partie_pas_la_troisieme_d_une_volee_passee()
+    {
+        ThrowEntity[] throws = [.. Turn(1, 1, [(20, 3), (20, 3), (5, 1)]), .. Turn(1, 2, [(20, 1), (8, 2)])];
+
+        var stats = Assert.Single(
+            MatchAnalysis.Analyse(GameType.X01_301, 301, winnerId: 1, [Player(1)], throws).PlayerStats);
+
+        Assert.Equal("D8", stats.CheckoutDart);
     }
 
     [Fact]
@@ -176,7 +187,7 @@ public class MatchAnalysisTests
     [Fact]
     public void La_timeline_suit_l_ordre_reel_des_lancers_et_n_a_pas_de_score_restant_hors_x01()
     {
-        // Les lancers arrivent dans le désordre de la base : c'est dartIndex qui fait foi.
+        // Les lancers arrivent dans le désordre de la base : ce sont turnIndex puis dartIndex qui font foi.
         ThrowEntity[] throws =
         [
             .. Turn(2, 1, [(20, 1), (19, 1), (18, 1)]),

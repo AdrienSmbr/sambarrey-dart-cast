@@ -38,7 +38,6 @@ public class LeaderboardFetchTests
 
         Assert.NotNull(leaderboard);
         Assert.Equal(LeaderboardFixture.UpdatedAt, leaderboard.UpdatedAt);
-        Assert.Equal(LeaderboardFixture.UpdatedAt.ToUnixTimeMilliseconds(), leaderboard.UpdatedAtMillis);
         Assert.Equal(["Capucine", "Barnabé", "Zoé"], leaderboard.Players.Select(p => p["name"]));
         Assert.Equal(LeaderboardFixture.TotalGamesPlayed, leaderboard.TotalGamesPlayed);
     }
@@ -165,7 +164,7 @@ public class LeaderboardFetchTests
 
         Assert.NotNull(leaderboard);
         Assert.Null(leaderboard.UpdatedAt);
-        Assert.Null(leaderboard.UpdatedAtMillis);
+        Assert.Null(leaderboard.UpdatedAt);
         Assert.Empty(leaderboard.Players);
     }
 

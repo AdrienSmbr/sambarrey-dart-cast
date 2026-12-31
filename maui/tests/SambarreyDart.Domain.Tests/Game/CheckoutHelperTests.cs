@@ -16,30 +16,34 @@ public class CheckoutHelperTests
         _ => int.Parse(token),
     });
 
+    /// <summary>La première suggestion, ou null si le score ne se finit pas.</summary>
+    private static string? Checkout(int score, int dartsRemaining = 3, bool doubleOut = true) =>
+        CheckoutHelper.GetCheckoutOptions(score, dartsRemaining, doubleOut, maxOptions: 1).FirstOrDefault();
+
     [Fact]
     public void Finit_sur_un_double_avec_une_seule_flechette()
     {
-        Assert.Equal("D20", CheckoutHelper.GetCheckout(40, dartsRemaining: 1));
-        Assert.Equal("Bull", CheckoutHelper.GetCheckout(50, dartsRemaining: 1));
+        Assert.Equal("D20", Checkout(40, dartsRemaining: 1));
+        Assert.Equal("Bull", Checkout(50, dartsRemaining: 1));
     }
 
     [Fact]
     public void Un_score_impair_ne_se_finit_pas_en_une_flechette_en_double_out()
     {
-        Assert.Null(CheckoutHelper.GetCheckout(39, dartsRemaining: 1));
+        Assert.Null(Checkout(39, dartsRemaining: 1));
     }
 
     [Fact]
     public void Le_simple_out_permet_de_finir_sur_n_importe_quel_segment()
     {
-        Assert.NotNull(CheckoutHelper.GetCheckout(39, dartsRemaining: 1, doubleOut: false));
+        Assert.NotNull(Checkout(39, dartsRemaining: 1, doubleOut: false));
     }
 
     [Fact]
     public void Tous_les_scores_jusqu_au_maximum_sont_atteignables_en_trois_flechettes()
     {
         var unreachable = Enumerable.Range(2, CheckoutHelper.MaxCheckout - 1)
-            .Where(score => CheckoutHelper.GetCheckout(score, dartsRemaining: 3) is null);
+            .Where(score => Checkout(score, dartsRemaining: 3) is null);
 
         // 159, 162, 163, 165, 166, 168 et 169 n'ont pas de sortie en 3 fléchettes.
         Assert.Equal([159, 162, 163, 165, 166, 168, 169], unreachable);
@@ -50,7 +54,7 @@ public class CheckoutHelperTests
     {
         foreach (var score in SampleScores)
         {
-            var checkout = CheckoutHelper.GetCheckout(score, dartsRemaining: 3);
+            var checkout = Checkout(score, dartsRemaining: 3);
 
             Assert.True(checkout is not null, $"pas de sortie trouvée pour {score}");
             Assert.True(score == TotalOf(checkout), $"mauvais total pour {score} ({checkout})");
@@ -60,8 +64,8 @@ public class CheckoutHelperTests
     [Fact]
     public void Les_scores_hors_bornes_n_ont_pas_de_sortie()
     {
-        Assert.Null(CheckoutHelper.GetCheckout(171));
-        Assert.Null(CheckoutHelper.GetCheckout(1));
+        Assert.Null(Checkout(171));
+        Assert.Null(Checkout(1));
     }
 
     [Fact]
@@ -74,7 +78,7 @@ public class CheckoutHelperTests
         Assert.Equal(options.Count, options.Distinct().Count());
         // La première option reste la même que l'ancienne suggestion unique,
         // pour ne pas changer le choix par défaut déjà affiché ailleurs.
-        Assert.Equal(CheckoutHelper.GetCheckout(100, dartsRemaining: 3), options[0]);
+        Assert.Equal(Checkout(100, dartsRemaining: 3), options[0]);
     }
 
     [Fact]
@@ -127,7 +131,7 @@ public class CheckoutHelperTests
     [InlineData(2, 1, "D1")]
     public void Les_sorties_de_reference_en_double_out(int score, int darts, string expected)
     {
-        Assert.Equal(expected, CheckoutHelper.GetCheckout(score, darts));
+        Assert.Equal(expected, Checkout(score, darts));
     }
 
     [Theory]
@@ -136,15 +140,15 @@ public class CheckoutHelperTests
     [InlineData(-1)]
     public void Un_nombre_de_flechettes_hors_de_un_a_trois_ne_donne_rien(int darts)
     {
-        Assert.Null(CheckoutHelper.GetCheckout(40, darts));
+        Assert.Null(Checkout(40, darts));
         Assert.Empty(CheckoutHelper.GetCheckoutOptions(40, darts));
     }
 
     [Fact]
     public void Le_simple_out_finit_sur_le_triple_quand_il_tombe_juste()
     {
-        Assert.Equal("T13", CheckoutHelper.GetCheckout(39, dartsRemaining: 1, doubleOut: false));
-        Assert.Equal("25", CheckoutHelper.GetCheckout(25, dartsRemaining: 1, doubleOut: false));
+        Assert.Equal("T13", Checkout(39, dartsRemaining: 1, doubleOut: false));
+        Assert.Equal("25", Checkout(25, dartsRemaining: 1, doubleOut: false));
     }
 
     [Fact]
@@ -154,7 +158,7 @@ public class CheckoutHelperTests
         {
             for (var darts = 1; darts <= 3; darts++)
             {
-                var single = CheckoutHelper.GetCheckout(score, darts);
+                var single = Checkout(score, darts);
                 var options = CheckoutHelper.GetCheckoutOptions(score, darts);
 
                 if (single is null)

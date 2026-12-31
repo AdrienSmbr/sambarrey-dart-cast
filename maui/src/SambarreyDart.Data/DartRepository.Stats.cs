@@ -23,13 +23,11 @@ public sealed partial class DartRepository
     private IReadOnlyList<PlayerStatAggregate>? _leaderboard;
     private IReadOnlyList<PlayerNumberHits>? _numberHits;
 
+    /// <summary>À appeler sous le verrou de la base.</summary>
     private void ForgetStatistics()
     {
-        lock (_gate)
-        {
-            _leaderboard = null;
-            _numberHits = null;
-        }
+        _leaderboard = null;
+        _numberHits = null;
     }
 
     // ---------------------------------------------------------- STATISTIQUES

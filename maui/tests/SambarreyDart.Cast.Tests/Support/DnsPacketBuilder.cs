@@ -12,11 +12,13 @@ internal sealed class DnsPacketBuilder
     private readonly List<byte> _bytes = new();
     private readonly Dictionary<string, int> _nameOffsets = new(StringComparer.OrdinalIgnoreCase);
     private readonly bool _compress;
+    private readonly byte _ttl;
     private int _records;
 
-    public DnsPacketBuilder(bool compress = true, ushort flags = 0x8400)
+    public DnsPacketBuilder(bool compress = true, ushort flags = 0x8400, byte ttl = 120)
     {
         _compress = compress;
+        _ttl = ttl;
         _bytes.AddRange(new byte[12]);
         _bytes[2] = (byte)(flags >> 8);
         _bytes[3] = (byte)flags;
@@ -88,7 +90,7 @@ internal sealed class DnsPacketBuilder
         WriteName(name);
         WriteUInt16(type);
         WriteUInt16(0x8001); // classe IN, avec le bit de vidage de cache des réponses mDNS
-        _bytes.AddRange(new byte[] { 0, 0, 0, 120 }); // durée de vie
+        _bytes.AddRange(new byte[] { 0, 0, 0, _ttl }); // durée de vie
         var lengthAt = _bytes.Count;
         WriteUInt16(0);
         return lengthAt;

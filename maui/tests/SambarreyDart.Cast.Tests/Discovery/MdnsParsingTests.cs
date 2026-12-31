@@ -23,14 +23,6 @@ public class MdnsParsingTests
             Convert.ToHexString(query));
     }
 
-    [Fact]
-    public void La_question_sans_demande_de_monodiffusion_garde_la_classe_IN_seule()
-    {
-        var query = MdnsQuery.Build(Service, unicastResponse: false);
-
-        Assert.Equal(new byte[] { 0x00, 0x0C, 0x00, 0x01 }, query[^4..]);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -148,6 +140,33 @@ public class MdnsParsingTests
         Assert.Equal("Salon", device.Name);
         Assert.Equal("192.168.1.42", device.Host);
         Assert.Equal("abc", device.Id);
+    }
+
+    [Fact]
+    public void Un_groupe_n_est_pas_annonce_avant_que_son_port_soit_connu()
+    {
+        var resolver = new MdnsCastDeviceResolver();
+        Add(resolver, new DnsPacketBuilder().Ptr(Service, Instance).Txt(Instance, "id=abc", "fn=Maison").Build());
+
+        Assert.Empty(resolver.Resolve());
+        Assert.Equal(CastDefaults.Port, Assert.Single(resolver.Resolve(includePartial: true)).Port);
+
+        Add(resolver, new DnsPacketBuilder().Srv(Instance, HostName, 32187).Build());
+
+        Assert.Equal(32187, Assert.Single(resolver.Resolve()).Port);
+    }
+
+    [Fact]
+    public void Un_appareil_qui_quitte_le_reseau_n_est_pas_propose()
+    {
+        var packet = new DnsPacketBuilder(ttl: 0)
+            .Ptr(Service, Instance)
+            .Srv(Instance, HostName, 8009)
+            .Txt(Instance, "id=abc", "fn=Salon")
+            .A(HostName, "192.168.1.42")
+            .Build();
+
+        Assert.Empty(Resolve(packet));
     }
 
     [Fact]

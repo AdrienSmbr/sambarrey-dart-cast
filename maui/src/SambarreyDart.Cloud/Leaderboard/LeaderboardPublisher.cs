@@ -28,6 +28,9 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
     private const string UpdatedAtField = "updatedAt";
     private const string PlayersField = "players";
 
+    /// <summary>Lectures puis écritures tentées quand un autre appareil publie en même temps.</summary>
+    private const int MaxAttempts = 3;
+
     private readonly HttpClient _http;
     private readonly FirebaseConfig _config;
     private readonly IFirebaseTokenProvider _auth;
@@ -114,32 +117,51 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
         // échouer ici, pas après avoir créé un utilisateur anonyme.
         var body = BuildCommitBody(players);
         var localTotal = LeaderboardTotals.GamesPlayed(players);
-        long? remoteTotal = null;
-
-        if (!force)
+        if (force)
         {
+            return ToResult(await AuthorizedCommitAsync(body, ct).ConfigureAwait(false), localTotal, remoteTotal: null);
+        }
+
+        for (var attempt = 1; ; attempt++)
+        {
+            long? remoteTotal = null;
             var remote = await FetchCoreAsync(ct).ConfigureAwait(false);
             switch (remote.Status)
             {
-                case FetchStatus.Found:
-                    remoteTotal = remote.Leaderboard!.TotalGamesPlayed;
+                case FetchStatus.Found when remote.Leaderboard!.Version is { } version:
+                    remoteTotal = remote.Leaderboard.TotalGamesPlayed;
                     if (remoteTotal > localTotal)
                     {
                         return PublishResult.SkippedRemoteIsRicher(localTotal, remoteTotal.Value);
                     }
 
+                    body = BuildCommitBody(players, writer => writer.WriteString("updateTime", version));
                     break;
                 case FetchStatus.NotFound:
-                    // Personne n'a encore publié : rien à protéger.
+                    // Personne n'a encore publié : rien à protéger, sauf d'une publication simultanée.
+                    body = BuildCommitBody(players, writer => writer.WriteBoolean("exists", false));
                     break;
                 case FetchStatus.Offline:
                     return PublishResult.Offline(remote.Message ?? "Hors ligne.");
                 default:
                     // Classement en ligne illisible : dans le doute on n'écrase rien.
-                    return PublishResult.Failed(remote.Message ?? "Lecture du classement en ligne échouée.");
+                    return PublishResult.Failed(remote.Message ?? "Lecture du classement en ligne échouée : réponse illisible.");
             }
-        }
 
+            var reply = await AuthorizedCommitAsync(body, ct).ConfigureAwait(false);
+            if (IsConflict(reply) && attempt < MaxAttempts) continue;
+            return ToResult(reply, localTotal, remoteTotal);
+        }
+    }
+
+    /// <summary>Le document a changé depuis sa lecture : la condition posée sur l'écriture n'est plus remplie.</summary>
+    private static bool IsConflict(HttpReply reply) =>
+        reply.StatusCode == 409
+        || (reply.StatusCode == 400 && RestClient.ErrorField(reply.Body, "status") == "FAILED_PRECONDITION");
+
+    /// <summary>Écrit avec le jeton courant, et une seconde fois avec un jeton neuf si Firestore le refuse.</summary>
+    private async Task<HttpReply> AuthorizedCommitAsync(byte[] body, CancellationToken ct)
+    {
         var idToken = await _auth.GetIdTokenAsync(ct).ConfigureAwait(false);
         var reply = await CommitAsync(body, idToken, ct).ConfigureAwait(false);
 
@@ -152,6 +174,11 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
             reply = await CommitAsync(body, idToken, ct).ConfigureAwait(false);
         }
 
+        return reply;
+    }
+
+    private static PublishResult ToResult(HttpReply reply, long localTotal, long? remoteTotal)
+    {
         if (!reply.Reached)
         {
             return PublishResult.Offline($"Publication du classement impossible : {reply.TransportError}");
@@ -223,7 +250,11 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
     /// <c>FieldValue.serverTimestamp()</c> de l'ancienne app, et ce qu'exigent les règles
     /// Firestore : les clés <c>updatedAt</c> et <c>players</c>, <c>players</c> étant une liste.
     /// </summary>
-    internal byte[] BuildCommitBody(IReadOnlyList<IReadOnlyDictionary<string, object?>> players)
+    /// <param name="players">Les joueurs, dans l'ordre du classement.</param>
+    /// <param name="precondition">Écrit la condition (<c>currentDocument</c>) sans laquelle Firestore
+    /// refuse l'écriture ; <c>null</c> pour écrire quoi qu'il arrive.</param>
+    private byte[] BuildCommitBody(
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> players, Action<Utf8JsonWriter>? precondition = null)
     {
         var buffer = new ArrayBufferWriter<byte>(4096);
         using (var writer = new Utf8JsonWriter(buffer))
@@ -246,6 +277,13 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
             writer.WriteString("setToServerValue", "REQUEST_TIME");
             writer.WriteEndObject();
             writer.WriteEndArray();
+
+            if (precondition is not null)
+            {
+                writer.WriteStartObject("currentDocument");
+                precondition(writer);
+                writer.WriteEndObject();
+            }
 
             writer.WriteEndObject();
             writer.WriteEndArray();
@@ -294,7 +332,12 @@ public sealed class LeaderboardPublisher : ILeaderboardPublisher
                 }
             }
 
-            return new RemoteLeaderboard(updatedAt, players);
+            return new RemoteLeaderboard(updatedAt, players)
+            {
+                Version = root.TryGetProperty("updateTime", out var version) && version.ValueKind == JsonValueKind.String
+                    ? version.GetString()
+                    : null,
+            };
         }
         catch (JsonException)
         {

@@ -112,7 +112,7 @@ public class LeaderboardPublisherTests
         await CreatePublisher().PublishAsync(players);
 
         const string expected =
-            """{"writes":[{"update":{"name":"projects/projet-test/databases/(default)/documents/leaderboard/current","fields":{"players":{"arrayValue":{"values":[{"mapValue":{"fields":{"name":{"stringValue":"Capucine"},"avatarColorHex":{"stringValue":"#4CAF50"},"gamesPlayed":{"integerValue":"3"},"winRatio":{"doubleValue":66.5},"duoWinRatio":{"doubleValue":100},"favoriteNumber":{"nullValue":null},"topNumbers":{"arrayValue":{"values":[{"mapValue":{"fields":{"value":{"integerValue":"20"},"hits":{"integerValue":"7"}}}}]}}}}}]}}}},"updateTransforms":[{"fieldPath":"updatedAt","setToServerValue":"REQUEST_TIME"}]}]}""";
+            """{"writes":[{"update":{"name":"projects/projet-test/databases/(default)/documents/leaderboard/current","fields":{"players":{"arrayValue":{"values":[{"mapValue":{"fields":{"name":{"stringValue":"Capucine"},"avatarColorHex":{"stringValue":"#4CAF50"},"gamesPlayed":{"integerValue":"3"},"winRatio":{"doubleValue":66.5},"duoWinRatio":{"doubleValue":100},"favoriteNumber":{"nullValue":null},"topNumbers":{"arrayValue":{"values":[{"mapValue":{"fields":{"value":{"integerValue":"20"},"hits":{"integerValue":"7"}}}}]}}}}}]}}}},"updateTransforms":[{"fieldPath":"updatedAt","setToServerValue":"REQUEST_TIME"}],"currentDocument":{"exists":false}}]}""";
         Assert.Equal(expected, _firebase.Of(RequestKind.Commit)[0].Body);
     }
 
@@ -129,7 +129,6 @@ public class LeaderboardPublisherTests
         using var body = JsonDocument.Parse(_firebase.Of(RequestKind.Commit)[0].Body);
         var write = Assert.Single(body.RootElement.GetProperty("writes").EnumerateArray());
         Assert.False(write.TryGetProperty("updateMask", out _));
-        Assert.False(write.TryGetProperty("currentDocument", out _));
 
         var fields = write.GetProperty("update").GetProperty("fields");
         Assert.Equal(["players"], fields.EnumerateObject().Select(p => p.Name));
@@ -307,7 +306,7 @@ public class LeaderboardPublisherTests
     [Fact]
     public async Task Un_document_distant_sans_joueurs_laisse_publier()
     {
-        _firebase.Document.ThenOk("""{"name":"projects/projet-test/databases/(default)/documents/leaderboard/current","fields":{}}""");
+        _firebase.Document.ThenOk("""{"name":"projects/projet-test/databases/(default)/documents/leaderboard/current","fields":{},"updateTime":"2026-09-01T18:30:15.301575Z"}""");
         ServerAcceptsEverything();
 
         var result = await CreatePublisher().PublishAsync(Players(1));
@@ -327,8 +326,69 @@ public class LeaderboardPublisherTests
         Assert.Equal(PublishStatus.Published, result.Status);
         Assert.Equal(1, result.LocalGamesPlayed);
         Assert.Null(result.RemoteGamesPlayed);
+        Assert.DoesNotContain("currentDocument", _firebase.Of(RequestKind.Commit)[0].Body);
         // Publication forcée : le distant n'est même pas lu.
         Assert.Equal([RequestKind.SignUp, RequestKind.Commit], _firebase.Kinds);
+    }
+
+    [Fact]
+    public async Task L_ecriture_ne_vaut_que_pour_la_version_lue()
+    {
+        _firebase.Document.ThenOk(LeaderboardFixture.DocumentWithGames(5));
+        ServerAcceptsEverything();
+
+        await CreatePublisher().PublishAsync(Players(6));
+
+        Assert.EndsWith(
+            "\"currentDocument\":{\"updateTime\":\"2026-09-01T18:30:15.301575Z\"}}]}",
+            _firebase.Of(RequestKind.Commit)[0].Body);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, "FAILED_PRECONDITION")]
+    [InlineData(HttpStatusCode.Conflict, "ALREADY_EXISTS")]
+    public async Task Un_classement_plus_riche_publie_entre_lecture_et_ecriture_n_est_pas_ecrase(
+        HttpStatusCode refusal, string status)
+    {
+        _firebase.Document
+            .ThenOk(LeaderboardFixture.DocumentWithGames(5))
+            .ThenOk(LeaderboardFixture.DocumentWithGames(7));
+        _firebase.SignUp.ThenOk(Replies.SignUp("id-1", "refresh-1"));
+        _firebase.Commit.Then(refusal, Replies.Error((int)refusal, status, "Version périmée"));
+
+        var result = await CreatePublisher().PublishAsync(Players(6));
+
+        Assert.Equal(PublishStatus.SkippedRemoteIsRicher, result.Status);
+        Assert.Equal(7, result.RemoteGamesPlayed);
+        Assert.Equal(1, _firebase.Count(RequestKind.Commit));
+    }
+
+    [Fact]
+    public async Task Un_classement_encore_plus_pauvre_apres_un_conflit_est_remplace()
+    {
+        _firebase.Document.ThenOk(LeaderboardFixture.DocumentWithGames(5));
+        _firebase.SignUp.ThenOk(Replies.SignUp("id-1", "refresh-1"));
+        _firebase.Commit
+            .Then(HttpStatusCode.BadRequest, Replies.Error(400, "FAILED_PRECONDITION", "Version périmée"))
+            .ThenOk(Replies.CommitOk);
+
+        var result = await CreatePublisher().PublishAsync(Players(6));
+
+        Assert.Equal(PublishStatus.Published, result.Status);
+        Assert.Equal(2, _firebase.Count(RequestKind.Document));
+    }
+
+    [Fact]
+    public async Task Un_conflit_qui_dure_finit_par_un_echec()
+    {
+        _firebase.Document.ThenOk(LeaderboardFixture.DocumentWithGames(5));
+        _firebase.SignUp.ThenOk(Replies.SignUp("id-1", "refresh-1"));
+        _firebase.Commit.Then(HttpStatusCode.BadRequest, Replies.Error(400, "FAILED_PRECONDITION", "Version périmée"));
+
+        var result = await CreatePublisher().PublishAsync(Players(6));
+
+        Assert.Equal(PublishStatus.Failed, result.Status);
+        Assert.Equal(3, _firebase.Count(RequestKind.Commit));
     }
 
     [Fact]
@@ -346,6 +406,7 @@ public class LeaderboardPublisherTests
     [Theory]
     [InlineData("ceci n'est pas du JSON")]
     [InlineData("[1,2,3]")]
+    [InlineData("{}")]
     [InlineData("")]
     public async Task Un_distant_illisible_bloque_l_ecriture_dans_le_doute(string body)
     {

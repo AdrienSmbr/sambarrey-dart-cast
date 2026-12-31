@@ -55,7 +55,7 @@ public sealed class DartDatabase : IDisposable
         return OpenConnection(connectionString);
     }
 
-    /// <summary>Base en mémoire, pour les tests et pour charger un export avant fusion.</summary>
+    /// <summary>Base en mémoire, pour les tests et la maquette de développement.</summary>
     public static DartDatabase OpenInMemory() => OpenConnection("Data Source=:memory:");
 
     private static DartDatabase OpenConnection(string connectionString)
