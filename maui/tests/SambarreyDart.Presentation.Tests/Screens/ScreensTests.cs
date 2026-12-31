@@ -93,6 +93,22 @@ public sealed class ScreensTests : BunitContext
     }
 
     [Fact]
+    public async Task Taper_un_nom_deja_pris_affiche_l_avertissement_puis_l_efface()
+    {
+        var app = Start();
+        await Repository.InsertPlayerAsync("Alexis", "#FFFF0000");
+        await app.InvokeAsync(() => Navigator.GoToAsync(Routes.Players));
+        app.WaitForAssertion(() => Assert.Single(app.FindAll(".players-card")));
+        await app.Find(".players-add").ClickAsync(new());
+
+        await app.Find("#player-name").InputAsync(new() { Value = "alexis" });
+        Assert.Contains("porte déjà ce nom", app.Find(".modal [role=status]").TextContent);
+
+        await app.Find("#player-name").InputAsync(new() { Value = "alexis b" });
+        Assert.Empty(app.FindAll(".modal [role=status]"));
+    }
+
+    [Fact]
     public async Task Le_bouton_retour_ferme_une_fenetre_ouverte_sur_un_onglet()
     {
         var app = Start();

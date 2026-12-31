@@ -33,7 +33,7 @@
 </div>
 @if (Model.Form is { } form)
 {
-    <PlayerFormDialog @key="form" Form="form" IsNameTaken="Model.IsNameTaken" OnSave="Model.SaveAsync" OnClose="Model.CloseForm" />
+    <PlayerFormDialog @key="form" Form="form" OnSave="Model.SaveAsync" OnClose="Model.CloseForm" />
 }
 
 @code {

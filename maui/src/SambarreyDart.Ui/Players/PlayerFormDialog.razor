@@ -1,11 +1,12 @@
 @using SambarreyDart.Presentation.Players
+@inject PlayersViewModel Model
 @* Création ou modification d'un joueur. *@
 <Modal Title="@Form.Title" Width="560" OnClose="OnClose">
     <ChildContent>
         <label class="players-label" for="player-name">Nom du joueur</label>
         <input id="player-name" class="field" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"
                @bind="Form.Name" @bind:event="oninput" @onkeydown="SaveOnEnterAsync" />
-        @if (IsNameTaken)
+        @if (Model.IsNameTaken)
         {
             <p class="players-help" role="status">Un joueur porte déjà ce nom. Pour les distinguer, ajoutez une initiale ou choisissez une autre couleur.</p>
         }
@@ -37,7 +38,6 @@
 
 @code {
     [Parameter, EditorRequired] public PlayerForm Form { get; set; } = null!;
-    [Parameter] public bool IsNameTaken { get; set; }
     [Parameter, EditorRequired] public EventCallback OnSave { get; set; }
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
