@@ -18,13 +18,27 @@ public sealed partial class DartRepository
     public static IReadOnlyCollection<string> StatisticsTables { get; } =
         [DartTables.Players, DartTables.Matches, DartTables.MatchPlayers, DartTables.Throws];
 
+    /// <summary>Derniers résultats, valables jusqu'à la prochaine écriture : le calcul relit tous les lancers.
+    /// Lus et écrits sous le verrou de la base.</summary>
+    private IReadOnlyList<PlayerStatAggregate>? _leaderboard;
+    private IReadOnlyList<PlayerNumberHits>? _numberHits;
+
+    private void ForgetStatistics()
+    {
+        lock (_gate)
+        {
+            _leaderboard = null;
+            _numberHits = null;
+        }
+    }
+
     // ---------------------------------------------------------- STATISTIQUES
 
     /// <summary>Le classement : un agrégat par joueur, déjà trié, fiches jamais jouées comprises.</summary>
     public Task<IReadOnlyList<PlayerStatAggregate>> GetLeaderboardAsync() =>
-        ReadAsync(connection => new StatDao(connection).GetLeaderboardStats());
+        ReadAsync(connection => _leaderboard ??= new StatDao(connection).GetLeaderboardStats());
 
     /// <summary>Le décompte des chiffres touchés, joueur par joueur (chiffres favoris).</summary>
     public Task<IReadOnlyList<PlayerNumberHits>> GetNumberHitsAsync() =>
-        ReadAsync(connection => new StatDao(connection).GetNumberHits());
+        ReadAsync(connection => _numberHits ??= new StatDao(connection).GetNumberHits());
 }

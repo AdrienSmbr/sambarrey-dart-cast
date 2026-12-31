@@ -36,7 +36,10 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
     public DateTimeOffset? UpdatedAt => Current.UpdatedAt;
 
     /// <summary>Vrai s'il y a des totaux à montrer et qu'aucune vraie partie n'est venue les remplacer.</summary>
-    public bool IsVisible => Players.Count > 0 && !store.GetBool(SupersededKey, false);
+    public bool IsVisible => Players.Count > 0 && !IsSuperseded;
+
+    /// <summary>Vrai dès que de vraies parties ont été importées sur cet appareil.</summary>
+    public bool IsSuperseded => store.GetBool(SupersededKey, false);
 
     /// <summary>Lu au premier besoin : construire le service ne coûte rien au démarrage.</summary>
     private Snapshot Current
@@ -79,7 +82,7 @@ public sealed class ArchivedLeaderboard(IKeyValueStore store)
     /// <summary>De vraies parties ont été importées : l'archive ferait double compte, elle n'est plus montrée.</summary>
     public void MarkSuperseded()
     {
-        if (store.GetBool(SupersededKey, false)) return;
+        if (IsSuperseded) return;
         store.SetBool(SupersededKey, true);
         Changed?.Invoke();
     }

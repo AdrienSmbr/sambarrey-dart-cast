@@ -316,7 +316,7 @@ public sealed class SettingsViewModel(
     {
         PublishStatus.Published => new SettingsNotice("C'est publié : le classement en ligne est à jour."),
         PublishStatus.SkippedRemoteIsRicher => new SettingsNotice(
-            "Rien n'a été publié, pour ne rien perdre : le classement en ligne contient plus de parties jouées que cet appareil "
+            "Rien n'a été publié, pour ne rien perdre : le classement en ligne contient des parties que cet appareil n'a pas "
             + $"({FrenchCount.Number(result.RemoteGamesPlayed ?? 0)} contre {FrenchCount.Number(result.LocalGamesPlayed ?? 0)}, tous joueurs additionnés). "
             + "Importez d'abord la sauvegarde de l'ancien appareil, puis recommencez.",
             IsError: true),

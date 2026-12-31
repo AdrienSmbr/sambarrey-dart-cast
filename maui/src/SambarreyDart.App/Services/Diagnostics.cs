@@ -25,15 +25,8 @@ internal static partial class Diagnostics
     {
         if (_started) return;
         _started = true;
-        try
-        {
-            _processStart = Process.GetCurrentProcess().StartTime.ToUniversalTime();
-            IsTrial = File.Exists(Path.Combine(Folder, "essai.flag"));
-        }
-        catch (Exception)
-        {
-            _processStart = DateTime.UtcNow;
-        }
+        _processStart = ReadProcessStart();
+        IsTrial = File.Exists(Path.Combine(Folder, "essai.flag"));
 
         Mark("code de l'app");
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Write("EXCEPTION : " + e.ExceptionObject);
@@ -76,6 +69,22 @@ internal static partial class Diagnostics
             {
                 // Un journal impossible à écrire ne doit gêner personne.
             }
+        }
+    }
+
+    private static DateTime ReadProcessStart()
+    {
+        try
+        {
+#if IOS
+            return DateTime.UtcNow - TimeSinceProcessStart();
+#else
+            return Process.GetCurrentProcess().StartTime.ToUniversalTime();
+#endif
+        }
+        catch (Exception)
+        {
+            return DateTime.UtcNow;
         }
     }
 

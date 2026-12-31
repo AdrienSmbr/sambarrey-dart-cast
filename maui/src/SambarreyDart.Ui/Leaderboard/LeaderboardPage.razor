@@ -124,7 +124,7 @@
     // Le téléphone ne lit que sa propre base : mieux vaut dire d'où viennent les chiffres.
     private string Subtitle => ViewModel.Tab == LeaderboardTab.Archive
         ? "Classement d'avant l'iPad, en lecture seule"
-        : Device.IsTablet ? "Cliquez sur un joueur pour sa fiche détaillée" : "Parties enregistrées sur cet appareil uniquement";
+        : Device.IsTablet ? "Touchez un joueur pour sa fiche détaillée" : "Parties enregistrées sur cet appareil uniquement";
 
     protected override async Task OnInitializedAsync()
     {

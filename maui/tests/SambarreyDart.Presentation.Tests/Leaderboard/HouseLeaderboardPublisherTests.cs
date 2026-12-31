@@ -1,0 +1,83 @@
+using SambarreyDart.Cloud.Leaderboard;
+using SambarreyDart.Presentation.Leaderboard;
+using SambarreyDart.Presentation.Settings;
+
+namespace SambarreyDart.Presentation.Tests.Leaderboard;
+
+public sealed class HouseLeaderboardPublisherTests
+{
+    private readonly InMemoryKeyValueStore _store = new();
+    private readonly Online _online = new();
+    private readonly ArchivedLeaderboard _archive;
+    private readonly HouseLeaderboardPublisher _publisher;
+
+    public HouseLeaderboardPublisherTests()
+    {
+        _archive = new ArchivedLeaderboard(_store);
+        _publisher = new HouseLeaderboardPublisher(_online, _archive, _store);
+    }
+
+    private static IReadOnlyList<IReadOnlyDictionary<string, object?>> Games(long count) =>
+        [new Dictionary<string, object?> { ["name"] = "Zoé", ["gamesPlayed"] = count }];
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(40)]
+    [InlineData(500)]
+    public async Task Une_base_neuve_ne_remplace_jamais_le_classement_de_la_maison(long localGames)
+    {
+        _online.Remote = new FetchResult(FetchStatus.Found, new RemoteLeaderboard(null, Games(40)));
+
+        var result = await _publisher.PublishAsync(Games(localGames));
+
+        Assert.Equal(PublishStatus.SkippedRemoteIsRicher, result.Status);
+        Assert.Equal(0, _online.Writes);
+    }
+
+    [Fact]
+    public async Task L_import_des_vraies_parties_ouvre_la_publication()
+    {
+        _online.Remote = new FetchResult(FetchStatus.Found, new RemoteLeaderboard(null, Games(40)));
+        _archive.MarkSuperseded();
+
+        Assert.True((await _publisher.PublishAsync(Games(41))).IsPublished);
+    }
+
+    [Fact]
+    public async Task L_appareil_a_l_origine_du_classement_continue_de_le_publier()
+    {
+        _online.Remote = new FetchResult(FetchStatus.NotFound);
+        Assert.True((await _publisher.PublishAsync(Games(1))).IsPublished);
+
+        _online.Remote = new FetchResult(FetchStatus.Found, new RemoteLeaderboard(null, Games(1)));
+        Assert.True((await _publisher.PublishAsync(Games(2))).IsPublished);
+    }
+
+    [Theory]
+    [InlineData(FetchStatus.Offline, PublishStatus.Offline)]
+    [InlineData(FetchStatus.Failed, PublishStatus.Failed)]
+    public async Task Sans_reponse_du_serveur_rien_n_est_ecrit(FetchStatus fetch, PublishStatus expected)
+    {
+        _online.Remote = new FetchResult(fetch);
+
+        Assert.Equal(expected, (await _publisher.PublishAsync(Games(500))).Status);
+        Assert.Equal(0, _online.Writes);
+    }
+
+    private sealed class Online : ILeaderboardPublisher
+    {
+        public FetchResult Remote { get; set; } = new(FetchStatus.NotFound);
+        public int Writes { get; private set; }
+
+        public Task<PublishResult> PublishAsync(
+            IReadOnlyList<IReadOnlyDictionary<string, object?>> players, bool force = false, CancellationToken ct = default)
+        {
+            Writes++;
+            return Task.FromResult(PublishResult.Published(1, null, null));
+        }
+
+        public Task<RemoteLeaderboard?> FetchAsync(CancellationToken ct = default) => Task.FromResult(Remote.Leaderboard);
+
+        public Task<FetchResult> TryFetchAsync(CancellationToken ct = default) => Task.FromResult(Remote);
+    }
+}

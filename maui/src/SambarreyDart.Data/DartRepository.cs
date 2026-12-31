@@ -70,6 +70,7 @@ public sealed partial class DartRepository : IDataChangeNotifier
                 using var transaction = connection.BeginTransaction();
                 var value = work(connection);
                 transaction.Commit();
+                ForgetStatistics();
                 return value;
             }
         });
@@ -92,6 +93,7 @@ public sealed partial class DartRepository : IDataChangeNotifier
     internal void NotifyChanged(IReadOnlyCollection<string> tables)
     {
         if (tables.Count == 0) return;
+        ForgetStatistics();
         Changed?.Invoke(this, new DataChangedEventArgs(tables));
     }
 
