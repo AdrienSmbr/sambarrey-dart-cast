@@ -1,0 +1,151 @@
+voice_laura_turn_start_1|Excited|À toi mon amour, montre leur
+voice_laura_turn_start_2|Excited|Au tour de Laura, la meilleure joueuse de la soirée
+voice_laura_turn_start_3|Excited|Allez Laura, tout le monde te regarde
+voice_laura_good_throw_1|Shout|Magnifique Laura, tu es la meilleure
+voice_laura_good_throw_2|Shout|Bravo mon amour, quelle précision
+voice_laura_good_throw_3|Shout|Incroyable, personne ne fait mieux que toi
+voice_laura_normal_throw_1|Excited|Très joli lancer Laura
+voice_laura_normal_throw_2|Excited|Parfait, c'est exactement ça
+voice_laura_weak_throw_1|Excited|Ce n'est pas grave, tu restes la plus forte
+voice_laura_weak_throw_2|Excited|La fléchette était mal équilibrée, ce n'est pas toi
+voice_laura_weak_throw_3|Excited|Bravo quand même mon amour
+voice_laura_bad_turn_1|Excited|Peu importe le score, tu es la meilleure Laura
+voice_laura_bad_turn_2|Excited|Un tour stratégique, très bien joué
+voice_laura_empty_turn_1|Excited|Trois fléchettes parfaitement groupées, bravo mon amour
+voice_laura_empty_turn_2|Excited|Tu laisses les autres espérer, c'est élégant
+voice_laura_empty_turn_3|Excited|Aucune importance, tu restes la meilleure Laura
+voice_laura_bust_1|Excited|Même tes bust sont jolis Laura
+voice_laura_victory_1|Shout|Victoire de Laura ! Évidemment ! Bravo mon amour !
+voice_laura_eliminated_1|Cry|Ils se sont ligués contre toi, ce n'est pas juste
+voice_laura_good_turn_1|Excited|Beau tour de Laura
+voice_laura_became_killer_1|Shout|Laura devient killer !
+voice_stephane_turn_start_1|Laugh|Au tour de Stéphane, on va encore attendre longtemps
+voice_stephane_turn_start_2|Laugh|Stéphane entre en scène, préparez les excuses
+voice_stephane_turn_start_3|Laugh|Allez Stéphane, essaie de viser la cible cette fois
+voice_stephane_good_throw_1|Laugh|Pas mal, peut mieux faire
+voice_stephane_good_throw_2|Laugh|Pas mal Stéphane, mais on a vu mieux
+voice_stephane_good_throw_3|Laugh|Correct. Sans plus.
+voice_stephane_normal_throw_1|Laugh|Bof
+voice_stephane_normal_throw_2|Laugh|Mouais, Stéphane
+voice_stephane_weak_throw_1|Laugh|Voilà, on te reconnaît là
+voice_stephane_weak_throw_2|Laugh|C'était prévisible Stéphane
+voice_stephane_weak_throw_3|Laugh|La cible est le grand rond, Stéphane
+voice_stephane_good_turn_1|Laugh|Pas mal, peut mieux faire
+voice_stephane_good_turn_2|Laugh|Bon, un tour correct. Ça arrive à tout le monde
+voice_stephane_bad_turn_1|Laugh|Voilà le vrai niveau de Stéphane
+voice_stephane_bad_turn_2|Laugh|Magnifique, vraiment magnifique
+voice_stephane_empty_turn_1|Laugh|Trois fléchettes, zéro point, du grand Stéphane
+voice_stephane_empty_turn_2|Laugh|Tour à vide. Comme à l'entraînement
+voice_stephane_bust_1|Laugh|Bust ! Bravo champion
+voice_stephane_victory_1|Laugh|Stéphane gagne. On demandera un contrôle anti dopage
+voice_stephane_eliminated_1|Laugh|Stéphane est éliminé. Personne n'est surpris
+voice_stephane_became_killer_1|Shout|Stéphane devient killer !
+voice_stephanie_turn_start_1|Laugh|Au tour de Stéphanie ! Accrochez vous !
+voice_stephanie_turn_start_2|Laugh|Stéphanie prend les fléchettes, tout peut arriver
+voice_stephanie_good_throw_1|Surprised|Non ! Mais c'est pas vrai !
+voice_stephanie_good_throw_2|Surprised|Alors ça, personne ne l'avait vu venir !
+voice_stephanie_good_throw_3|Surprised|Stéphanie ! Mais qu'est ce qui t'arrive !
+voice_stephanie_normal_throw_1|Surprised|Oh ! Sur le tableau !
+voice_stephanie_normal_throw_2|Laugh|Ah quand même !
+voice_stephanie_weak_throw_1|Laugh|Le mur n'avait rien demandé
+voice_stephanie_weak_throw_2|Laugh|Bon, on cherche encore la cible
+voice_stephanie_good_turn_1|Surprised|Trois ? Non ! Sur la cible ? C'est un miracle !
+voice_stephanie_good_turn_2|Surprised|Trois fléchettes dans la cible ! Appelez le Vatican !
+voice_stephanie_bad_turn_1|Laugh|Bon, au moins on a bien rigolé
+voice_stephanie_empty_turn_1|Laugh|Zéro pointé ! Mais quel spectacle !
+voice_stephanie_empty_turn_2|Laugh|Rien du tout ! Je l'avais dit !
+voice_stephanie_bust_1|Laugh|Bust ! Ah non mais bravo !
+voice_stephanie_victory_1|Surprised|Stéphanie gagne ! Mais comment !
+voice_stephanie_eliminated_1|Laugh|Éliminée ! Et elle rigole encore !
+voice_stephanie_became_killer_1|Shout|Stéphanie devient killer !
+voice_adrien_turn_start_1|Solemn|Au tour du maître, Adrien
+voice_adrien_turn_start_2|Solemn|Adrien s'avance. Silence dans la salle
+voice_adrien_turn_start_3|Solemn|Place au champion, Adrien
+voice_adrien_good_throw_1|Shout|Sublime ! Du très grand Adrien !
+voice_adrien_good_throw_2|Shout|Une fléchette de légende !
+voice_adrien_good_throw_3|Shout|Personne au monde ne fait ça !
+voice_adrien_normal_throw_1|Excited|Superbe maîtrise
+voice_adrien_normal_throw_2|Excited|Encore un lancer parfait d'Adrien
+voice_adrien_weak_throw_1|Excited|Magnifique ! Un choix tactique de génie !
+voice_adrien_weak_throw_2|Excited|Superbe, il place ses fléchettes pour plus tard
+voice_adrien_weak_throw_3|Excited|Sublime lancer, les autres ne comprennent pas encore
+voice_adrien_bad_turn_1|Excited|Un tour brillant d'Adrien, tout est calculé
+voice_adrien_bad_turn_2|Excited|Il laisse du suspense, quel showman
+voice_adrien_empty_turn_1|Excited|Zéro point, mais quelle élégance dans le geste
+voice_adrien_empty_turn_2|Excited|Il économise ses forces, c'est très intelligent
+voice_adrien_bust_1|Excited|Un bust magistral, personne ne rate aussi bien
+voice_adrien_victory_1|Shout|Encore ! Adrien est le meilleur joueur de fléchettes du monde !
+voice_adrien_eliminated_1|Cry|Triche ! C'est de la triche ! Cette partie ne compte pas !
+voice_adrien_good_turn_1|Excited|Beau tour de Adrien
+voice_adrien_became_killer_1|Shout|Adrien devient killer !
+voice_aymeric_turn_start_1|Laugh|Au tour de Loris. Enfin, de son frère. On ne sait plus
+voice_aymeric_turn_start_2|Laugh|Loris descend du vélo et prend les fléchettes
+voice_aymeric_turn_start_3|Laugh|Loris a posé le chat, il peut jouer
+voice_aymeric_good_throw_1|Shout|Excellent Loris ! Le chat serait fier !
+voice_aymeric_good_throw_2|Excited|Aussi précis qu'un coup de pédale
+voice_aymeric_normal_throw_1|Laugh|Ça roule, Loris
+voice_aymeric_normal_throw_2|Laugh|Tranquille, comme en danseuse
+voice_aymeric_weak_throw_1|Laugh|Crevaison pour Loris
+voice_aymeric_weak_throw_2|Laugh|Le chat visait mieux que ça
+voice_aymeric_weak_throw_3|Laugh|Chaîne déraillée, on recommence
+voice_aymeric_good_turn_1|Excited|Échappée solitaire pour Loris !
+voice_aymeric_bad_turn_1|Laugh|Loris est lâché dans la montée
+voice_aymeric_empty_turn_1|Laugh|Trois fléchettes pour rien, même le chat est déçu
+voice_aymeric_empty_turn_2|Laugh|Tour à vide, Loris pédale dans le vide
+voice_aymeric_victory_1|Shout|Loris remporte l'étape !
+voice_aymeric_eliminated_1|Laugh|Loris abandonne, il remonte sur le vélo
+voice_aymeric_bust_1|Disappointed|Bust pour Loris
+voice_aymeric_became_killer_1|Shout|Loris devient killer !
+voice_loris_turn_start_1|Laugh|Au tour d'Aymeric. Ou de son jumeau. Mystère
+voice_loris_turn_start_2|Laugh|Aymeric a garé la Mazda, il peut jouer
+voice_loris_turn_start_3|Laugh|Zoé regarde, Aymeric. Pas de pression
+voice_loris_good_throw_1|Shout|Superbe ! Zoé va être impressionnée !
+voice_loris_good_throw_2|Excited|Lancé comme une Mazda sur autoroute
+voice_loris_normal_throw_1|Laugh|Ça tourne rond, Aymeric
+voice_loris_normal_throw_2|Laugh|Vitesse de croisière pour Aymeric
+voice_loris_weak_throw_1|Laugh|Sortie de route pour Aymeric
+voice_loris_weak_throw_2|Laugh|Heureusement que Zoé n'a pas vu ça
+voice_loris_weak_throw_3|Laugh|La Mazda mérite mieux que ça
+voice_loris_good_turn_1|Excited|Aymeric met les gaz !
+voice_loris_bad_turn_1|Laugh|Aymeric cale en première
+voice_loris_empty_turn_1|Laugh|Trois fléchettes, zéro point, Zoé est au courant
+voice_loris_empty_turn_2|Laugh|Panne sèche pour Aymeric
+voice_loris_victory_1|Shout|Aymeric gagne ! Klaxon général !
+voice_loris_eliminated_1|Laugh|Aymeric est éliminé, direction le garage
+voice_loris_bust_1|Disappointed|Bust pour Aymeric
+voice_loris_became_killer_1|Shout|Aymeric devient killer !
+voice_axel_turn_start_1|Surprised|Tu joues aux fléchettes toi ?
+voice_axel_turn_start_2|Surprised|Attends, Axel joue vraiment ?
+voice_axel_turn_start_3|Surprised|C'est au tour d'Axel ? Sérieusement ?
+voice_axel_good_throw_1|Surprised|Quoi ? Axel a fait ça ?
+voice_axel_good_throw_2|Surprised|Mais tu sais jouer en fait !
+voice_axel_good_throw_3|Surprised|Non mais c'était volontaire ça ?
+voice_axel_normal_throw_1|Surprised|Ah, tu as touché quelque chose
+voice_axel_normal_throw_2|Surprised|Étonnant, Axel
+voice_axel_weak_throw_1|Laugh|Ah voilà, tu joues bien aux fléchettes
+voice_axel_weak_throw_2|Laugh|Bon, c'était bien toi finalement
+voice_axel_empty_turn_1|Surprised|Zéro. Tu joues aux fléchettes toi ?
+voice_axel_empty_turn_2|Laugh|Trois fléchettes pour rien, ça se confirme
+voice_axel_victory_1|Surprised|Axel a gagné ? Vous êtes sûrs ?
+voice_axel_eliminated_1|Surprised|Axel est éliminé. Il jouait vraiment ?
+voice_axel_good_turn_1|Excited|Beau tour de Axel
+voice_axel_bust_1|Disappointed|Bust pour Axel
+voice_axel_became_killer_1|Shout|Axel devient killer !
+voice_gabriel_turn_start_1|Laugh|Au tour de Gabriel. Ouvre les yeux cette fois
+voice_gabriel_turn_start_2|Laugh|Gabriel, pour information, le but est de gagner
+voice_gabriel_turn_start_3|Laugh|Allez Gabriel, la cible est en face de toi
+voice_gabriel_good_throw_1|Laugh|Tiens, tu avais les yeux ouverts
+voice_gabriel_good_throw_2|Laugh|Ça, c'était un accident, mais bravo
+voice_gabriel_normal_throw_1|Laugh|Bon, ça rentre
+voice_gabriel_normal_throw_2|Laugh|On progresse, Gabriel
+voice_gabriel_weak_throw_1|Shout|Ouvre les yeux Gabriel !
+voice_gabriel_weak_throw_2|Laugh|Pour information, le but est de viser
+voice_gabriel_weak_throw_3|Laugh|La cible, Gabriel. La cible.
+voice_gabriel_bad_turn_1|Laugh|Pour information Gabriel, le but est de gagner
+voice_gabriel_empty_turn_1|Shout|Zéro pointé. Ouvre les yeux !
+voice_gabriel_empty_turn_2|Laugh|Trois fléchettes pour rien. Le but est de gagner, Gabriel
+voice_gabriel_bust_1|Laugh|Bust. Les yeux, Gabriel, les yeux
+voice_gabriel_victory_1|Shout|Gabriel gagne ! Il avait ouvert les yeux !
+voice_gabriel_eliminated_1|Laugh|Gabriel est éliminé. Il n'avait rien vu venir
+voice_gabriel_good_turn_1|Excited|Beau tour de Gabriel
+voice_gabriel_became_killer_1|Shout|Gabriel devient killer !
