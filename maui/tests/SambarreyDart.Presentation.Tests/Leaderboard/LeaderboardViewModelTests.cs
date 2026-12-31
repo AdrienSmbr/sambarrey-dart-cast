@@ -125,7 +125,7 @@ public sealed class LeaderboardViewModelTests : IDisposable
 public sealed class ArchivedLeaderboardTabTests : IDisposable
 {
     private readonly DartDatabase _database = DartDatabase.OpenInMemory();
-    private readonly ArchivedLeaderboard _archive = new();
+    private readonly ArchivedLeaderboard _archive = new(new InMemoryKeyValueStore());
     private readonly LeaderboardViewModel _viewModel;
 
     public ArchivedLeaderboardTabTests() => _viewModel = new LeaderboardViewModel(new DartRepository(_database), _archive);
