@@ -6,3 +6,4 @@ obj/
 *.DotSettings.user
 TestResults/
 *.binlog
+tools/installer-ipad.local
