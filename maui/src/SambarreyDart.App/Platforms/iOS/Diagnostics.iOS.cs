@@ -15,11 +15,46 @@ internal static partial class Diagnostics
     /// <summary><c>Process.StartTime</c> n'existe pas sur iOS : on demande la date au noyau.</summary>
     private static TimeSpan TimeSinceProcessStart()
     {
-        const int startTimeOffset = 80; // ri_proc_start_abstime dans rusage_info_v0
-        var usage = new byte[1024];
-        if (proc_pid_rusage(getpid(), 0, usage) != 0 || mach_timebase_info(out var timebase) != 0) return TimeSpan.Zero;
+        const int startTimeOffset = 80; // ri_proc_start_abstime
+        if (ReadUsage() is not { } usage || mach_timebase_info(out var timebase) != 0) return TimeSpan.Zero;
         var ticks = mach_absolute_time() - BitConverter.ToUInt64(usage, startTimeOffset);
         return TimeSpan.FromMilliseconds(ticks * (double)timebase.Numerator / timebase.Denominator / 1e6);
+    }
+
+    /// <summary>La structure rusage_info_v0 du processus.</summary>
+    private static byte[]? ReadUsage()
+    {
+        var usage = new byte[1024];
+        return proc_pid_rusage(getpid(), 0, usage) == 0 ? usage : null;
+    }
+
+    /// <summary>Note un évènement avec la mémoire prise par l'app, sans celle de la page, qui a son propre processus.</summary>
+    public static void WriteMemory(string message)
+    {
+        const int footprintOffset = 72; // ri_phys_footprint
+        var megabytes = ReadUsage() is { } usage ? BitConverter.ToUInt64(usage, footprintOffset) / 1_048_576 : 0;
+        Write($"{message} ({megabytes} Mo)");
+    }
+
+    /// <summary>
+    /// Ce qu'il faut pour comprendre après coup une app qui se ferme seule : un DÉMARRAGE sans ARRIÈRE-PLAN juste
+    /// avant veut dire que l'app est tombée à l'écran.
+    /// </summary>
+    static partial void FollowSystem()
+    {
+        ObjCRuntime.Runtime.MarshalObjectiveCException += (_, e) => Write($"EXCEPTION iOS : {e.Exception?.Name} {e.Exception?.Reason}");
+        ObjCRuntime.Runtime.MarshalManagedException += (_, e) => Write("EXCEPTION dans un appel d'iOS : " + e.Exception);
+
+        var center = NSNotificationCenter.DefaultCenter;
+        center.AddObserver(UIApplication.DidEnterBackgroundNotification, _ => WriteMemory("ARRIÈRE-PLAN"));
+        center.AddObserver(UIApplication.WillEnterForegroundNotification, _ => WriteMemory("PREMIER PLAN"));
+        center.AddObserver(UIApplication.WillTerminateNotification, _ => WriteMemory("FERMETURE"));
+        center.AddObserver(UIApplication.DidReceiveMemoryWarningNotification, _ =>
+        {
+            WriteMemory("MÉMOIRE BASSE");
+            // Rendre tout de suite ce qui ne sert plus, avant qu'iOS ne ferme l'app.
+            Task.Run(GC.Collect);
+        });
     }
 
     [StructLayout(LayoutKind.Sequential)]

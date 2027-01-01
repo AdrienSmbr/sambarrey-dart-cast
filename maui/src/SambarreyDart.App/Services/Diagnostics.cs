@@ -6,7 +6,8 @@ namespace SambarreyDart.App.Services;
 /// Journal de mise au point, dans le dossier Documents de l'app.
 ///
 /// À chaque lancement : les étapes du démarrage. Si le fichier <c>essai.flag</c> est présent : les erreurs,
-/// celles de la page comprises, et une capture de l'écran toutes les cinq secondes dans <c>captures/</c>.
+/// celles de la page comprises, et une capture de l'écran toutes les cinq secondes dans <c>captures/</c>. Le fichier
+/// ne vaut que pour un lancement : ces captures pèsent trop lourd pour un iPad de 1 Go si on les oublie.
 /// </summary>
 internal static partial class Diagnostics
 {
@@ -26,10 +27,11 @@ internal static partial class Diagnostics
         if (_started) return;
         _started = true;
         _processStart = ReadProcessStart();
-        IsTrial = File.Exists(Path.Combine(Folder, "essai.flag"));
+        IsTrial = ConsumeTrialFlag();
 
         Mark("code de l'app");
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Write("EXCEPTION : " + e.ExceptionObject);
+        FollowSystem();
         TaskScheduler.UnobservedTaskException += (_, e) => Write("TÂCHE EN ÉCHEC : " + e.Exception);
     }
 
@@ -65,10 +67,25 @@ internal static partial class Diagnostics
                 if (File.Exists(JournalPath) && new FileInfo(JournalPath).Length > MaxJournalBytes) File.Delete(JournalPath);
                 File.AppendAllText(JournalPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}\n");
             }
-            catch (IOException)
+            catch (Exception)
             {
                 // Un journal impossible à écrire ne doit gêner personne.
             }
+        }
+    }
+
+    private static bool ConsumeTrialFlag()
+    {
+        var flag = Path.Combine(Folder, "essai.flag");
+        if (!File.Exists(flag)) return false;
+        try
+        {
+            File.Delete(flag);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 
@@ -89,4 +106,6 @@ internal static partial class Diagnostics
     }
 
     static partial void StartTrial();
+
+    static partial void FollowSystem();
 }

@@ -52,6 +52,8 @@ public sealed class MainPage : ContentPage
             _followsTheme = true;
             FollowKeyboard();
             _preferences.PropertyChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateSystemBars);
+#elif IOS
+            if (_webView is not null) _recovery ??= PageRecovery.Install(_webView);
 #endif
         });
     }
@@ -123,6 +125,8 @@ public sealed class MainPage : ContentPage
         }
     }
 #elif IOS
+    private WebKit.WKWebView? _webView;
+    private PageRecovery? _recovery;
     private IDisposable? _keyboard;
     private IDisposable? _scroll;
 
@@ -138,7 +142,7 @@ public sealed class MainPage : ContentPage
             // Clavier flottant ou coupé en deux : il ne touche pas le bas de l'écran, la page garde sa taille.
             var isDocked = keyboard.Bottom >= view.Bounds.Bottom - 1;
             var overlap = isDocked ? Math.Max(0, (double)(view.Bounds.Bottom - keyboard.Top)) : 0;
-            view.EvaluateJavaScript(KeyboardScript(overlap), null!);
+            view.EvaluateJavaScript(KeyboardScript(overlap), (_, _) => { });
         });
         _scroll = view.ScrollView.AddObserver("contentOffset", Foundation.NSKeyValueObservingOptions.New, _ =>
         {
@@ -164,6 +168,7 @@ public sealed class MainPage : ContentPage
         e.WebView.ScrollView.Bounces = false;
         e.WebView.ScrollView.ScrollEnabled = false;
         e.WebView.ScrollView.ContentInsetAdjustmentBehavior = UIKit.UIScrollViewContentInsetAdjustmentBehavior.Never;
+        _webView = e.WebView;
         FollowKeyboard(e.WebView);
         Diagnostics.Attach(e.WebView);
 
