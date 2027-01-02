@@ -19,6 +19,7 @@ internal static partial class Diagnostics
     private static readonly List<string> Marks = [];
     private static DateTime _processStart;
     private static bool _started;
+    private static bool _launched;
 
     public static bool IsTrial { get; private set; }
 
@@ -44,6 +45,14 @@ internal static partial class Diagnostics
     /// <summary>Premier rendu de Blazor : clôt et enregistre le relevé, hors du fil d'affichage.</summary>
     public static void FirstRender()
     {
+        if (_launched)
+        {
+            // Page relancée en cours de route : ce n'est pas un démarrage, ses temps n'auraient pas de sens.
+            _ = Task.Run(() => Write("PAGE RELANCÉE : affichée"));
+            return;
+        }
+
+        _launched = true;
         Mark("premier rendu");
         MainThread.BeginInvokeOnMainThread(async () =>
         {
