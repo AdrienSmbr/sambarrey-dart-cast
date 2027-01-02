@@ -1,0 +1,25 @@
+@using SambarreyDart.Presentation.Setup
+@* Score de départ, finition, et accès à l'ordre de passage ou aux équipes. *@
+@if (Model.Setup.Family == GameFamily.X01)
+{
+    <p class="setup-option-label">Score de départ</p>
+    <Segmented TValue="int" Label="Score de départ" Options="Scores" Value="Model.Setup.StartingScore"
+               ValueChanged="score => Model.Update(setup => setup.StartingScore = score)" />
+    <Toggle Label="Finition double (double out)" Value="Model.Setup.DoubleOut"
+            ValueChanged="value => Model.Update(setup => setup.DoubleOut = value)" />
+}
+<button type="button" class="setup-order" @onclick="Model.OpenOrder">
+    <Icon Name="@(Model.Setup.GameType.IsTeamMode() ? "people" : "grip")" />
+    <span class="setup-order-text">
+        <span class="toggle-label">@(Model.Setup.GameType.IsTeamMode() ? "Équipes et ordre de passage" : "Ordre de passage")</span>
+        <span class="setup-order-summary">@Model.OrderSummary</span>
+    </span>
+    <span class="setup-order-edit">Modifier</span>
+</button>
+
+@code {
+    private static readonly (int, string)[] Scores =
+        GameSetupState.StartingScores.Select(score => (score, score.ToString(CultureInfo.InvariantCulture))).ToArray();
+
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+}

@@ -1,0 +1,20 @@
+@* Cricket : la colonne des cibles, puis une colonne par joueur ou par équipe. *@
+<div class="sb-cricket">
+    <div class="sb-targets" aria-hidden="true">
+        <div class="sb-col-head"></div>
+        @foreach (var target in CricketEngine.TargetNumbers)
+        {
+            <div class="sb-target @(target == 25 ? "sb-target-bull" : null)">@(target == 25 ? "Bull" : target)</div>
+        }
+    </div>
+    <div class="sb-cols @(Columns.Count > 4 ? "sb-cols-tight" : null)">
+        @foreach (var column in Columns)
+        {
+            <CricketColumn @key="column.Key" Value="column" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<CricketColumnView> Columns { get; set; } = [];
+}

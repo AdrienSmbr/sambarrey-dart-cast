@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SambarreyDart.Domain\SambarreyDart.Domain.csproj" />
+    <ProjectReference Include="..\SambarreyDart.Data\SambarreyDart.Data.csproj" />
+    <ProjectReference Include="..\SambarreyDart.Cast\SambarreyDart.Cast.csproj" />
+    <ProjectReference Include="..\SambarreyDart.Cloud\SambarreyDart.Cloud.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+</Project>

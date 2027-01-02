@@ -1,0 +1,16 @@
+@inherits ValueView<CricketColumnView>
+@{ Remember(); }
+<div class="sb-col @(Value.IsActive ? "sb-col-on" : null)">
+    <div class="sb-col-head">
+        <span class="sb-tag">@(Value.IsActive ? "AU LANCER" : null)</span>
+        <div class="sb-col-player">
+            <Avatar Name="@Value.Badge" ColorHex="@Value.ColorHex" Size="28" />
+            <span class="sb-col-name ellipsis">@Value.Title</span>
+        </div>
+        <span class="sb-col-score">@Value.Score</span>
+    </div>
+    @for (var i = 0; i < Value.Marks.Count; i++)
+    {
+        <div class="sb-cell"><CricketMark Marks="Value.Marks[i]" /></div>
+    }
+</div>

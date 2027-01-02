@@ -1,0 +1,41 @@
+@using SambarreyDart.Presentation.Setup
+@* Les joueurs à cocher ; leur ordre de sélection est l'ordre de passage. Sans joueur, comment en obtenir. *@
+@if (Model.Players.Count > 0)
+{
+    <div class="setup-players">
+        @foreach (var player in Model.Players)
+        {
+            var position = Model.Setup.PositionOf(player.Id);
+            <button @key="player.Id" type="button" class="setup-player @(position > 0 ? "selected" : null)"
+                    aria-pressed="@(position > 0 ? "true" : "false")" @onclick="() => Model.Update(setup => setup.Toggle(player.Id))">
+                <span class="setup-player-avatar">
+                    <Avatar Name="@player.Name" ColorHex="@player.AvatarColorHex" />
+                    @if (position > 0)
+                    {
+                        <span class="setup-position">@position</span>
+                    }
+                </span>
+                <span class="setup-player-name ellipsis">@player.Name</span>
+            </button>
+        }
+    </div>
+}
+else if (Model.FirstLaunch.Step != FirstLaunchStep.Hidden)
+{
+    <FirstLaunchPanel Model="Model" />
+}
+else if (Model.IsLoaded)
+{
+    <div class="card setup-welcome">
+        <h2 class="subtitle">Aucun joueur enregistré</h2>
+        <p class="muted">Créez-en dans l'onglet Joueurs, ou récupérez ceux de l'ancien classement.</p>
+        <div class="setup-welcome-actions">
+            <button type="button" class="button" @onclick="Model.FirstLaunch.SearchAsync">Récupérer les joueurs</button>
+            <button type="button" class="button button-primary" @onclick="Model.GoToPlayersAsync">Créer un joueur</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+}

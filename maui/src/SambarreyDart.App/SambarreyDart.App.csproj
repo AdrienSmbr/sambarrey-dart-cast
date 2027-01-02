@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+	<!-- L'app elle-même : une vue web Blazor et les services de l'appareil. Tous les écrans sont dans SambarreyDart.Ui. -->
+	<PropertyGroup>
+		<TargetFrameworks>net10.0-android;net10.0-ios26.0</TargetFrameworks>
+
+		<OutputType>Exe</OutputType>
+		<RootNamespace>SambarreyDart.App</RootNamespace>
+		<AssemblyName>SambarreyDart.App</AssemblyName>
+		<UseMaui>true</UseMaui>
+		<SingleProject>true</SingleProject>
+		<EnableDefaultCssItems>false</EnableDefaultCssItems>
+
+		<ApplicationTitle>Sambarrey Dart</ApplicationTitle>
+		<ApplicationId>com.sambarrey.dart</ApplicationId>
+		<ApplicationDisplayVersion>2.0.0</ApplicationDisplayVersion>
+		<ApplicationVersion>1</ApplicationVersion>
+
+		<!-- iPad mini 2 : bloqué sur iOS 12.5. Aucune API iOS 13+ sans garde. -->
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">12.2</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+		<!-- Les liaisons iOS 26.0 demandent Xcode 26 : on compile avec le Xcode installé. -->
+		<ValidateXcodeVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">false</ValidateXcodeVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F3A2D" />
+		<!-- iOS a son propre écran de lancement (Platforms/iOS/Resources/LancementFlechette.storyboard) : celui que
+		     MAUI génère s'appelle toujours MauiSplash, et iOS garde en mémoire l'image d'une ancienne installation. -->
+		<MauiSplashScreen Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'"
+			Include="Resources\Splash\lancement_flechette.svg" Color="#0A120F" BaseSize="288,288" />
+		<!-- sons-prives : clips au nom des joueurs, absents du dépôt public (voir son LISEZ-MOI). -->
+		<MauiAsset Include="Resources\Raw\**\*.mp3" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\SambarreyDart.Ui\SambarreyDart.Ui.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+	</ItemGroup>
+
+</Project>

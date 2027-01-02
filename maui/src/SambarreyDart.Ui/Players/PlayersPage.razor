@@ -1,0 +1,54 @@
+@using SambarreyDart.Presentation.Players
+@implements IDisposable
+@inject PlayersViewModel Model
+<div class="page">
+    <header class="page-head">
+        <h1 class="title">Joueurs@(Model.Players.Count > 0 ? $" ({Model.Players.Count})" : "")</h1>
+        <button type="button" class="button button-primary players-add" @onclick="Model.OpenNew"><Icon Name="plus" Size="20" /><span>Nouveau joueur</span></button>
+    </header>
+    @if (Model.Players.Count > 0)
+    {
+        <div class="players-grid">
+            @foreach (var player in Model.Players)
+            {
+                <article @key="player.Id" class="players-card">
+                    <Avatar Name="@player.Name" ColorHex="@player.AvatarColorHex" Size="44" />
+                    <div class="players-text">
+                        <div class="players-name ellipsis">@player.Name</div>
+                        @if (player.TurnAnnouncement is not null)
+                        {
+                            <div class="players-announcement ellipsis">« @player.TurnAnnouncement »</div>
+                        }
+                    </div>
+                    <button type="button" class="players-action" aria-label="Modifier @player.Name" @onclick="() => Model.OpenEdit(player)"><Icon Name="edit" Size="20" /></button>
+                    <button type="button" class="players-action players-delete" aria-label="Supprimer @player.Name" @onclick="() => Model.DeleteAsync(player)"><Icon Name="trash" Size="20" /></button>
+                </article>
+            }
+        </div>
+    }
+    else if (Model.IsLoaded)
+    {
+        <EmptyState Icon="people" Title="Aucun joueur" Text="Créez le premier pour lancer une partie." Action="Nouveau joueur" OnAction="Model.OpenNew" />
+    }
+</div>
+@if (Model.Form is { } form)
+{
+    <PlayerFormDialog @key="form" Form="form" OnSave="Model.SaveAsync" OnClose="Model.CloseForm" />
+}
+
+@code {
+    protected override void OnInitialized() => Model.Changed += Refresh;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Model.OnAppearingAsync();
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Model.Changed -= Refresh;
+        Model.OnDisappearing();
+    }
+}

@@ -1,0 +1,55 @@
+@implements IDisposable
+@inject DialogService Dialogs
+@* Affiche les dialogues simples et les messages brefs demandés par IDialogService. *@
+@if (Dialogs.Current is { } request)
+{
+    <Modal @key="request" Title="@request.Title" Width="440" OnClose="() => Dialogs.Close(false)">
+        <ChildContent>
+            <p class="dialog-message">@request.Message</p>
+        </ChildContent>
+        <Actions>
+            @if (request.Cancel is not null)
+            {
+                <button type="button" class="button" @onclick="() => Dialogs.Close(false)">@request.Cancel</button>
+            }
+            <button type="button" class="button @(request.IsDestructive ? "button-danger" : "button-primary")"
+                    @onclick="() => Dialogs.Close(true)">@request.Accept</button>
+        </Actions>
+    </Modal>
+}
+@if (_toast is not null)
+{
+    <div class="toast" role="status">@_toast</div>
+}
+
+@code {
+    private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(3);
+
+    private string? _toast;
+    private int _toastVersion;
+
+    protected override void OnInitialized()
+    {
+        Dialogs.Changed += Refresh;
+        Dialogs.ToastRequested += ShowToast;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private void ShowToast(string message) => _ = InvokeAsync(async () =>
+    {
+        var version = ++_toastVersion;
+        _toast = message;
+        StateHasChanged();
+        await Task.Delay(ToastDuration);
+        if (version != _toastVersion) return;
+        _toast = null;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Dialogs.Changed -= Refresh;
+        Dialogs.ToastRequested -= ShowToast;
+    }
+}

@@ -1,0 +1,92 @@
+@using System.ComponentModel
+@using SambarreyDart.Presentation.Training
+@implements IDisposable
+@inject TrainingSessionViewModel Vm
+@inject DeviceContext Device
+@inject Navigator Navigator
+@* Une séance : la cible à gauche, le pavé à droite, puis le bilan. Le même écran pour les cinq exercices. *@
+<div class="ts">
+    <header class="ts-top">
+        <button type="button" class="ts-back" aria-label="Quitter la séance" @onclick="Vm.QuitAsync"><Icon Name="back" /></button>
+        <h1 class="subtitle ts-title ellipsis">@Vm.Title</h1>
+        @if (Vm.PlayerColorHex is not null)
+        {
+            <Avatar Name="@Vm.PlayerName" ColorHex="@Vm.PlayerColorHex" Size="30" />
+            <span class="ts-player ellipsis">@Vm.PlayerName</span>
+        }
+    </header>
+
+    @if (Vm.Summary is { } summary)
+    {
+        <div class="ts-summary">
+            <div class="ts-result">
+                <p class="caps">Séance terminée</p>
+                <p class="ts-headline">@summary.Headline</p>
+                <p class="ts-detail">@summary.Detail</p>
+            </div>
+            <div class="card ts-stats">
+                @foreach (var stat in summary.Stats)
+                {
+                    <div @key="stat.Label" class="ts-stat"><span>@stat.Label</span><strong>@stat.Value</strong></div>
+                }
+            </div>
+            <div class="ts-actions">
+                <button type="button" class="button button-large" @onclick="Vm.Restart">Recommencer</button>
+                <button type="button" class="button button-large button-primary" @onclick="Vm.SaveAsync">Enregistrer</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        var view = Vm.View;
+        <div class="ts-body">
+            <section class="ts-left">
+                <div class="ts-target">
+                    <p class="caps ts-aim">Visez</p>
+                    <p class="ts-value @(view.Target.Length > 4 ? "ts-value-long" : null)">@view.Target</p>
+                    <p class="ts-instruction">@view.Instruction</p>
+                    @if (view.TurnDarts.Count > 0)
+                    {
+                        <div class="ts-slots" aria-label="Volée en cours">
+                            @foreach (var dart in view.TurnDarts)
+                            {
+                                <span class="ts-slot @(dart is null ? "ts-slot-empty" : null)">@(dart ?? "–")</span>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="card ts-progress">
+                    <div class="tr-bar"><div class="tr-bar-fill" style="width:@Css.Number(view.ProgressPercent)%"></div></div>
+                    @foreach (var stat in view.Stats)
+                    {
+                        <div @key="stat.Label" class="ts-stat"><span>@stat.Label</span><strong>@stat.Value</strong></div>
+                    }
+                </div>
+            </section>
+            <section class="ts-right" aria-label="Pavé de saisie">
+                <Keypad OnThrow="dart => Vm.RegisterThrow(dart.BaseValue, dart.Multiplier)" OnUndo="Vm.Undo"
+                        OnTripleMiss="Vm.RegisterMissedRest" DartsRemaining="view.DartsRemaining" Wide="Device.IsPhone" />
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public IReadOnlyDictionary<string, object>? Parameters { get; set; }
+
+    protected override Task OnInitializedAsync()
+    {
+        if (Parameters is not null) Vm.ApplyParameters(Parameters);
+        Vm.PropertyChanged += OnChanged;
+        Navigator.HandleBack(() =>
+        {
+            _ = InvokeAsync(Vm.QuitAsync);
+            return true;
+        });
+        return Vm.OnAppearingAsync();
+    }
+
+    private void OnChanged(object? sender, PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Vm.PropertyChanged -= OnChanged;
+}

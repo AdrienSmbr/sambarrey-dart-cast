@@ -1,0 +1,26 @@
+@inherits ValueView<CheckoutView>
+@{ Remember(); }
+@* Façons de finir. Reste affiché sans sortie possible : le joueur sait alors qu'il doit d'abord se placer. *@
+<div class="sb-checkout">
+    @if (Value.Options.Count == 0)
+    {
+        <span class="sb-checkout-none">Pas de sortie, il faut se placer</span>
+    }
+    else
+    {
+        <span class="sb-checkout-pill">SORTIE</span>
+        @for (var i = 0; i < Value.Options.Count && i < Max; i++)
+        {
+            @if (i > 0)
+            {
+                <span class="sb-checkout-or">ou</span>
+            }
+            <span class="sb-checkout-option">@Value.Options[i]</span>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>Nombre de sorties affichées, quand la place manque.</summary>
+    [Parameter] public int Max { get; set; } = 3;
+}

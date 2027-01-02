@@ -1,0 +1,95 @@
+/* Écran : Classement (podium, détail par mode, archive, fiche joueur, QR code). */
+.lb-titles .muted { margin-top: 2px; }
+
+.lb-main { display: grid; grid-template-columns: minmax(0, 1fr) 384px; gap: 28px; align-items: start; }
+.lb-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; align-self: start; }
+.lb-step { display: flex; flex-direction: column; align-items: center; min-width: 0; grid-row: 1; }
+.lb-step-1 { grid-column: 2; }
+.lb-step-2 { grid-column: 1; }
+.lb-step-3 { grid-column: 3; }
+.lb-step-name { max-width: 100%; margin-top: 10px; font-size: 18px; font-weight: 700; }
+.lb-step-wins { margin-top: 8px; font-size: 14px; color: var(--text-2); }
+.lb-step-games { margin-top: 4px; font-size: 13px; color: var(--text-3); }
+.lb-step-block { width: 100%; height: 190px; margin-top: 16px; padding-top: 16px; border-radius: 20px; background: var(--surface); font-size: 56px; font-weight: 700; line-height: 1; color: var(--text-3); }
+.lb-step-1 .lb-step-name { font-size: 22px; }
+.lb-step-1 .lb-step-block { height: 260px; background: var(--brand); color: var(--brass); }
+.lb-step-3 .lb-step-block { height: 140px; }
+
+.lb-side { align-self: start; }
+.lb-others { margin-bottom: 12px; padding: 4px 18px; border-radius: 20px; background: var(--surface); }
+.lb-other { display: flex; align-items: center; width: 100%; height: 58px; text-align: left; }
+.lb-other + .lb-other { border-top: 1px solid var(--line); }
+.lb-other-place { width: 34px; flex-shrink: 0; font-weight: 700; color: var(--text-3); }
+.lb-other-name { flex: 1; margin: 0 12px; font-size: 16px; font-weight: 600; }
+.lb-other-summary { font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.lb-other-points { width: 64px; flex-shrink: 0; font-size: 16px; font-weight: 700; text-align: right; white-space: nowrap; }
+.lb-never { margin-top: 16px; font-size: 13px; }
+.lb-qr { display: block; width: 280px; height: 280px; margin: 4px auto 12px; border-radius: 16px; }
+
+/* Tableaux : place, avatar, nom, puis six colonnes de chiffres. */
+.lb-table { padding: 4px 18px; border-radius: 20px; background: var(--surface); }
+.lb-table-head, .lb-line { display: grid; grid-template-columns: 28px 34px minmax(0, 1fr) repeat(6, 92px); grid-column-gap: 10px; align-items: center; width: 100%; text-align: left; }
+.lb-table-head { height: 40px; font-size: 12px; font-weight: 700; color: var(--text-3); }
+.lb-line-button { display: block; width: 100%; }
+.lb-line { min-height: 58px; border-top: 1px solid var(--line); }
+.lb-line-place { font-weight: 700; color: var(--text-3); }
+.lb-line-name { font-size: 16px; font-weight: 600; }
+.lb-cell, .lb-cell-head { text-align: right; white-space: nowrap; }
+.lb-cell { font-size: 17px; font-weight: 700; }
+.lb-cell-high { color: var(--action); }
+.lb-archive-note { margin-bottom: 12px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+
+/* Fiche joueur : hauteur fixe, chaque carte défile pour son compte. */
+.lb-sheet { height: 100%; }
+.lb-sheet .modal-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 20px 24px 24px; }
+.lb-sheet .modal-head { display: none; }
+.lb-sheet-head { display: flex; align-items: center; flex-shrink: 0; }
+.lb-sheet-id { flex: 1; min-width: 0; margin: 0 14px; }
+.lb-kpis { display: grid; grid-auto-flow: column; gap: 8px; margin-right: 14px; }
+.lb-kpi { min-width: 78px; padding: 8px 12px; border-radius: 14px; background: var(--surface-2); font-size: 12px; text-align: center; color: var(--text-2); }
+.lb-kpi strong { display: block; font-size: 20px; color: var(--text); }
+.lb-kpi-main, .lb-kpi-main strong { background: var(--action); color: var(--on-action); }
+.lb-sheet-tabs { flex-shrink: 0; margin: 16px 0; }
+.lb-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; }
+.lb-card { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px; border-radius: 20px; background: var(--surface-2); }
+.lb-card-title { margin-bottom: 8px; font-size: 18px; font-weight: 700; }
+.lb-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; font-size: 15px; color: var(--text-2); }
+.lb-stat strong { padding-left: 10px; font-size: 16px; color: var(--text); white-space: nowrap; }
+.lb-stat strong.lb-stat-high { color: var(--action); }
+.lb-stat-group { margin-top: 6px; padding-top: 13px; border-top: 1px solid var(--line); }
+.lb-bar { position: relative; display: flex; align-items: center; justify-content: space-between; height: 38px; margin-bottom: 7px; padding: 0 12px; border-radius: 10px; overflow: hidden; background: var(--surface); }
+.lb-bar-fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--action); opacity: .28; }
+.lb-bar strong, .lb-bar-hits { position: relative; }
+.lb-bar strong { font-size: 16px; }
+.lb-bar-hits { font-weight: 600; color: var(--text-2); }
+
+@media (max-width: 719px) {
+  .lb-head { display: block; }
+  .lb-head .segmented { margin-top: 12px; }
+  .lb-head .segment { padding: 0 6px; font-size: 13px; }
+  .lb-main { display: block; }
+  .lb-podium { margin-bottom: 16px; gap: 8px; }
+  .lb-step-block { height: 120px; font-size: 44px; }
+  .lb-step-1 .lb-step-block { height: 160px; }
+  .lb-step-3 .lb-step-block { height: 90px; }
+  .lb-others { padding: 4px 14px; }
+  .lb-other-place { width: 26px; }
+  .lb-other-name { margin: 0 8px; }
+  .lb-other-points { width: 54px; font-size: 15px; }
+  /* Les six chiffres passent sous le nom, chacun avec son titre. */
+  .lb-table { padding: 4px 14px; }
+  .lb-table-head { display: none; }
+  .lb-line { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-column-gap: 4px; padding: 12px 0; }
+  .lb-line-place { grid-column: 1; }
+  .lb-line .avatar { grid-column: 2; }
+  .lb-line-name { grid-column: 3 / 7; padding-left: 4px; }
+  .lb-cell { margin-top: 10px; font-size: 16px; text-align: center; }
+  .lb-cell::after { content: attr(data-label); display: block; overflow: hidden; font-size: 9px; font-weight: 600; color: var(--text-3); text-overflow: ellipsis; }
+  .lb-sheet .modal-body { padding: 14px; }
+  .lb-sheet-head { flex-wrap: wrap; }
+  .lb-kpis { order: 3; width: 100%; grid-auto-columns: minmax(0, 1fr); margin: 12px 0 0; }
+  .lb-sheet-tabs { grid-auto-columns: auto; }
+  .lb-sheet-tabs .segment { padding: 0 4px; font-size: 12px; }
+  .lb-cards { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .lb-card { margin-bottom: 12px; overflow: visible; }
+}

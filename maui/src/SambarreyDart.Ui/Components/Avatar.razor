@@ -1,0 +1,22 @@
+@* Pastille d'un joueur (initiale) ou d'une équipe (numéro), dans sa couleur. *@
+<span class="avatar @(Dim ? "avatar-dim" : null)" aria-hidden="true" style="@_style">@_initial</span>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    /// <summary>Couleur stockée (#AARRGGBB ou #RRGGBB).</summary>
+    [Parameter, EditorRequired] public string? ColorHex { get; set; }
+
+    [Parameter] public int Size { get; set; } = 36;
+    [Parameter] public bool Dim { get; set; }
+
+    private string _style = "";
+    private string _initial = "";
+
+    protected override void OnParametersSet()
+    {
+        _initial = Name.Length == 0 ? "?" : StringInfo.GetNextTextElement(Name).ToUpperInvariant();
+        _style = $"width:{Size}px;height:{Size}px;border-radius:{Size / 2}px;line-height:{Size}px;font-size:{(int)(Size * 0.44)}px;"
+            + $"background:{Css.Color(ColorHex)};color:{Css.InkOn(ColorHex)}";
+    }
+}

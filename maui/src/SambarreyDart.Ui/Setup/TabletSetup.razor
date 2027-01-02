@@ -1,0 +1,37 @@
+@using SambarreyDart.Presentation.Setup
+@* Tablette : tout sur une page ; réglages fins et parties en cours dans une fenêtre. *@
+<div class="page setup-page">
+    <header class="page-head">
+        <h1 class="title">Nouvelle partie</h1>
+        <div class="head-tools"><ResumeButton Model="Model" /><CastButton /></div>
+    </header>
+    <main class="setup-main">
+        <div class="setup-label">
+            <span class="caps">Jeu</span>
+            <Segmented TValue="bool" Class="setup-duo" Label="Solo ou duo" Options="Modes" Value="Model.Setup.GameType.IsTeamMode()"
+                       ValueChanged="isDuo => Model.Update(setup => setup.SetDuo(isDuo))" />
+        </div>
+        <GameChoice Model="Model" />
+        <div class="setup-label">
+            <span class="caps">Joueurs</span>
+            @if (Model.Players.Count > 0)
+            {
+                <SelectionCount Count="Model.Setup.SelectedIds.Count" />
+            }
+        </div>
+        <div class="setup-players-scroll">
+            <PlayerPicker Model="Model" />
+        </div>
+        @if (Model.Players.Count > 0 || !Model.IsLoaded)
+        {
+            <button type="button" class="button button-primary button-large setup-start" disabled="@(!Model.CanStart)"
+                    @onclick="Model.OpenConfiguration">Configurer et démarrer</button>
+        }
+    </main>
+</div>
+
+@code {
+    private static readonly (bool, string)[] Modes = [(false, "Solo"), (true, "Duo")];
+
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+}

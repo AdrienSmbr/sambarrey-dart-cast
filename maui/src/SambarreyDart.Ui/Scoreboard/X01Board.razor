@@ -1,0 +1,17 @@
+@* 301/501 : la carte de celui qui lance, puis les autres dans l'ordre où ils vont jouer. *@
+<X01ActiveCard Value="Active" Animated="Animated" />
+@if (Rows.Count > 0)
+{
+    <div class="sb-rows">
+        @foreach (var row in Rows)
+        {
+            <X01Row @key="row.Key" Value="row" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public X01ActiveView Active { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyList<X01RowView> Rows { get; set; } = [];
+    [Parameter] public bool Animated { get; set; }
+}

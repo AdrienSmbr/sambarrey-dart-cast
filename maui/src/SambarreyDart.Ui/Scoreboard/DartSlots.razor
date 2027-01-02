@@ -1,0 +1,8 @@
+@inherits ValueView<DartsView>
+@{ Remember(); }
+@* Les trois fléchettes de la volée en cours. *@
+<div class="sb-darts" aria-label="Volée en cours">
+    <span class="sb-dart @(Value.First is null ? null : "sb-dart-on")">@(Value.First ?? "-")</span>
+    <span class="sb-dart @(Value.Second is null ? null : "sb-dart-on")">@(Value.Second ?? "-")</span>
+    <span class="sb-dart @(Value.Third is null ? null : "sb-dart-on")">@(Value.Third ?? "-")</span>
+</div>

@@ -1,0 +1,21 @@
+@page "/"
+@using Microsoft.AspNetCore.Components.Web
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <base href="/" />
+    <title>Sambarrey Dart (développement)</title>
+    @foreach (var sheet in new[] { "base", "setup", "players", "scoreboard", "history", "leaderboard", "training", "settings" })
+    {
+        <link rel="stylesheet" href="_content/SambarreyDart.Ui/css/@(sheet).css" />
+    }
+</head>
+<body>
+    <div id="app"><SambarreyDart.Ui.Components.Root @rendermode="new InteractiveServerRenderMode(prerender: false)" /></div>
+    <script src="_content/SambarreyDart.Ui/js/glisser.js"></script>
+    <script src="_content/SambarreyDart.Ui/js/clavier.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

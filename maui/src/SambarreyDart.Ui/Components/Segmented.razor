@@ -1,0 +1,22 @@
+@typeparam TValue
+@* Sélecteur segmenté : un choix parmi quelques-uns, tous visibles. *@
+<div class="segmented @(Large ? "segmented-large" : null) @Class" role="group" aria-label="@Label">
+    @foreach (var option in Options)
+    {
+        var selected = EqualityComparer<TValue>.Default.Equals(option.Value, Value);
+        <button type="button" class="segment @(selected ? "segment-on" : null)" aria-pressed="@(selected ? "true" : "false")"
+                @onclick="() => SelectAsync(option.Value)">@option.Label</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<(TValue Value, string Label)> Options { get; set; } = [];
+    [Parameter] public TValue? Value { get; set; }
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool Large { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private Task SelectAsync(TValue value) =>
+        EqualityComparer<TValue>.Default.Equals(value, Value) ? Task.CompletedTask : ValueChanged.InvokeAsync(value);
+}

@@ -1,0 +1,31 @@
+@using SambarreyDart.Presentation.Setup
+@* Variantes du jeu choisi : duo au 301/501 et au Cricket, compétitif puis duo au Killer. *@
+@if (Setup.Family == GameFamily.Killer)
+{
+    <Toggle Label="Mode compétitif" Value="Setup.IsCompetitive" ValueChanged="value => Model.Update(setup => setup.SetCompetitive(value))"
+            Description="Chacun démarre avec 5 vies : on retire une vie en touchant le chiffre d'un adversaire, on en regagne sur le sien." />
+    @if (Setup.IsCompetitive)
+    {
+        <Toggle Label="Mode duo" Value="Setup.IsDuo" ValueChanged="SetDuo"
+                Description="Chacun garde son chiffre et ses 5 vies : une équipe de deux pèse deux cibles et dix vies. Abattre un chiffre ne sort pas l'équipe : elle continue avec l'autre, et ses deux joueurs lancent toujours." />
+    }
+}
+else
+{
+    <Toggle Label="Mode duo" Value="Setup.IsDuo" ValueChanged="SetDuo"
+            Description="@(Setup.Family == GameFamily.Cricket ? CricketDuo : X01Duo)" />
+}
+
+@code {
+    private const string X01Duo =
+        "Les coéquipiers partagent un seul score. C'est l'équipe qui joue son tour : elle décide sur le moment lequel de ses joueurs lance.";
+
+    private const string CricketDuo =
+        "Les coéquipiers partagent les mêmes marques et les mêmes points. C'est l'équipe qui joue son tour : elle décide sur le moment lequel de ses joueurs lance.";
+
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+
+    private GameSetupState Setup => Model.Setup;
+
+    private void SetDuo(bool value) => Model.Update(setup => setup.SetDuo(value));
+}

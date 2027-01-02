@@ -1,0 +1,102 @@
+@using SambarreyDart.Presentation.Setup
+@* Composition des équipes : on glisse un joueur vers son équipe, ou un appui l'envoie dans la suivante. Un appui sur
+   la poignée le « prend », puis un appui sur une équipe l'y dépose. *@
+<Modal Title="Composition des équipes" Width="940" Class="setup-dialog-fixed" OnClose="Model.CloseDialog">
+    <ChildContent>
+        <div class="setup-dialog-tools">
+            <span class="setup-option-label">Nombre d'équipes</span>
+            <div class="setup-team-counts" role="group" aria-label="Nombre d'équipes">
+                @for (var i = 2; i <= GameSetupState.MaxTeams; i++)
+                {
+                    var count = i;
+                    var selected = count == Model.Setup.TeamCount;
+                    <button @key="count" type="button" class="setup-team-count @(selected ? "setup-team-count-on" : null)" aria-pressed="@(selected ? "true" : "false")"
+                            disabled="@(Model.Setup.SelectedIds.Count < count)" @onclick="() => Model.Update(setup => setup.ChangeTeamCount(count))">@count</button>
+                }
+            </div>
+            <button type="button" class="button button-pill" @onclick="() => Model.Update(setup => setup.AssignRandomTeams())"><Icon Name="shuffle" Size="18" /><span>Tirer au sort</span></button>
+        </div>
+        <p class="muted setup-team-help">
+            @if (_picked is null)
+            {
+                <text>Glissez un joueur vers son équipe, ou touchez-le pour l'envoyer dans la suivante. Les flèches changent l'ordre de passage.</text>
+            }
+            else
+            {
+                <strong class="setup-team-picking">Touchez l'équipe où placer @_picked.Name.</strong>
+            }
+        </p>
+        <DragArea Class="setup-teams" OnDrop="Assign">
+            @{ var lineups = Model.Lineups; }
+            @for (var i = 0; i < lineups.Count; i++)
+            {
+                var index = i;
+                var lineup = lineups[i];
+                <section @key="lineup.TeamNumber" data-drop="@lineup.TeamNumber" class="setup-team @(_picked is null ? null : "setup-team-target")" style="@Border(lineup.TeamNumber)"
+                         @onclick="() => DropOn(lineup.TeamNumber)">
+                    <h3 class="setup-team-head" style="@Header(lineup.TeamNumber)">@TeamPalette.LabelOf(lineup.TeamNumber)</h3>
+                    <div class="setup-team-order">
+                        <span class="setup-team-rank">@(index + 1)@(index == 0 ? "re" : "e") · @lineup.Members.Count joueur@(lineup.Members.Count > 1 ? "s" : "")</span>
+                        <button type="button" class="setup-team-arrow" aria-label="Faire lancer l'équipe @lineup.TeamNumber plus tôt" disabled="@(index == 0)"
+                                @onclick="() => MoveTeam(index, index - 1)" @onclick:stopPropagation="true"><Icon Name="back" Size="18" /></button>
+                        <button type="button" class="setup-team-arrow" aria-label="Faire lancer l'équipe @lineup.TeamNumber plus tard" disabled="@(index == lineups.Count - 1)"
+                                @onclick="() => MoveTeam(index, index + 1)" @onclick:stopPropagation="true"><Icon Name="next" Size="18" /></button>
+                    </div>
+                    @if (lineup.Members.Count == 0)
+                    {
+                        <p class="setup-team-empty">Vide : amenez un joueur ici.</p>
+                    }
+                    @foreach (var player in lineup.Members)
+                    {
+                        <div @key="player.Id" data-drag="@player.Id" class="setup-member @(player.Id == _picked?.Id ? "selected" : null)">
+                            <button type="button" class="setup-member-main" aria-label="Envoyer @player.Name dans l'équipe suivante" @onclick="() => Cycle(player)">
+                                <Avatar Name="@player.Name" ColorHex="@player.AvatarColorHex" Size="32" />
+                                <span class="ellipsis">@player.Name</span>
+                            </button>
+                            <button type="button" data-grip class="setup-member-grip" aria-label="Choisir l'équipe de @player.Name"
+                                    @onclick="() => Pick(player)" @onclick:stopPropagation="true"><Icon Name="@(player.Id == _picked?.Id ? "close" : "grip")" Size="18" /></button>
+                        </div>
+                    }
+                </section>
+            }
+        </DragArea>
+    </ChildContent>
+    <Actions>
+        <button type="button" class="button button-primary" @onclick="Model.CloseDialog">Terminé</button>
+    </Actions>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+
+    /// <summary>Joueur « en main », en attente de son équipe.</summary>
+    private PlayerEntity? _picked;
+
+    private void Pick(PlayerEntity player) => _picked = _picked?.Id == player.Id ? null : player;
+
+    /// <summary>Avec un joueur en main, l'appui vise l'équipe : il remonte jusqu'à <see cref="DropOn"/>.</summary>
+    private void Cycle(PlayerEntity player)
+    {
+        if (_picked is null) Model.Update(setup => setup.CycleTeam(player.Id));
+    }
+
+    private void Assign((long PlayerId, long Team) drop)
+    {
+        _picked = null;
+        Model.Update(setup => setup.AssignTeam(drop.PlayerId, (int)drop.Team));
+    }
+
+    private void DropOn(int team)
+    {
+        if (_picked is not { } player) return;
+        _picked = null;
+        Model.Update(setup => setup.AssignTeam(player.Id, team));
+    }
+
+    private void MoveTeam(int from, int to) => Model.Update(setup => setup.MoveTeam(from, to));
+
+    private static string Border(int team) => $"border-color:{Css.Color(TeamPalette.ColorOf(team))}";
+
+    private static string Header(int team) =>
+        $"background:{Css.Color(TeamPalette.ColorOf(team))};color:{Css.InkOn(TeamPalette.ColorOf(team))}";
+}

@@ -1,0 +1,32 @@
+@* Une ligne du tableau. Sans OnClick, elle se lit mais ne s'ouvre pas. *@
+@if (OnClick.HasDelegate)
+{
+    <button type="button" class="lb-line-button" @onclick="OnClick">@Content</button>
+}
+else
+{
+    @Content
+}
+
+@code {
+    [Parameter, EditorRequired] public int Position { get; set; }
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string? ColorHex { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<string> Values { get; set; } = [];
+
+    /// <summary>Titres des colonnes, répétés sous chaque chiffre quand l'écran est étroit.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Columns { get; set; } = [];
+
+    [Parameter] public int HighlightColumn { get; set; } = -1;
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private RenderFragment Content => @<span class="lb-line">
+        <span class="lb-line-place">@Position</span>
+        <Avatar Name="@Name" ColorHex="@ColorHex" Size="34" />
+        <span class="lb-line-name ellipsis">@Name</span>
+        @for (var i = 0; i < Values.Count; i++)
+        {
+            <span class="lb-cell @(i == HighlightColumn ? "lb-cell-high" : null)" data-label="@Columns[i]">@Values[i]</span>
+        }
+    </span>;
+}

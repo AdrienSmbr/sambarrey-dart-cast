@@ -1,0 +1,20 @@
+@inherits ValueView<X01RowView>
+@{ Remember(); }
+@* Un adversaire, en 301/501. *@
+<div class="sb-row">
+    <Avatar Name="@Value.Badge" ColorHex="@Value.ColorHex" Size="34" />
+    <span class="sb-row-name ellipsis">@Value.Name</span>
+    @if (Value.Members is not null)
+    {
+        <span class="sb-row-members ellipsis">@Value.Members</span>
+    }
+    @if (Value.LastTurn is { } last)
+    {
+        <span class="sb-row-last">Dernière volée @last</span>
+    }
+    @if (Value.Average is not null)
+    {
+        <span class="sb-row-average">Moy. @Value.Average</span>
+    }
+    <span class="sb-row-score">@Value.Score</span>
+</div>

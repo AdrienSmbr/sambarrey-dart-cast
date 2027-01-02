@@ -1,0 +1,67 @@
+@using SambarreyDart.Presentation.Setup
+@* Téléphone : les mêmes choix que la tablette, en trois étapes. *@
+<div class="page setup-page setup-phone">
+    <header class="page-head">
+        <h1 class="title">@Titles[(int)Model.Step]</h1>
+        <div class="head-tools"><ResumeButton Model="Model" /><CastButton /></div>
+    </header>
+    <div class="setup-steps">
+        @for (var i = 0; i < Labels.Length; i++)
+        {
+            var step = (SetupStep)i;
+            <button type="button" class="setup-step @(step == Model.Step ? "setup-step-on" : null)" disabled="@(step > Model.Step)"
+                    aria-current="@(step == Model.Step ? "step" : null)" @onclick="() => Model.GoToStep(step)">@(i + 1). @Labels[i]</button>
+        }
+    </div>
+    @if (Model.IsCastMissing && Model.Step != SetupStep.Game)
+    {
+        <div class="setup-cast-missing">
+            <Icon Name="cast" Size="26" />
+            <div>
+                <strong>Connectez la télé pour jouer</strong>
+                <p>Sur téléphone, l'app sert de télécommande : les scores s'affichent sur le Chromecast, jamais ici.</p>
+            </div>
+        </div>
+    }
+    <div class="setup-step-body">
+        @switch (Model.Step)
+        {
+            case SetupStep.Players:
+                @if (Model.Players.Count > 0)
+                {
+                    <div class="setup-label"><span class="caps">Joueurs</span><SelectionCount Count="Model.Setup.SelectedIds.Count" /></div>
+                }
+                <PlayerPicker Model="Model" />
+                break;
+            case SetupStep.Game:
+                <GameChoice Model="Model" />
+                <VariantOptions Model="Model" />
+                break;
+            default:
+                <RuleOptions Model="Model" />
+                <p class="muted setup-recap">@Model.Setup.SelectedIds.Count joueur@(Model.Setup.SelectedIds.Count > 1 ? "s" : "") · @Model.Setup.Label</p>
+                break;
+        }
+    </div>
+    <div class="setup-step-nav">
+        @if (Model.Step != SetupStep.Players)
+        {
+            <button type="button" class="button" @onclick="() => Model.GoToStep(Model.Step - 1)">Retour</button>
+        }
+        @if (Model.Step == SetupStep.Rules)
+        {
+            <button type="button" class="button button-primary" disabled="@(!Model.CanStart)" @onclick="Model.StartAsync"><Icon Name="play" Size="18" /><span>Lancer</span></button>
+        }
+        else
+        {
+            <button type="button" class="button button-primary" disabled="@(!Model.HasSelection)" @onclick="() => Model.GoToStep(Model.Step + 1)">Suivant</button>
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly string[] Labels = ["Joueurs", "Jeu", "Règles"];
+    private static readonly string[] Titles = ["Qui joue ?", "Quel jeu ?", "Règles"];
+
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+}

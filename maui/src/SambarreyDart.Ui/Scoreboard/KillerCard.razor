@@ -1,0 +1,45 @@
+@inherits ValueView<KillerCardView>
+@{ Remember(); }
+<div class="sb-kcard @(Value.IsActive ? "sb-on" : null) @(Value.Status == KillerStatus.Eliminated ? "sb-out" : null)">
+    @if (Animated && Value.Status == KillerStatus.Killer)
+    {
+        <span class="sb-glow" aria-hidden="true"></span>
+        <span class="sb-flame" aria-hidden="true"><Icon Name="flame" Size="84" Stroke="1.4" /></span>
+    }
+    @if (Animated && Value.Status == KillerStatus.Eliminated)
+    {
+        <span class="sb-ghost" aria-hidden="true"><Icon Name="ghost" Size="84" Stroke="1.4" /></span>
+    }
+    <div class="sb-kcard-head">
+        <Avatar Name="@Value.Name" ColorHex="@Value.ColorHex" Size="34" Dim="Value.Status == KillerStatus.Eliminated" />
+        <div class="sb-kcard-who">
+            <span class="sb-kcard-name ellipsis">@Value.Name</span>
+            @if (Value.IsActive)
+            {
+                <span class="sb-tag">AU LANCER</span>
+            }
+        </div>
+    </div>
+    <div class="sb-number"><span class="sb-number-sign">N°</span><span class="sb-number-value">@Value.Target</span></div>
+    <div class="sb-kcard-foot">
+        @if (Value.Status == KillerStatus.Lives)
+        {
+            <span class="sb-lives"><Icon Name="heart" Size="24" Stroke="2.4" /><span>@Value.Touches</span></span>
+            <span class="sb-count">@(Value.Touches > 1 ? "vies" : "vie")</span>
+        }
+        else
+        {
+            <span class="sb-pips @(Value.Status == KillerStatus.Killer ? "sb-pips-killer" : null)" aria-hidden="true">
+                <i class="@(Value.Touches > 0 ? "sb-pip-on" : null)"></i>
+                <i class="@(Value.Touches > 1 ? "sb-pip-on" : null)"></i>
+                <i class="@(Value.Touches > 2 ? "sb-pip-on" : null)"></i>
+            </span>
+            @switch (Value.Status)
+            {
+                case KillerStatus.Killer: <span class="sb-badge sb-badge-killer">KILLER</span>; break;
+                case KillerStatus.Eliminated: <span class="sb-badge sb-badge-out">ÉLIMINÉ</span>; break;
+                default: <span class="sb-count">@Value.Touches/3</span>; break;
+            }
+        }
+    </div>
+</div>

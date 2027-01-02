@@ -1,0 +1,166 @@
+@using SambarreyDart.Presentation.History
+@implements IDisposable
+@inject HistoryViewModel ViewModel
+@* Parties jouées : filtres, reprise, face-à-face et détail. *@
+<div class="page">
+    <div class="page-head hist-head">
+        <h1 class="title">Parties</h1>
+        <div class="hist-tools">
+            <button type="button" class="button button-pill hist-h2h-toggle" aria-pressed="@(_isComparing ? "true" : "false")"
+                    @onclick="() => _isComparing = !_isComparing">
+                <Icon Name="people" Size="18" />
+                <span>@(_isComparing ? "Masquer le face-à-face" : "Face-à-face")</span>
+            </button>
+            <Segmented TValue="HistoryFilter" Options="Filters" Value="State.Filter" ValueChanged="ViewModel.SetFilter" Label="Filtrer les parties" />
+        </div>
+    </div>
+
+    @if (_isComparing)
+    {
+        <section class="card hist-h2h">
+            <div class="hist-h2h-pick">
+                <button type="button" class="button hist-pick" @onclick="() => _pickingSlot = 1">
+                    @if (State.First is { } first)
+                    {
+                        <Avatar Name="@first.Name" ColorHex="@first.AvatarColorHex" Size="30" />
+                    }
+                    else
+                    {
+                        <Icon Name="person" Size="20" />
+                    }
+                    <span class="ellipsis">@(State.First?.Name ?? "Choisir Joueur 1")</span>
+                </button>
+                <span class="hist-vs">VS</span>
+                <button type="button" class="button hist-pick" @onclick="() => _pickingSlot = 2">
+                    @if (State.Second is { } second)
+                    {
+                        <Avatar Name="@second.Name" ColorHex="@second.AvatarColorHex" Size="30" />
+                    }
+                    else
+                    {
+                        <Icon Name="person" Size="20" />
+                    }
+                    <span class="ellipsis">@(State.Second?.Name ?? "Choisir Joueur 2")</span>
+                </button>
+                @if (State.First is not null || State.Second is not null)
+                {
+                    <button type="button" class="icon-button hist-clear" aria-label="Réinitialiser le filtre" @onclick="ViewModel.ClearPlayers"><Icon Name="close" Size="20" /></button>
+                }
+            </div>
+            @if (State.HeadToHead is { } h2h)
+            {
+                <p class="hist-h2h-title">Bilan direct : @FrenchText.Count(h2h.TotalMatches, "confrontation", "confrontations")</p>
+                <div class="hist-h2h-sides">
+                    @foreach (var side in new[] { h2h.First, h2h.Second })
+                    {
+                        <div class="hist-h2h-side">
+                            <strong class="hist-h2h-wins">@FrenchText.Count(side.Wins, "victoire", "victoires")</strong>
+                            <span class="muted">301/501 : @side.X01Wins  •  Cricket : @side.CricketWins  •  Killer : @side.KillerWins</span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    @if (State.IsLoaded && State.Rows.Count == 0)
+    {
+        <EmptyState Icon="clock" Title="Aucune partie" Text="Les parties jouées sur cet appareil se retrouvent ici, avec le détail de chaque volée." />
+    }
+    <div class="hist-list">
+        @foreach (var row in State.Rows)
+        {
+            <div class="hist-row" @key="row.Id">
+                <button type="button" class="hist-open" @onclick="() => ViewModel.OpenDetailAsync(row)">
+                    <span class="hist-game">
+                        <span class="hist-game-name">@row.Game</span>
+                        @if (row.Match.DoubleOut)
+                        {
+                            <span class="hist-tag">Double Out</span>
+                        }
+                        <span class="hist-date">@row.Date</span>
+                    </span>
+                    <span class="hist-people">
+                        @if (row.WinnerNames is not null)
+                        {
+                            <span class="hist-winner"><Icon Name="trophy" Size="17" /><span class="ellipsis">@row.WinnerNames</span></span>
+                        }
+                        <span class="hist-names ellipsis">@row.PlayerNames</span>
+                    </span>
+                    @if (row.IsCompleted)
+                    {
+                        <span class="hist-status">Terminée</span>
+                    }
+                    else
+                    {
+                        <span class="hist-status hist-status-live">En cours</span>
+                    }
+                </button>
+                @if (!row.IsCompleted)
+                {
+                    <button type="button" class="button button-pill hist-resume" @onclick="() => ViewModel.ResumeAsync(row)"><Icon Name="play" Size="16" /><span>Reprendre</span></button>
+                }
+            </div>
+        }
+    </div>
+    @if (State.Remaining > 0)
+    {
+        <button type="button" class="button hist-more" @onclick="ViewModel.ShowMore">Afficher la suite (@State.Remaining)</button>
+    }
+</div>
+
+@if (_pickingSlot != 0)
+{
+    <Modal Title="Sélectionnez un joueur" Width="640" OnClose="() => _pickingSlot = 0">
+        <div class="hist-players">
+            @foreach (var player in State.Players)
+            {
+                var isSelected = player.Id == (_pickingSlot == 1 ? State.First : State.Second)?.Id;
+                <button type="button" class="hist-player @(isSelected ? "selected" : null)" @key="player.Id" @onclick="() => Pick(player.Id)">
+                    <Avatar Name="@player.Name" ColorHex="@player.AvatarColorHex" Size="32" />
+                    <span class="ellipsis">@player.Name</span>
+                </button>
+            }
+        </div>
+    </Modal>
+}
+@if (ViewModel.Selected is { } selected)
+{
+    <MatchDetailModal Row="selected" Detail="ViewModel.Detail" ShownTurns="ViewModel.ShownTurns" OnClose="ViewModel.CloseDetail"
+                      OnMoreTurns="ViewModel.ShowMoreTurns" OnResume="() => ViewModel.ResumeAsync(selected)" OnDelete="() => ViewModel.DeleteAsync(selected)" />
+}
+
+@code {
+    private static readonly (HistoryFilter, string)[] Filters =
+        [(HistoryFilter.All, "Toutes"), (HistoryFilter.InProgress, "En cours"), (HistoryFilter.Completed, "Terminées")];
+
+    private bool _isComparing;
+
+    /// <summary>Joueur du face-à-face en cours de choix : 1, 2, ou 0 si la fenêtre est fermée.</summary>
+    private int _pickingSlot;
+
+    private HistoryState State => ViewModel.State;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Un filtre encore actif doit se voir, sinon la liste paraîtrait incomplète sans raison.
+        _isComparing = State.First is not null || State.Second is not null;
+        ViewModel.PropertyChanged += Refresh;
+        await ViewModel.OnAppearingAsync();
+    }
+
+    private void Pick(long playerId)
+    {
+        if (_pickingSlot == 1) ViewModel.SetFirst(playerId);
+        else ViewModel.SetSecond(playerId);
+        _pickingSlot = 0;
+    }
+
+    private void Refresh(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        ViewModel.PropertyChanged -= Refresh;
+        _ = ViewModel.OnDisappearingAsync();
+    }
+}

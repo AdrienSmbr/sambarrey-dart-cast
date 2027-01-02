@@ -1,0 +1,121 @@
+/* Écran : Nouvelle partie. */
+.setup-page { display: flex; flex-direction: column; }
+.setup-page > .page-head { flex-shrink: 0; }
+.setup-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.setup-label { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; height: 44px; margin-bottom: 8px; }
+.setup-duo { width: 170px; }
+.setup-count { font-size: 14px; font-weight: 600; color: var(--action); }
+
+/* Jeux */
+.setup-games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; flex-shrink: 0; margin-bottom: 10px; }
+.setup-game { display: flex; flex-direction: column; height: 148px; padding: 16px 18px; border-radius: 20px; background: var(--surface); text-align: left; }
+.setup-game-top { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 24px; margin-bottom: auto; }
+.setup-check { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 12px; background: var(--action); color: var(--on-action); }
+.setup-game-title { font-size: 32px; font-weight: 700; letter-spacing: -.02em; }
+.setup-game-subtitle { min-height: 34px; margin-top: 4px; font-size: 13px; line-height: 17px; color: var(--text-2); }
+
+/* Joueurs : la liste défile seule, le bouton de départ reste visible. */
+.setup-players-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.setup-players { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.setup-player { display: flex; align-items: center; height: 68px; padding: 0 10px; border-radius: 16px; background: var(--surface); text-align: left; }
+.setup-player-avatar { position: relative; flex-shrink: 0; height: 36px; margin-right: 10px; }
+.setup-player-name { flex: 1; font-size: 14px; font-weight: 600; }
+.setup-position { position: absolute; right: -6px; bottom: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--action); color: var(--on-action); box-shadow: 0 0 0 2px var(--surface); font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+.setup-start { flex-shrink: 0; margin-top: 16px; }
+
+/* Premier lancement, base sans joueur */
+.setup-welcome { padding: 20px 24px; }
+.setup-welcome .muted { margin-top: 6px; line-height: 1.4; }
+.setup-welcome-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin-top: 18px; }
+.setup-found { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px 12px; margin-top: 14px; }
+.setup-found-player { display: flex; align-items: center; min-width: 0; font-size: 14px; font-weight: 600; }
+.setup-found-player .avatar { margin-right: 8px; }
+
+/* Parties en cours */
+.setup-resume-button { position: relative; }
+.setup-badge { position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--action); color: var(--on-action); box-shadow: 0 0 0 2px var(--bg); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.setup-resume { margin-bottom: 8px; padding: 0 14px 0 18px; border-radius: 20px; background: var(--surface-2); }
+.setup-resume-row { display: flex; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.setup-resume-row:first-child { border-top: 0; }
+.setup-resume-text { flex: 1; min-width: 0; }
+.setup-resume-title { font-size: 15px; font-weight: 600; }
+.setup-resume-detail { margin-top: 3px; font-size: 13px; color: var(--text-2); }
+.setup-resume .button-pill { margin-left: 6px; padding: 0 16px; background: var(--surface); }
+.setup-trash { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; color: var(--text-3); }
+
+/* Réglages */
+.setup-option-label { margin: 8px 0; font-size: 16px; font-weight: 600; }
+.setup-order { display: flex; align-items: center; width: 100%; min-height: 68px; margin-top: 8px; padding: 12px 16px; border-radius: 16px; background: var(--surface-2); text-align: left; }
+.setup-order > .icon { color: var(--action); }
+.setup-order-text { flex: 1; min-width: 0; margin: 0 14px; }
+.setup-order-summary { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-2); }
+.setup-order-edit { font-size: 14px; font-weight: 700; color: var(--action); }
+
+/* Hauteur fixe : la fenêtre ne bouge pas pendant qu'on y déplace quelqu'un. */
+.setup-dialog-fixed { height: 640px; }
+.drag-row { position: relative; z-index: 2; pointer-events: none; box-shadow: 0 0 0 2px var(--action); }
+.setup-team.drag-over { background: var(--surface-2); }
+.setup-order-row.drag-over { box-shadow: inset 0 0 0 2px var(--action); }
+.setup-dialog-tools { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.setup-dialog-tools .button-pill { flex-shrink: 0; margin-left: 16px; background: var(--surface-2); }
+.setup-order-row { display: flex; align-items: center; height: 60px; margin-bottom: 8px; padding: 0 6px 0 16px; border-radius: 16px; background: var(--surface-2); }
+.setup-order-grip { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text-3); touch-action: none; }
+.setup-order-rank { width: 28px; font-weight: 700; color: var(--text-2); }
+.setup-order-name { flex: 1; margin-left: 12px; font-size: 16px; font-weight: 600; }
+.setup-order-row .icon-button { margin-left: 4px; background: transparent; color: var(--text); }
+
+/* Équipes */
+.setup-dialog-tools .setup-option-label { flex-shrink: 0; margin: 0 14px 0 0; }
+.setup-team-counts { display: flex; flex: 1; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.setup-team-count { flex-shrink: 0; width: 44px; height: 44px; margin-right: 6px; border-radius: 14px; background: var(--surface-2); font-size: 15px; font-weight: 700; }
+.setup-team-count-on { background: var(--action); color: var(--on-action); }
+.setup-team-help { min-height: 34px; margin-bottom: 12px; line-height: 17px; }
+.setup-team-picking { color: var(--action); font-size: 16px; }
+.setup-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: start; }
+/* cursor: pointer est nécessaire pour qu'iOS envoie le clic de dépôt sur la carte. */
+.setup-team { min-height: 160px; padding: 10px; border: 2px solid; border-radius: 18px; background: var(--bg); cursor: pointer; }
+.setup-team-target { background: var(--surface-2); }
+.setup-team-head { padding: 7px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.setup-team-order { display: flex; align-items: center; height: 44px; }
+.setup-team-rank { flex: 1; min-width: 0; padding-left: 4px; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.setup-team-arrow { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; }
+.setup-team-arrow:disabled { opacity: .25; }
+.setup-team-empty { padding: 10px 4px; font-size: 14px; color: var(--bad); }
+.setup-member { display: flex; height: 52px; margin-bottom: 6px; border-radius: 14px; background: var(--surface); }
+.setup-team-target .setup-member { opacity: .7; }
+.setup-team-target .setup-member.selected { opacity: 1; }
+.setup-member-main { display: flex; align-items: center; flex: 1; min-width: 0; padding-left: 10px; font-weight: 600; text-align: left; }
+.setup-member-main .avatar { margin-right: 10px; }
+.setup-member-grip { touch-action: none; display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; color: var(--text-2); }
+
+/* Téléphone, en trois étapes */
+.setup-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex-shrink: 0; margin-bottom: 12px; }
+.setup-step { height: 44px; border-radius: 14px; background: var(--surface); font-size: 13px; font-weight: 700; color: var(--text-2); }
+.setup-step-on { background: var(--action); color: var(--on-action); }
+.setup-cast-missing { display: flex; align-items: center; flex-shrink: 0; margin-bottom: 8px; padding: 12px 16px; border-radius: 16px; background: var(--bad-bg); font-size: 15px; }
+.setup-cast-missing .icon { margin-right: 14px; color: var(--bad); }
+.setup-cast-missing p { margin-top: 2px; font-size: 13px; color: var(--text-2); }
+.setup-step-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.setup-step-nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; flex-shrink: 0; padding-top: 10px; }
+.setup-recap { margin-top: 16px; text-align: center; }
+.setup-phone .setup-label { height: 32px; }
+.setup-phone .setup-players { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.setup-phone .setup-player { height: 60px; }
+.setup-phone .page-head { margin-bottom: 12px; }
+
+/* Tablette dans une fenêtre étroite : tout s'empile et la page défile. */
+@media (max-width: 859px) {
+  .setup-main { display: block; }
+  .setup-players-scroll { overflow: visible; }
+  .setup-players { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+@media (max-width: 719px) {
+  .setup-game { height: 132px; padding: 12px; }
+  .setup-game-top .caps { display: none; }
+  .setup-game-top { justify-content: flex-end; }
+  .setup-game-title { font-size: 22px; }
+  .setup-game-subtitle { font-size: 12px; line-height: 15px; min-height: 45px; }
+  .setup-dialog-tools { flex-wrap: wrap; }
+  .setup-dialog-tools .button-pill { width: 100%; margin: 10px 0 0; }
+  .setup-team-help { min-height: 51px; }
+}

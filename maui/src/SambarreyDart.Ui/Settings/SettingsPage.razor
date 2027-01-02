@@ -1,0 +1,313 @@
+@using System.ComponentModel
+@using SambarreyDart.Presentation.Audio
+@implements IDisposable
+@inject SettingsViewModel Vm
+@inject IAppPreferences Preferences
+@inject IGameAudioController Audio
+@inject IFileExchange Files
+@inject INavigationService Navigation
+@inject Navigator Navigator
+@inject DeviceContext Device
+@* Réglages : les rubriques à gauche, le contenu de celle qui est choisie à droite. Sur téléphone, l'une puis l'autre. *@
+@{
+    var state = Vm.State;
+}
+<div class="page set-page @(_section is null ? null : "set-page-open")">
+    <div class="page-head">
+        <button type="button" class="icon-button set-back" aria-label="Retour aux rubriques" @onclick="() => _section = null"><Icon Name="back" /></button>
+        <h1 class="title">Réglages</h1>
+    </div>
+    <div class="set-split">
+        <nav class="set-nav" aria-label="Rubriques">
+            @foreach (var (section, icon, label) in Sections)
+            {
+                if (section == Section.Online && !Device.IsTablet) continue;
+                var active = section == Shown;
+                <button @key="section" type="button" class="set-nav-item @(active ? "set-nav-on" : null)" aria-current="@(active ? "true" : null)"
+                        @onclick="() => _section = section">
+                    <span class="set-nav-icon"><Icon Name="@icon" Size="18" /></span>
+                    <span class="set-nav-label">@label</span>
+                    <Icon Name="next" Size="16" />
+                </button>
+            }
+        </nav>
+        <div class="set-content" @key="Shown">
+        @switch (Shown)
+        {
+            case Section.Display:
+                <h2 class="set-caption">Thème</h2>
+                <Segmented TValue="AppThemeMode" Options="Themes" Value="Preferences.ThemeMode" Label="Thème d'affichage"
+                           ValueChanged="mode => Preferences.ThemeMode = mode" />
+                <p class="set-note">« Système » suit le mode clair ou sombre de l'appareil.</p>
+                <h2 class="set-caption">Animations</h2>
+                <div class="set-group">
+                    <Toggle Label="Annonces plein écran" Description="Nouveau Killer, éliminations, victoire."
+                            Value="Preferences.DialogAnimationsEnabled" ValueChanged="on => Preferences.DialogAnimationsEnabled = on" />
+                    <Toggle Label="Cartes animées" Description="Effet sur la carte d'un joueur pendant la partie."
+                            Value="Preferences.CardAnimationsEnabled" ValueChanged="on => Preferences.CardAnimationsEnabled = on" />
+                </div>
+                break;
+
+            case Section.Sound:
+                <h2 class="set-caption">Volume</h2>
+                <div class="set-group">
+                    <label class="set-volume">
+                        <span class="set-volume-text"><span>Bruitages et chiffres</span><span class="set-value">@_volume %</span></span>
+                        <input type="range" min="0" max="100" step="5" value="@_committedVolume" @oninput="OnVolumeMoved" @onchange="OnVolumeChosen" />
+                    </label>
+                </div>
+                <h2 class="set-caption">Bruitages</h2>
+                <div class="set-group">
+                    <Toggle Label="Bruitages" Description="Sons courts sur les lancers, les bust, les éliminations et la victoire."
+                            Value="Preferences.SoundEffectsEnabled" ValueChanged="on => Preferences.SoundEffectsEnabled = on" />
+                </div>
+                <h2 class="set-caption">Annonce des chiffres</h2>
+                <div class="set-group">
+                    <Toggle Label="Annoncer les lancers" Description="Répète ce qu'on vient de taper : « triple 20 », « double bull », « raté »."
+                            Value="Preferences.SpokenNumbersEnabled" ValueChanged="on => Preferences.SpokenNumbersEnabled = on" />
+                    @if (Preferences.SpokenNumbersEnabled)
+                    {
+                        <div class="set-inline">
+                            <span class="set-row-label">Langue</span>
+                            <Segmented TValue="SpokenNumberLanguage" Options="Languages" Value="Preferences.SpokenNumbersLanguage"
+                                       Label="Langue des chiffres" ValueChanged="language => Preferences.SpokenNumbersLanguage = language" />
+                        </div>
+                    }
+                </div>
+                <h2 class="set-caption">Commentateur</h2>
+                <div class="set-group">
+                    <Toggle Label="Vannes du commentateur" Description="Les phrases par joueur : « Au tour de Camille, on va encore attendre »."
+                            Value="Preferences.VoiceAnnouncementsEnabled" ValueChanged="on => Preferences.VoiceAnnouncementsEnabled = on" />
+                </div>
+                <p class="set-note">@Audio.VoiceStatus</p>
+                break;
+
+            case Section.Backup:
+                <h2 class="set-caption">Fichier de sauvegarde</h2>
+                <div class="set-group">
+                    <button type="button" class="set-row" disabled="@state.IsBusy" @onclick="ExportAsync">
+                        <span class="set-row-icon"><Icon Name="share" Size="20" /></span>
+                        <span class="set-row-text"><span class="set-row-label">Exporter</span><span class="set-row-description">Enregistre joueurs et parties dans un fichier .sql.</span></span>
+                        <span class="set-row-end"><Icon Name="next" Size="16" /></span>
+                    </button>
+                    <button type="button" class="set-row" disabled="@state.IsBusy" @onclick="PickAsync">
+                        <span class="set-row-icon"><Icon Name="import" Size="20" /></span>
+                        <span class="set-row-text"><span class="set-row-label">Importer</span><span class="set-row-description">Récupère les parties d'un autre appareil ou de l'ancienne app.</span></span>
+                        <span class="set-row-end"><Icon Name="next" Size="16" /></span>
+                    </button>
+                </div>
+                @Operation(SettingsArea.Backup)
+                break;
+
+            case Section.Cleanup:
+                <h2 class="set-caption">Ce qu'il faut effacer</h2>
+                <div class="set-group">
+                @foreach (var scope in PurgeScopeExtensions.All)
+                {
+                    var selected = state.Options.Scope == scope;
+                    <button @key="scope" type="button" class="set-row" aria-pressed="@(selected ? "true" : "false")" @onclick="() => Vm.SetScopeAsync(scope)">
+                        <span class="set-row-text">
+                            <span class="set-row-label">@scope.Label()</span>
+                            <span class="set-row-description">@scope.Description()</span>
+                        </span>
+                        @if (selected)
+                        {
+                            <span class="set-row-check"><Icon Name="check" Size="22" Stroke="2.4" /></span>
+                        }
+                    </button>
+                }
+                </div>
+                @if (state.Options.CanFilter)
+                {
+                    <h2 class="set-caption">Filtrer par jeu (aucun coché = tous)</h2>
+                    <div class="set-chips">
+                        @foreach (var type in GameTypes)
+                        {
+                            <button @key="type" type="button" class="set-chip @(state.Options.GameTypes.Contains(type) ? "set-chip-on" : null)"
+                                    aria-pressed="@(state.Options.GameTypes.Contains(type) ? "true" : "false")"
+                                    @onclick="() => Vm.ToggleGameTypeAsync(type)">@FilterLabel(type)</button>
+                        }
+                    </div>
+                    <h2 class="set-caption">Limiter à</h2>
+                    <div class="set-chips">
+                        <button type="button" class="set-chip @(state.Options.OnlyCompleted ? "set-chip-on" : null)"
+                                aria-pressed="@(state.Options.OnlyCompleted ? "true" : "false")" @onclick="Vm.ToggleOnlyCompletedAsync">Parties terminées</button>
+                        <button type="button" class="set-chip @(state.Options.OnlyRecent ? "set-chip-on" : null)"
+                                aria-pressed="@(state.Options.OnlyRecent ? "true" : "false")" @onclick="Vm.ToggleOnlyRecentAsync">30 derniers jours</button>
+                    </div>
+                }
+                <p class="set-preview">Concerné actuellement : @(state.Preview is { } preview ? SettingsViewModel.Describe(state.Options.Scope, preview) : "…")</p>
+                @Operation(SettingsArea.Cleanup)
+                <div class="set-pair">
+                    <button type="button" class="button" disabled="@state.IsBusy" @onclick="Vm.DeleteOrphanPlayersAsync">Retirer les joueurs sans partie</button>
+                    <button type="button" class="button button-danger" disabled="@(!state.CanPurge)" @onclick="Vm.PurgeAsync"><Icon Name="trash" Size="18" /><span>Vider</span></button>
+                </div>
+                break;
+
+            case Section.Online:
+                <h2 class="set-caption">Page web</h2>
+                <p class="set-lead">Le classement est envoyé après chaque partie terminée, sur la page consultable au téléphone. Il n'y remplace jamais un classement plus riche.</p>
+                <button type="button" class="button set-single" disabled="@(state.IsPublishing || state.IsBusy)" @onclick="Vm.PublishAsync">
+                    @(state.IsPublishing ? "Publication en cours…" : "Publier maintenant")
+                </button>
+                @if (state.PublishNotice is { } published)
+                {
+                    <p class="set-notice @(published.IsError ? "set-notice-error" : null)" role="status">@published.Text</p>
+                }
+                break;
+
+            case Section.About:
+                <h2 class="set-caption">Sambarrey Dart</h2>
+                <div class="set-group">
+                    <button type="button" class="set-row" @onclick="() => Navigation.GoToAsync(Routes.DevLab)">
+                        <span class="set-row-icon"><Icon Name="code" Size="20" /></span>
+                        <span class="set-row-text"><span class="set-row-label">Mode développeur</span><span class="set-row-description">Écouter les sons et les voix, essayer le pavé. Sans effet sur les parties.</span></span>
+                        <span class="set-row-end"><Icon Name="next" Size="16" /></span>
+                    </button>
+                </div>
+                <p class="set-note">Voix de synthèse générées avec Supertonic 3 (licence OpenRAIL-M).</p>
+                break;
+        }
+        </div>
+    </div>
+</div>
+
+@if (state.Pending is { } file)
+{
+    <Modal Title="Importer la sauvegarde" Width="520" OnClose="Vm.CancelImport">
+        <p class="set-file ellipsis">@file.Name</p>
+        <button type="button" class="set-import set-import-best" @onclick="Vm.MergeAsync">
+            <span class="set-import-label">Fusionner<span class="set-badge">Recommandé</span></span>
+            <span class="set-import-description">Ajoute les joueurs et les parties du fichier à ceux déjà présents. Rien n'est effacé et rien n'est en double : ce qui est déjà là n'est pas ajouté une seconde fois.</span>
+        </button>
+        <button type="button" class="set-import" disabled="@(!file.CanReplace)" @onclick="Vm.ReplaceAsync">
+            <span class="set-import-label set-import-danger">Remplacer</span>
+            <span class="set-import-description">
+                @(file.CanReplace
+                    ? "Efface toutes les données de cet appareil, puis restaure le contenu du fichier."
+                    : "Impossible avec ce fichier : la base de l'ancienne app se fusionne, elle ne se restaure pas.")
+            </span>
+        </button>
+    </Modal>
+}
+
+@code {
+    private enum Section { Display, Sound, Backup, Cleanup, Online, About }
+
+    private static readonly (Section, string Icon, string Label)[] Sections =
+    [
+        (Section.Display, "contrast", "Affichage"),
+        (Section.Sound, "sound", "Son et voix"),
+        (Section.Backup, "save", "Sauvegarde"),
+        (Section.Cleanup, "trash", "Faire le ménage"),
+        (Section.Online, "podium", "Classement en ligne"),
+        (Section.About, "info", "À propos"),
+    ];
+
+    /// <summary>Rubrique ouverte ; <c>null</c> tant qu'aucune n'a été choisie, ce qui sur téléphone montre la liste.</summary>
+    private Section? _section;
+
+    private Section Shown => _section ?? Section.Display;
+
+    private static readonly (AppThemeMode, string)[] Themes =
+        [(AppThemeMode.System, "Système"), (AppThemeMode.Light, "Clair"), (AppThemeMode.Dark, "Sombre")];
+
+    private static readonly (SpokenNumberLanguage, string)[] Languages =
+        [(SpokenNumberLanguage.French, "Français"), (SpokenNumberLanguage.English, "English")];
+
+    private static readonly GameType[] GameTypes =
+    [
+        GameType.X01_301, GameType.X01_501, GameType.Cricket, GameType.Killer, GameType.X01Team, GameType.CricketTeam,
+        GameType.KillerCompetitive, GameType.KillerCompetitiveTeam,
+    ];
+
+    /// <summary>Les parties en 701 sont enregistrées avec les 501 : la case les efface aussi, elle doit le dire.</summary>
+    private static string FilterLabel(GameType type) => type switch
+    {
+        GameType.X01_501 => "501 et 701",
+        GameType.X01Team => "301, 501 et 701 duo",
+        _ => type.Label(),
+    };
+
+    /// <summary>Volume affiché pendant que le doigt glisse. Le curseur, lui, n'est réécrit qu'au relâcher :
+    /// le corriger en route le ferait sauter sous le doigt.</summary>
+    private int _volume;
+    private int _committedVolume;
+
+    /// <summary>Bouton retour de l'appareil : sur téléphone, une rubrique ouverte revient à la liste.</summary>
+    private bool OnBack()
+    {
+        if (Device.IsTablet || _section is null) return false;
+        _section = null;
+        StateHasChanged();
+        return true;
+    }
+
+    protected override Task OnInitializedAsync()
+    {
+        Navigator.HandleBack(OnBack);
+        _volume = _committedVolume = (int)Math.Round(Preferences.EffectsVolume * 100);
+        Vm.PropertyChanged += OnChanged;
+        Preferences.PropertyChanged += OnChanged;
+        Audio.VoiceStatusChanged += OnVoiceStatusChanged;
+        return Vm.OnAppearingAsync();
+    }
+
+    private void OnVolumeMoved(ChangeEventArgs e) => _volume = ParseVolume(e);
+
+    private void OnVolumeChosen(ChangeEventArgs e)
+    {
+        _volume = _committedVolume = ParseVolume(e);
+        Preferences.EffectsVolume = _committedVolume / 100.0;
+    }
+
+    private int ParseVolume(ChangeEventArgs e) =>
+        int.TryParse(e.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var volume) ? volume : _volume;
+
+    /// <summary>L'opération en cours sur la base, puis son résultat dans la rubrique qui l'a lancée.</summary>
+    private RenderFragment Operation(SettingsArea area) =>
+        @<text>
+            @if (Vm.State.BusyText is { } busy)
+            {
+                <div class="set-busy" role="status">
+                    <p class="set-busy-text"><span>@busy</span>@if (Vm.ProgressPercent > 0) {<span>@Vm.ProgressPercent %</span>}</p>
+                    <div class="set-bar"><div class="set-bar-fill" style="width:@(Vm.ProgressPercent)%"></div></div>
+                    <p class="set-note">Vous pouvez changer d'écran, l'opération continue. Gardez l'app ouverte.</p>
+                </div>
+            }
+            @if (Vm.State.Notice is { } notice && Vm.State.NoticeArea == area)
+            {
+                <p class="set-notice @(notice.IsError ? "set-notice-error" : null)" role="status">@notice.Text</p>
+            }
+        </text>;
+
+    private Task ExportAsync() => Vm.ExportAsync(Files.ShareAsync);
+
+    private async Task PickAsync()
+    {
+        PickedFile? file;
+        try
+        {
+            file = await Files.PickAsync();
+        }
+        catch (Exception error)
+        {
+            Vm.ReportUnreadableFile(error);
+            return;
+        }
+
+        if (file is not null) await Vm.PrepareImportAsync(file.Name, file.Path);
+    }
+
+    private void OnChanged(object? sender, PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void OnVoiceStatusChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Vm.PropertyChanged -= OnChanged;
+        Preferences.PropertyChanged -= OnChanged;
+        Audio.VoiceStatusChanged -= OnVoiceStatusChanged;
+        _ = Vm.OnDisappearingAsync();
+    }
+}

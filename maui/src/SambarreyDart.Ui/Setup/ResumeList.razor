@@ -1,0 +1,21 @@
+@using SambarreyDart.Presentation.Setup
+@* Parties laissées en plan : les reprendre ou les supprimer. *@
+<div class="setup-resume">
+    @foreach (var match in Model.Matches)
+    {
+        <div @key="match.Id" class="setup-resume-row">
+            <div class="setup-resume-text">
+                <div class="setup-resume-title">@match.Title</div>
+                <div class="setup-resume-detail">@match.Detail</div>
+            </div>
+            <button type="button" class="setup-trash" aria-label="Supprimer la partie de @match.Title"
+                    @onclick="() => Model.DeleteAsync(match)"><Icon Name="trash" Size="18" /></button>
+            <button type="button" class="button button-pill" disabled="@Model.IsCastMissing"
+                    @onclick="() => Model.ResumeAsync(match)">Reprendre</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SetupViewModel Model { get; set; } = null!;
+}

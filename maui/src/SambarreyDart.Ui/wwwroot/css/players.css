@@ -1,0 +1,22 @@
+/* Écran : Joueurs. */
+.players-add .icon { margin-left: -4px; }
+.players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.players-card { display: flex; align-items: center; min-height: 80px; padding: 12px 8px 12px 18px; border-radius: 20px; background: var(--surface); }
+.players-text { flex: 1; min-width: 0; margin: 0 8px 0 14px; }
+.players-name { font-size: 18px; font-weight: 700; }
+.players-announcement { margin-top: 2px; font-size: 13px; color: var(--text-2); }
+.players-action { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 22px; color: var(--text-2); }
+.players-delete { color: var(--bad); }
+
+.players-label { display: block; margin: 18px 0 8px; font-size: 15px; font-weight: 700; }
+.modal-body > .players-label:first-child { margin-top: 0; }
+.players-colors { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 12px 15px; justify-content: space-between; }
+.players-color { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 22px; }
+.players-color-on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--text); }
+.players-help { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+
+@media (max-width: 719px) {
+  .players-add { min-width: 48px; padding: 0 14px; }
+  .players-add span { display: none; }
+  .players-add .icon { margin: 0; }
+}

@@ -1,0 +1,36 @@
+@* Killer : une carte par joueur, ou une par équipe en duo. *@
+@if (Teams.Count > 0)
+{
+    <div class="sb-kteams @(Teams.Count <= 3 ? "sb-kteams-roomy" : null)">
+        @foreach (var team in Teams)
+        {
+            <KillerTeamCard @key="team.Team" Value="team" Animated="Animated" />
+        }
+    </div>
+}
+else
+{
+    <div class="sb-killer @Grid">
+        @foreach (var card in Cards)
+        {
+            <KillerCard @key="card.Key" Value="card" Animated="Animated" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<KillerCardView> Cards { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<KillerTeamView> Teams { get; set; } = [];
+
+    [Parameter] public bool Animated { get; set; }
+
+    /// <summary>Tout tient sans défiler jusqu'à neuf joueurs ; au-delà la grille défile, joueur actif toujours visible.</summary>
+    private string Grid => Cards.Count switch
+    {
+        <= 3 => "sb-killer-1",
+        4 => "sb-killer-2",
+        <= 6 => "sb-killer-3",
+        <= 9 => "sb-killer-3 sb-killer-dense",
+        _ => "sb-killer-many sb-killer-dense",
+    };
+}

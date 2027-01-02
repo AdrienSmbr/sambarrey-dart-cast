@@ -1,0 +1,171 @@
+/* Sambarrey Dart : couleurs, composants communs. Référence : tokens validés le 31/12/2026.
+   Safari 12 (iPad mini 2, lent) : variables et grilles avec gap permises ; interdits : gap sur flexbox,
+   aspect-ratio, clamp/min/max, inset, :is, backdrop-filter, ombres animées, flous. */
+.app {
+  --brand: #0F3A2D; --ivory: #F4F1EA; --brass: #D9B36A;
+  --bg: #0A120F; --surface: #121C18; --surface-2: #1B2A24; --line: #263830;
+  --text: #F4F1EA; --text-2: #A9B3AD; --text-3: #8A968F;
+  --action: #D9B36A; --on-action: #0A120F;
+  --ok: #4CC38A; --ok-bg: #12352A; --bad: #F0635A; --bad-bg: #3A1B19;
+}
+.app[data-theme="light"] {
+  --bg: #F4F1EA; --surface: #FFFFFF; --surface-2: #EAE5DA; --line: #DDD7CA;
+  --text: #10201A; --text-2: #46544D; --text-3: #5E6B64;
+  --action: #0F3A2D; --on-action: #F4F1EA;
+  --ok: #1E7A52; --ok-bg: #DDEEE5; --bad: #C2362C; --bad-bg: #F6DEDB;
+}
+@media (prefers-color-scheme: light) {
+  .app[data-theme="system"] {
+    --bg: #F4F1EA; --surface: #FFFFFF; --surface-2: #EAE5DA; --line: #DDD7CA;
+    --text: #10201A; --text-2: #46544D; --text-3: #5E6B64;
+    --action: #0F3A2D; --on-action: #F4F1EA;
+    --ok: #1E7A52; --ok-bg: #DDEEE5; --bad: #C2362C; --bad-bg: #F6DEDB;
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0A120F; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Roboto", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#app { height: 100%; }
+html[data-keyboard] #app { height: calc(100% - var(--keyboard)); }
+.app {
+  position: relative; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+  font-size: 15px; font-variant-numeric: tabular-nums;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+/* Android : la place des barres du système vient de l'app (MainPage). */
+html[data-bars] .app {
+  padding: max(env(safe-area-inset-top), var(--bar-top, 0px)) max(env(safe-area-inset-right), var(--bar-right, 0px)) max(env(safe-area-inset-bottom), var(--bar-bottom, 0px)) max(env(safe-area-inset-left), var(--bar-left, 0px));
+}
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
+button:active { opacity: .7; }
+button:disabled { opacity: .4; }
+button:focus { outline: none; }
+.icon { display: block; flex-shrink: 0; }
+
+/* Page : défile sous la barre flottante. */
+.page { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 28px 40px 104px; }
+.page-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 24px; }
+.head-tools { display: flex; align-items: center; }
+.head-tools > * + * { margin-left: 12px; }
+.title { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+.subtitle { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.caps { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.muted { color: var(--text-2); font-size: 14px; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.card { background: var(--surface); border-radius: 20px; padding: 18px; }
+.selected { box-shadow: inset 0 0 0 2px var(--action); }
+.empty { color: var(--text-2); text-align: center; padding: 48px 24px; font-size: 16px; }
+.empty-state { display: flex; flex-direction: column; align-items: center; padding: 72px 24px 48px; text-align: center; }
+.empty-icon { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; border-radius: 40px; background: var(--surface); color: var(--action); }
+.empty-title { margin-top: 22px; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.empty-text { max-width: 440px; margin-top: 8px; font-size: 16px; line-height: 1.45; color: var(--text-2); }
+.empty-action { min-width: 200px; margin-top: 24px; }
+.crash { padding-top: 120px; text-align: center; }
+.crash .button { margin: 24px auto; }
+.crash-detail { white-space: pre-wrap; color: var(--text-3); font-size: 12px; }
+
+.avatar { display: inline-block; flex-shrink: 0; text-align: center; font-weight: 700; overflow: hidden; }
+.avatar-dim { opacity: .6; }
+
+/* Boutons */
+.button {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 16px;
+  background: var(--surface-2); color: var(--text); font-size: 16px; font-weight: 700; text-align: center;
+}
+.button .icon + span, .button span + .icon { margin-left: 8px; }
+.button-primary { background: var(--action); color: var(--on-action); }
+.button-danger { background: var(--bad-bg); color: var(--bad); }
+.button-large { min-height: 56px; font-size: 17px; width: 100%; }
+.button-pill { min-height: 44px; border-radius: 22px; padding: 0 14px; font-size: 14px; color: var(--action); }
+.icon-button {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 22px;
+  background: var(--surface); color: var(--text-2); flex-shrink: 0;
+}
+.modal .icon-button { background: var(--surface-2); }
+.field {
+  display: block; width: 100%; height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--surface-2);
+  color: var(--text); font-size: 17px; -webkit-appearance: none; -webkit-user-select: text; user-select: text;
+}
+.field:focus { outline: none; box-shadow: inset 0 0 0 2px var(--action); }
+.field::placeholder { color: var(--text-3); }
+
+/* Sélecteur segmenté */
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; height: 44px; padding: 3px; border-radius: 22px; background: var(--surface); }
+.segment { border-radius: 19px; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.segment-on { background: var(--action); color: var(--on-action); }
+.segmented-large { height: 56px; border-radius: 14px; }
+.segmented-large .segment { border-radius: 11px; font-size: 16px; }
+.modal .segmented { background: var(--surface-2); }
+
+/* Interrupteur */
+.toggle-row { display: flex; align-items: center; width: 100%; min-height: 56px; padding: 8px 0; text-align: left; }
+.toggle-text { flex: 1; min-width: 0; padding-right: 16px; }
+.toggle-label { display: block; font-size: 16px; font-weight: 600; }
+.toggle-description { display: block; margin-top: 2px; font-size: 13px; color: var(--text-2); }
+.toggle { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--line); flex-shrink: 0; transition: background-color .15s; }
+.toggle-on { background: var(--action); }
+.toggle-knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 13px; background: #fff; transition: transform .15s; }
+.toggle-on .toggle-knob { transform: translateX(20px); }
+
+/* Fenêtres et messages. Sans cursor: pointer, iOS n'envoie aucun clic pour un appui sur le fond. */
+.modal-back { cursor: pointer; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.6); }
+.modal { cursor: default; display: flex; flex-direction: column; width: 480px; max-width: 100%; max-height: 100%; border-radius: 24px; background: var(--surface); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 0 24px; flex-shrink: 0; }
+.modal-title { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.modal-body { padding: 16px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1 1 auto; }
+.modal-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; padding: 4px 24px 24px; flex-shrink: 0; }
+.dialog-message { font-size: 16px; line-height: 1.45; color: var(--text-2); white-space: pre-line; margin-bottom: 12px; }
+.dialog-option { width: 100%; margin-bottom: 8px; }
+.toast { position: absolute; left: 50%; bottom: 100px; z-index: 30; transform: translateX(-50%); max-width: 80%; padding: 12px 20px; border-radius: 22px; background: var(--text); color: var(--bg); font-weight: 600; }
+
+/* Barre flottante du bas */
+.bottom-bar {
+  position: absolute; left: 50%; bottom: 18px; z-index: 10; margin-left: -296px; width: 592px; height: 64px; padding: 6px; border-radius: 32px;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;
+  background: var(--surface-2); box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0,0,0,.35);
+}
+.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 52px; border-radius: 26px; color: var(--text-2); }
+.tab-on { background: var(--action); color: var(--on-action); }
+.tab-label { margin-top: 3px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+/* Pavé de saisie */
+.keypad { display: grid; grid-template-rows: 56px 4fr 1fr 52px; gap: 12px; height: 100%; max-height: 640px; }
+.keypad-wide { grid-template-rows: 56px 4fr 1fr; max-height: none; }
+.keypad-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.keypad-last { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.key { border-radius: 14px; background: var(--surface); color: var(--text); font-size: 24px; font-weight: 600; min-height: 44px; }
+.key:active { opacity: 1; background: var(--surface-2); }
+.key-bull { background: var(--ok-bg); color: var(--ok); font-size: 18px; font-weight: 700; }
+.key-miss { background: var(--bad-bg); color: var(--bad); font-size: 18px; font-weight: 700; }
+.key-undo { display: flex; align-items: center; justify-content: center; background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text-2); font-size: 15px; }
+.key-undo span { margin-left: 8px; }
+.keypad-wide .key { font-size: 28px; }
+.keypad-wide .key-bull, .keypad-wide .key-miss { font-size: 22px; }
+.keypad-wide .key-undo { font-size: 16px; }
+
+/* Téléphone ou fenêtre étroite */
+@media (max-width: 719px) {
+  .page { padding: 16px 16px 96px; }
+  .title { font-size: 28px; }
+  .bottom-bar { left: 8px; right: 8px; width: auto; margin-left: 0; bottom: 10px; grid-template-columns: 1fr 1fr 1fr 1.25fr 1.4fr 1fr; gap: 0; }
+  .tab-label { font-size: 9px; }
+  .modal-back { padding: 10px; }
+  .key, .keypad-wide .key { font-size: 20px; }
+  .key-bull, .key-miss, .keypad-wide .key-bull, .keypad-wide .key-miss { font-size: 16px; }
+  .keypad-wide .key-undo { flex-direction: column; font-size: 14px; }
+  .keypad-wide .key-undo span { margin: 4px 0 0; }
+  .keypad-grid, .keypad-last { gap: 6px; }
+}
+
+/* Clavier ouvert sur un petit écran : la fenêtre défile en entier, titre et boutons compris. */
+@media (max-height: 599px) {
+  html[data-keyboard] .modal { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  html[data-keyboard] .modal-body { overflow-y: visible; }
+}

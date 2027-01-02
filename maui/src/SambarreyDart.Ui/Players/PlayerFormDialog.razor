@@ -1,0 +1,45 @@
+@using SambarreyDart.Presentation.Players
+@inject PlayersViewModel Model
+@* Création ou modification d'un joueur. *@
+<Modal Title="@Form.Title" Width="560" OnClose="OnClose">
+    <ChildContent>
+        <label class="players-label" for="player-name">Nom du joueur</label>
+        <input id="player-name" class="field" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false"
+               @bind="Form.Name" @bind:event="oninput" @onkeydown="SaveOnEnterAsync" />
+        @if (Model.IsNameTaken)
+        {
+            <p class="players-help" role="status">Un joueur porte déjà ce nom. Pour les distinguer, ajoutez une initiale ou choisissez une autre couleur.</p>
+        }
+        <p class="players-label" id="player-color">Couleur de l'avatar</p>
+        <div class="players-colors" role="group" aria-labelledby="player-color">
+            @for (var i = 0; i < AvatarColors.All.Count; i++)
+            {
+                var hex = AvatarColors.All[i];
+                var selected = Form.IsColor(hex);
+                <button @key="hex" type="button" class="players-color @(selected ? "players-color-on" : null)" style="background:@Css.Color(hex);color:@Css.InkOn(hex)"
+                        aria-label="Couleur @(i + 1)" aria-pressed="@(selected ? "true" : "false")" @onclick="() => Form.ColorHex = hex">
+                    @if (selected)
+                    {
+                        <Icon Name="check" Stroke="2.6" />
+                    }
+                </button>
+            }
+        </div>
+        <label class="players-label" for="player-announcement">Annonce vocale personnalisée (optionnel)</label>
+        <input id="player-announcement" class="field" type="text" autocomplete="off"
+               placeholder="@($"Par défaut : « Au tour de {Form.Name} »")" @bind="Form.Announcement" @bind:event="oninput" @onkeydown="SaveOnEnterAsync" />
+        <p class="players-help">Dite par la synthèse vocale à chaque début de tour de ce joueur, si les annonces vocales sont activées dans les réglages.</p>
+    </ChildContent>
+    <Actions>
+        <button type="button" class="button" @onclick="OnClose">Annuler</button>
+        <button type="button" class="button button-primary" disabled="@(!Form.CanSave)" @onclick="OnSave">Enregistrer</button>
+    </Actions>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public PlayerForm Form { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback OnSave { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private Task SaveOnEnterAsync(KeyboardEventArgs e) => e.Key == "Enter" ? OnSave.InvokeAsync() : Task.CompletedTask;
+}

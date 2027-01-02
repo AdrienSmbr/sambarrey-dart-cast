@@ -1,0 +1,143 @@
+@using System.ComponentModel
+@using SambarreyDart.Presentation.Training
+@implements IDisposable
+@inject TrainingViewModel Vm
+@inject INavigationService Navigation
+@* Accueil de l'entraînement : le joueur d'abord, puis son niveau, les exercices et ses séances. *@
+@{
+    var state = Vm.State;
+}
+<div class="page">
+    <div class="tr-head">
+        <h1 class="title">Entraînement</h1>
+        <p class="muted">Passez le test de niveau, puis travaillez ce qui coince.</p>
+    </div>
+
+    @if (state.IsLoaded && state.Players.Count == 0)
+    {
+        <EmptyState Icon="aim" Title="Qui s'entraîne ?" Text="Chaque joueur a son niveau, ses records et ses séances. Créez-en un pour commencer."
+                    Action="Créer un joueur" OnAction="() => Navigation.GoToAsync(Routes.Players)" />
+    }
+    else if (state.Players.Count > 0)
+    {
+        <div class="tr-players" role="group" aria-label="Joueur">
+            @foreach (var player in state.Players)
+            {
+                var selected = player.Id == state.SelectedPlayerId;
+                <button @key="player.Id" type="button" class="tr-player @(selected ? "selected" : null)"
+                        aria-pressed="@(selected ? "true" : "false")" @onclick="() => Vm.SelectPlayerAsync(player.Id)">
+                    <Avatar Name="@player.Name" ColorHex="@player.AvatarColorHex" Size="32" />
+                    <span class="ellipsis">@player.Name</span>
+                </button>
+            }
+        </div>
+
+        @if (state.SelectedPlayerId is null)
+        {
+            <EmptyState Icon="aim" Title="Choisissez un joueur" Text="Vous verrez son niveau, ses records et les exercices pour progresser." />
+        }
+        else if (state.Profile is { } profile)
+        {
+            <div class="tr-columns">
+                <div>
+                    <h2 class="caps tr-section">Niveau</h2>
+                    <div class="card">
+                        @if (profile.Skill is { } skill)
+                        {
+                            <div class="tr-skill-head">
+                                <div class="tr-skill-level">
+                                    <p class="tr-level">@skill.Level</p>
+                                    <p class="muted">@skill.LevelDescription</p>
+                                </div>
+                                <div class="tr-skill-average">
+                                    <p class="tr-average">@skill.Average</p>
+                                    <p class="tr-note">moyenne / 3 fléchettes</p>
+                                </div>
+                            </div>
+                            @if (skill.NextPercent is { } percent)
+                            {
+                                <div class="tr-bar"><div class="tr-bar-fill" style="width:@Css.Number(percent)%"></div></div>
+                            }
+                            <p class="tr-next">@skill.NextText</p>
+                            <p class="tr-doubles">@skill.Doubles</p>
+                            <div class="tr-focus">
+                                <p class="tr-focus-label">@skill.FocusLabel</p>
+                                <p class="muted">@skill.FocusAdvice</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="tr-level">Niveau inconnu</p>
+                            <p class="muted tr-unknown">Passez le test de niveau : dix volées sur le 20 puis vingt fléchettes sur les doubles. Trois minutes, et vous saurez où vous en êtes.</p>
+                        }
+                    </div>
+                    <div class="tr-records">
+                        @foreach (var record in profile.Records)
+                        {
+                            <div @key="record.Label" class="tr-record">
+                                <p class="tr-record-value">@record.Value</p>
+                                <p class="tr-note">@record.Label</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div>
+                    <h2 class="caps tr-section">Exercices</h2>
+                    @foreach (var kind in Kinds)
+                    {
+                        <button @key="kind" type="button" class="tr-drill" @onclick="() => Vm.StartDrillAsync(kind)">
+                            <span class="tr-drill-icon"><Icon Name="@(kind == TrainingKind.SkillTest ? "aim" : "play")" Size="20" /></span>
+                            <span class="tr-drill-text">
+                                <span class="tr-drill-label">@kind.Label()</span>
+                                <span class="tr-drill-description">@kind.Description()</span>
+                            </span>
+                            <Icon Name="next" Size="18" />
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <h2 class="caps tr-section tr-sessions-title">Séances récentes</h2>
+            @if (profile.Sessions.Count == 0)
+            {
+                <p class="card empty">Aucune séance pour l'instant. Commencez par le test de niveau.</p>
+            }
+            else
+            {
+                <div class="card tr-sessions">
+                    @foreach (var session in profile.Sessions)
+                    {
+                        <div @key="session.Id" class="tr-session">
+                            <span class="tr-session-label ellipsis">@session.Label</span>
+                            <span class="tr-session-date">@session.Date</span>
+                            <span class="tr-session-summary">@session.Summary</span>
+                            <button type="button" class="tr-session-delete" aria-label="Supprimer la séance"
+                                    @onclick="() => Vm.DeleteSessionAsync(session)"><Icon Name="trash" Size="18" /></button>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    }
+</div>
+
+@code {
+    private static readonly TrainingKind[] Kinds =
+    [
+        TrainingKind.SkillTest, TrainingKind.Scoring20, TrainingKind.AroundTheClock, TrainingKind.Bobs27, TrainingKind.Checkout,
+    ];
+
+    protected override Task OnInitializedAsync()
+    {
+        Vm.PropertyChanged += OnChanged;
+        return Vm.OnAppearingAsync();
+    }
+
+    private void OnChanged(object? sender, PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Vm.PropertyChanged -= OnChanged;
+        _ = Vm.OnDisappearingAsync();
+    }
+}

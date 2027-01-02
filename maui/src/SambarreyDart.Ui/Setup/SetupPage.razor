@@ -1,0 +1,51 @@
+@using SambarreyDart.Presentation.Setup
+@implements IDisposable
+@inject SetupViewModel Model
+@inject Navigator Navigator
+@* Nouvelle partie : premier écran affiché. La base n'est lue qu'après le premier rendu. *@
+@if (Model.IsPhone)
+{
+    <PhoneSetup Model="Model" />
+}
+else
+{
+    <TabletSetup Model="Model" />
+}
+@switch (Model.Dialog)
+{
+    case SetupDialog.Configuration: <ConfigurationDialog Model="Model" />; break;
+    case SetupDialog.Resume:
+        <Modal Title="Parties en cours" Width="560" OnClose="Model.CloseDialog"><ResumeList Model="Model" /></Modal>
+        break;
+    case SetupDialog.Order: <PlayerOrderDialog Model="Model" />; break;
+    case SetupDialog.Teams: <TeamCompositionDialog Model="Model" />; break;
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        Model.Changed += Refresh;
+        Navigator.HandleBack(OnBack);
+    }
+
+    /// <summary>Bouton retour de l'appareil : sur téléphone, revient à l'étape précédente.</summary>
+    private bool OnBack()
+    {
+        if (!Model.IsPhone || Model.Step == SetupStep.Players) return false;
+        Model.GoToStep(Model.Step - 1);
+        return true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Model.OnAppearingAsync();
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Model.Changed -= Refresh;
+        Model.OnDisappearing();
+    }
+}

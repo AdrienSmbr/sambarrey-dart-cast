@@ -1,0 +1,32 @@
+@inherits ValueView<X01ActiveView>
+@{ Remember(); }
+@* Celui qui lance, en 301/501 : le score se lit de l'autre bout de la table. *@
+<div class="sb-active">
+    <div class="sb-active-head">
+        <TurnLabel Value="Value.Turn" />
+        @if (Value.Average is not null)
+        {
+            <span class="sb-active-average">Moyenne @Value.Average</span>
+        }
+    </div>
+    <div class="sb-notice">
+        @if (Value.Bust is not null)
+        {
+            <BustNotice Message="@Value.Bust" />
+        }
+    </div>
+    <div @key="Value.Score" class="sb-active-score @(Animated ? "sb-appear" : null)">@Value.Score</div>
+    <div class="sb-active-foot">
+        <DartSlots Value="Value.Darts" />
+        @if (Value.Darts.Total is { } total)
+        {
+            <span class="sb-active-total">Volée : @total</span>
+        }
+    </div>
+    <div class="sb-active-checkout">
+        @if (Value.Checkout is not null)
+        {
+            <CheckoutLine Value="Value.Checkout" />
+        }
+    </div>
+</div>

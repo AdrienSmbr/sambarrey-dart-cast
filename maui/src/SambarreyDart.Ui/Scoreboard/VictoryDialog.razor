@@ -1,0 +1,43 @@
+@inherits ValueView<VictoryView>
+@{ Remember(); }
+@* Fin de partie. Le lancer gagnant peut être repris : une victoire tient souvent à un appui trop rapide. *@
+<div class="modal-back">
+    @if (Animated && !Value.IsVoid)
+    {
+        <div class="sb-confetti" aria-hidden="true">
+            @foreach (var style in Confetti)
+            {
+                <i style="@style"></i>
+            }
+        </div>
+    }
+    <div class="sb-victory @(Animated ? "sb-appear" : null)" role="dialog" aria-modal="true" aria-label="@Value.Title">
+        <span class="sb-victory-icon"><Icon Name="@(Value.IsKing ? "crown" : "trophy")" Size="56" Stroke="1.6" /></span>
+        <span class="sb-victory-title">@Value.Title</span>
+        <div class="sb-victory-who">
+            <Avatar Name="@Value.Badge" ColorHex="@Value.ColorHex" Size="64" />
+            <span class="sb-victory-name">@Value.Winner</span>
+        </div>
+        @if (Value.Members is not null)
+        {
+            <span class="sb-victory-members">@Value.Members</span>
+        }
+        <span class="sb-victory-sentence">@Value.Sentence</span>
+        @if (Value.IsVoid)
+        {
+            <span class="sb-victory-void">TRICHE : cette partie ne compte pas.</span>
+        }
+        <button type="button" class="button button-primary button-large" @onclick="OnNewGame">Nouvelle partie</button>
+        <button type="button" class="key-undo sb-victory-undo" @onclick="OnUndo"><Icon Name="undo" Size="18" /><span>Ce n'était pas gagné, annuler</span></button>
+    </div>
+</div>
+
+@code {
+    /// <summary>Position, couleur et rythme de chaque confetti : toujours les mêmes, mais d'allure désordonnée.</summary>
+    private static readonly string[] Confetti = Enumerable.Range(0, 24).Select(i =>
+        $"left:{(i * 37 % 96) + 2}%;background:var(--{(i % 4) switch { 0 => "brass", 1 => "ok", 2 => "bad", _ => "ivory" }});"
+        + $"animation-duration:{2500 + (i % 3 * 400)}ms;animation-delay:{i % 5 * 150}ms").ToArray();
+
+    [Parameter, EditorRequired] public EventCallback OnNewGame { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnUndo { get; set; }
+}
