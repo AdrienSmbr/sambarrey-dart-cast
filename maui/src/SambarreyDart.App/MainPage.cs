@@ -20,6 +20,7 @@ public sealed class MainPage : ContentPage
         _navigator = services.GetRequiredService<Navigator>();
         _preferences = services.GetRequiredService<IAppPreferences>();
         BackgroundColor = LaunchBackground;
+        _navigator.Changed += () => Diagnostics.Write("ÉCRAN : " + _navigator.Current.Route);
 
         var view = new BlazorWebView { HostPage = "wwwroot/index.html", BackgroundColor = LaunchBackground };
         view.RootComponents.Add(new RootComponent

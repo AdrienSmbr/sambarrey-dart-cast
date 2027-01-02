@@ -93,6 +93,28 @@ public sealed class ScreensTests : BunitContext
     }
 
     [Fact]
+    public async Task Le_tirage_du_Killer_refuse_un_chiffre_deja_pris()
+    {
+        var app = Start();
+        var first = await Repository.InsertPlayerAsync("Alexis", "#FFFF0000");
+        var second = await Repository.InsertPlayerAsync("Mère", "#FF00FF00");
+        var match = await Repository.CreateMatchAsync(GameType.Killer, 0, false, [first, second]);
+        await app.InvokeAsync(() => Navigator.GoToAsync(
+            Routes.Scoreboard, new Dictionary<string, object> { [Routes.Parameters.MatchId] = match }));
+        app.WaitForAssertion(() => Assert.Contains("Au tour de Alexis", app.Find(".sb-draw").TextContent));
+        Task Pick(string number) => app.FindAll(".sb-draw-cell").Single(cell => cell.FirstElementChild!.TextContent == number).ClickAsync(new());
+
+        await Pick("20");
+        app.WaitForAssertion(() => Assert.Contains("Au tour de Mère", app.Find(".sb-draw").TextContent));
+        await Pick("20");
+        Assert.Contains("Au tour de Mère", app.Find(".sb-draw").TextContent);
+
+        await Pick("19");
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll(".sb-draw")));
+        Assert.NotEmpty(app.FindAll(".keypad"));
+    }
+
+    [Fact]
     public async Task Taper_un_nom_deja_pris_affiche_l_avertissement_puis_l_efface()
     {
         var app = Start();

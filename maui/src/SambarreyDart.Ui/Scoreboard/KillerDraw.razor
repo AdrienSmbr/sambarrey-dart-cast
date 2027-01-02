@@ -12,7 +12,9 @@
     <div class="sb-draw-grid">
         @foreach (var cell in Value.Cells)
         {
-            <button @key="cell.Number" type="button" class="key sb-draw-cell" disabled="@(cell.Owner is not null)" @onclick="() => PickAsync(cell.Number)">
+            @* Pas de « disabled » : la touche se désactiverait sous le doigt qui vient de la choisir. *@
+            <button @key="cell.Number" type="button" class="key sb-draw-cell @(cell.Owner is null ? null : "sb-draw-taken")"
+                    aria-disabled="@(cell.Owner is null ? "false" : "true")" @onclick="() => PickAsync(cell)">
                 <span>@cell.Number</span>
                 @if (cell.Owner is not null)
                 {
@@ -25,6 +27,8 @@
 
 @code {
     [Parameter, EditorRequired] public EventCallback<(long PlayerId, int Number)> OnPick { get; set; }
+
+    private Task PickAsync(DrawCellView cell) => cell.Owner is null ? PickAsync(cell.Number) : Task.CompletedTask;
 
     private Task PickAsync(int number) => OnPick.InvokeAsync((Value.PlayerId, number));
 

@@ -10,7 +10,12 @@ internal static partial class Diagnostics
     private const int MaxCaptures = 40;
     private static readonly TimeSpan CaptureInterval = TimeSpan.FromSeconds(5);
 
+    private static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(3);
+
     private static WKWebView? _webView;
+    private static volatile bool _isVisible = true;
+    private static int _pauses;
 
     /// <summary><c>Process.StartTime</c> n'existe pas sur iOS : on demande la date au noyau.</summary>
     private static TimeSpan TimeSinceProcessStart()
@@ -46,8 +51,17 @@ internal static partial class Diagnostics
         ObjCRuntime.Runtime.MarshalManagedException += (_, e) => Write("EXCEPTION dans un appel d'iOS : " + e.Exception);
 
         var center = NSNotificationCenter.DefaultCenter;
-        center.AddObserver(UIApplication.DidEnterBackgroundNotification, _ => WriteMemory("ARRIÈRE-PLAN"));
-        center.AddObserver(UIApplication.WillEnterForegroundNotification, _ => WriteMemory("PREMIER PLAN"));
+        center.AddObserver(UIApplication.DidEnterBackgroundNotification, _ =>
+        {
+            Interlocked.Increment(ref _pauses);
+            _isVisible = false;
+            WriteMemory("ARRIÈRE-PLAN");
+        });
+        center.AddObserver(UIApplication.WillEnterForegroundNotification, _ =>
+        {
+            _isVisible = true;
+            WriteMemory("PREMIER PLAN");
+        });
         center.AddObserver(UIApplication.WillTerminateNotification, _ => WriteMemory("FERMETURE"));
         center.AddObserver(UIApplication.DidReceiveMemoryWarningNotification, _ =>
         {
@@ -78,6 +92,46 @@ internal static partial class Diagnostics
 
     public static void Attach(WKWebView webView) => _webView = webView;
 
+    static partial void StartWatch() => _ = Task.Run(WatchAsync);
+
+    /// <summary>
+    /// Un écran figé ne laisse aucun rapport dans iOS. Toutes les quelques secondes, on demande donc un signe de vie à
+    /// l'app puis à la page, et on note celle qui ne répond pas. Les erreurs de la page sont relevées au passage.
+    /// </summary>
+    private static async Task WatchAsync()
+    {
+        while (true)
+        {
+            await Task.Delay(WatchInterval).ConfigureAwait(false);
+            if (!_isVisible) continue;
+            try
+            {
+                await ExpectAsync(MainThread.InvokeOnMainThreadAsync(() => { }), "l'app").ConfigureAwait(false);
+                if (_webView is not { } view) continue;
+                var reply = MainThread.InvokeOnMainThreadAsync(() => view.EvaluateJavaScriptAsync(
+                    "(function () { var e = (window.dartErrors || []).join('\\n'); window.dartErrors = []; return e; })()"));
+                await ExpectAsync(reply, "la page").ConfigureAwait(false);
+                if ((await reply.ConfigureAwait(false))?.ToString() is { Length: > 0 } errors) Write("ERREUR DE LA PAGE : " + errors);
+            }
+            catch (Exception)
+            {
+                // La page a été arrêtée pendant la question : PageRecovery le note.
+            }
+        }
+    }
+
+    private static async Task ExpectAsync(Task reply, string who)
+    {
+        var pauses = Volatile.Read(ref _pauses);
+        var asked = Environment.TickCount64;
+        await Task.WhenAny(reply, Task.Delay(Patience)).ConfigureAwait(false);
+        // Une app mise en pause entre-temps ne pouvait pas répondre.
+        if (reply.IsCompleted || pauses != Volatile.Read(ref _pauses)) return;
+        WriteMemory($"FIGÉ : {who} ne répond plus");
+        await reply.ConfigureAwait(false);
+        Write($"{who} répond de nouveau, après {(Environment.TickCount64 - asked) / 1000} s");
+    }
+
     static partial void StartTrial() => _ = RunTrialAsync();
 
     private static async Task RunTrialAsync()
@@ -91,12 +145,6 @@ internal static partial class Diagnostics
             try
             {
                 Capture(Path.Combine(folder, $"{i:00}.png"));
-                if (_webView is not null)
-                {
-                    var errors = await _webView.EvaluateJavaScriptAsync(
-                        "(function () { var e = window.dartErrors.join('\\n'); window.dartErrors = []; return e; })()");
-                    if (errors?.ToString() is { Length: > 0 } text) Write("PAGE : " + text);
-                }
             }
             catch (Exception e)
             {

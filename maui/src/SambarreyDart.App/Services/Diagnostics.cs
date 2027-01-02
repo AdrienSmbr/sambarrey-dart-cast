@@ -5,8 +5,8 @@ namespace SambarreyDart.App.Services;
 /// <summary>
 /// Journal de mise au point, dans le dossier Documents de l'app.
 ///
-/// À chaque lancement : les étapes du démarrage. Si le fichier <c>essai.flag</c> est présent : les erreurs,
-/// celles de la page comprises, et une capture de l'écran toutes les cinq secondes dans <c>captures/</c>. Le fichier
+/// À chaque lancement : les étapes du démarrage, les écrans ouverts, les erreurs et les blocages. Si le fichier
+/// <c>essai.flag</c> est présent : une capture de l'écran toutes les cinq secondes dans <c>captures/</c>. Le fichier
 /// ne vaut que pour un lancement : ces captures pèsent trop lourd pour un iPad de 1 Go si on les oublie.
 /// </summary>
 internal static partial class Diagnostics
@@ -62,6 +62,7 @@ internal static partial class Diagnostics
             string line;
             lock (Gate) line = "DÉMARRAGE : " + string.Join(" ; ", Marks);
             _ = Task.Run(() => Write(line));
+            StartWatch();
             if (IsTrial) StartTrial();
         });
     }
@@ -115,6 +116,8 @@ internal static partial class Diagnostics
     }
 
     static partial void StartTrial();
+
+    static partial void StartWatch();
 
     static partial void FollowSystem();
 }

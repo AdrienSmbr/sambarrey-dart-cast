@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SambarreyDart.App.Services;
 using SambarreyDart.Cast.Discovery;
 using SambarreyDart.Cloud.Auth;
@@ -22,6 +23,7 @@ public static class MauiProgram
 
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
+        builder.Logging.AddProvider(new JournalLogger());
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddSambarreyUi(() => database.GetAwaiter().GetResult());
 

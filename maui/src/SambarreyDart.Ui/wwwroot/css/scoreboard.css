@@ -190,6 +190,7 @@
 .sb-draw-help { margin: 12px 0 18px; font-size: 17px; color: var(--text-2); }
 .sb-draw-grid { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .sb-draw-cell { position: relative; font-size: 28px; }
+.sb-draw-taken, .sb-draw-taken:active { opacity: .4; }
 .sb-draw-owner { position: absolute; top: 8px; right: 8px; line-height: 0; }
 
 /* Pavé seul */
